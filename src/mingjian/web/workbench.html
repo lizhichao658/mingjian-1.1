@@ -120,6 +120,31 @@
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
     @media print{body{background:#fff}.topbar-meta,.demo-button,.form-actions,.file-actions,#toggle-json,.toast,.input-sidebar,.history-panel{display:none!important}main{padding:16px 0;max-width:none}.workspace{grid-template-columns:1fr}.panel{box-shadow:none;break-inside:avoid}.summary-top{grid-template-columns:1fr 1fr}.evidence-grid{grid-template-columns:1fr 1fr}.result-source[data-mode=example]{color:#84672c!important}}
 
+
+    /* The final step turns model clues into an explicit, user-authored review. */
+    body { background: #f6f3ed; }
+    .panel { border-radius: 18px; }
+    .review-panel { border-top: 3px solid #bd8d53; }
+    .review-body { padding: 0 24px 24px; }
+    .review-intro,.scope-note,.storage-note { color: #65615b; line-height: 1.7; font-size: 13px; }
+    .review-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 16px 0; }
+    .review-fields label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .review-fields textarea,.review-fields select,.saved-tools select { box-sizing: border-box; width: 100%; background: #fffefa; border: 1px solid #d9d1c5; border-radius: 9px; padding: 10px; color: #302e2a; font: inherit; }
+    .review-wide { grid-column: 1 / -1; }
+    .review-checks { display: flex; flex-wrap: wrap; gap: 14px; }
+    .review-checks label { font-weight: 400; }
+    .review-actions,.saved-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+    .saved-tools select { flex: 1; min-width: 160px; }
+    .scope-box { border: 1px solid #ded5c8; background: #fbf7ef; border-radius: 9px; padding: 10px; margin: 12px 0; }
+    .scope-box[data-truncated="true"] { border-color: #b27d36; background: #fff3dd; }
+    .scope-box summary { cursor: pointer; font-size: 12px; }
+    .scope-box p { margin: 7px 0; }
+    .scope-copy { max-height: 150px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+    .scope-excluded { color: #776d61; border-left: 3px solid #baad99; padding-left: 9px; }
+    .review-status { color: #86602e; font-size: 13px; }
+    .button:focus-visible,textarea:focus-visible,select:focus-visible { outline: 3px solid #c59857; outline-offset: 3px; }
+    @media(max-width:640px) { .review-fields { grid-template-columns: 1fr; } .review-body { padding: 0 16px 18px; } }
+
   </style>
 </head>
 <body>
@@ -138,7 +163,7 @@
   <main>
     <div class="page-heading">
       <div class="heading-copy"><span class="eyebrow">MINGJIAN / NEWS REVIEW</span><h1>新闻研判工作台</h1><p>从图文线索，到有依据的人工复核。</p></div>
-      <div class="workflow" aria-label="研判流程"><span><b>01</b>提交内容</span><span><b>02</b>理解线索</span><span><b>03</b>核查信源</span></div>
+      <div class="workflow" aria-label="研判流程"><span><b>01</b>提交内容</span><span><b>02</b>理解线索</span><span><b>03</b>完成复核</span></div>
       <button type="button" class="demo-button" id="load-example">查看效果示例 ↗</button>
     </div>
     <div class="workspace">
@@ -159,6 +184,7 @@
             <div class="busy-line" id="analysis-progress" role="status" aria-live="polite" hidden><span class="busy-spinner" aria-hidden="true"></span><span id="progress-label">正在等待本地模型…</span></div>
             <p class="helper"><svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg><span>Ctrl / ⌘ + Enter 开始研判。缺图时使用文本模式。</span></p>
             <div class="feedback" id="form-feedback" role="status" aria-live="polite" hidden></div>
+            <div class="scope-box" id="input-scope-box" data-truncated="false"><p class="scope-note" id="input-scope-note" role="status">模型分析范围将在输入后显示。</p><details><summary>查看参与分析与未参与分析的正文</summary><b>参与模型分析</b><p class="scope-copy" id="scope-included"></p><div id="scope-excluded-wrap" hidden><b>未参与模型分析</b><p class="scope-copy scope-excluded" id="scope-excluded"></p></div></details></div>
             <p class="input-footnote">图片仅在本机处理。连接状态显示在顶部；需要先启动项目的本地模型服务。</p>
           </form>
         </section>
@@ -187,6 +213,25 @@
           </div>
           <div class="technical"><div class="technical-top"><details id="technical-details"><summary>技术详情<span class="inline-note">关注网格 / 分支信号 / 结构化 JSON</span></summary><div class="details-body"><div class="technical-columns"><div class="image-grid-detail" id="image-grid-detail" hidden><b>独立图像关注网格</b><div class="image-grid" id="image-grid"></div><p>网格与原图叠加使用同一数据；颜色表示归一化相对关注强度。</p></div><div><div class="direction-block" id="direction-block" hidden><p class="subtle">分支信号 · 用于解释，不作为主结论</p><div class="direction-summary" id="direction-summary"></div><div class="direction-detail"><span class="tag amber" id="direction-tag"></span><span class="subtle" id="direction-note"></span></div></div><p id="gate-description">当前尚无模型融合权重。</p><p>图文判别方向不同不等于图文语义矛盾。当前模型基于 Weibo17 训练，概率校准与跨场景泛化仍需验证。</p><p>40%–60%（含边界）统一显示“待复核”；二分类内部标签保留在原始模型输出中。</p></div></div><div class="json-toggle-row"><button class="text-button" type="button" id="toggle-json" aria-expanded="false" aria-controls="json-wrap">查看结构化 JSON</button><span class="subtle">展示结论与原始模型输出分层保存</span></div><div class="json-wrap" id="json-wrap" hidden><div class="json-top"><span class="subtle">当前展示结果</span><div class="json-actions"><button class="text-button" id="copy-json" type="button">复制 JSON</button><button type="button" class="button" id="download-json" disabled>下载 JSON</button></div></div><pre class="json-code" id="json-output"></pre></div></div></details></div></div>
         </section>
+
+        <section class="panel review-panel" id="human-review" aria-labelledby="review-heading">
+          <div class="panel-head"><span class="step-number" aria-hidden="true">03</span><h2 id="review-heading">完成人工复核</h2><span class="subtle end">记录依据 · 形成报告</span></div>
+          <div class="review-body">
+            <p class="review-intro">模型提供线索，复核结论由你填写。核查来源后记录依据，保存到本机或导出可阅读、可打印的报告。</p>
+            <p class="review-status" id="review-record-state" role="status">完成一次真实研判后，可填写复核记录。</p>
+            <div class="review-fields">
+              <div><label for="review-outcome">人工复核结论</label><select id="review-outcome" disabled><option value="unreviewed">未核实</option><option value="needs_more">需补充证据</option><option value="supported">现有来源支持该说法</option><option value="refuted">现有来源反驳该说法</option></select></div>
+              <div><label for="review-sources">参考来源链接（每行一个，最多5个）</label><textarea id="review-sources" rows="3" maxlength="5000" placeholder="粘贴原始报道、官方通报或图片出处链接" disabled></textarea></div>
+              <div class="review-wide review-checks"><label><input type="checkbox" id="review-check-publisher" disabled>核对发布者与时间</label><label><input type="checkbox" id="review-check-context" disabled>核对原文与配图上下文</label><label><input type="checkbox" id="review-check-independent" disabled>交叉核对独立来源</label></div>
+              <div class="review-wide"><label for="review-notes">核查依据与待解决问题</label><textarea id="review-notes" rows="4" maxlength="5000" placeholder="说明来源支持或反驳了什么，还有哪些内容尚未核实。" disabled></textarea></div>
+            </div>
+            <div class="review-actions"><button class="button primary" id="save-review-local" type="button" disabled>保存复核到本机</button><button class="button" id="download-report" type="button" disabled>导出可读报告</button></div>
+            <p class="storage-note">仅在你点击保存时存入当前浏览器；最多10条。保存文字、模型结果和复核笔记，配图不落盘。导出HTML报告可用浏览器打印为PDF。</p>
+            <div class="saved-tools"><label class="sr-only" for="saved-records">本机已保存记录</label><select id="saved-records"><option value="">选择本机已保存记录</option></select><button class="button" id="restore-local" type="button">恢复所选记录</button><button class="text-button" id="delete-local" type="button">删除所选记录</button></div>
+            <p class="storage-note" id="local-storage-state" role="status"></p>
+          </div>
+        </section>
+
         <details class="panel history-panel"><summary><h2 id="history-heading">本次会话记录</h2><span class="subtle" id="history-count">0 条本次记录</span><span class="subtle end">展开搜索与回看</span></summary><div class="history-inner"><div class="history-tools"><label for="history-search" class="sr-only">搜索记录正文</label><input id="history-search" type="search" placeholder="搜索本次记录…" maxlength="100"><label for="history-filter" class="sr-only">按风险筛选</label><select id="history-filter"><option value="all">全部状态</option><option value="high">高风险</option><option value="medium">中风险</option><option value="uncertain">待复核</option><option value="low">低风险</option></select><button type="button" class="text-button clear-history" id="clear-history" disabled>清空记录</button></div><table class="history-table"><caption class="sr-only">本次真实模型研判记录，效果示例不计入会话记录。</caption><thead><tr><th scope="col">内容摘要</th><th scope="col">结论</th><th scope="col">评分</th><th scope="col">时间</th></tr></thead><tbody id="history-body"></tbody></table><p class="history-note">仅保存在当前页面内存，刷新即清除。最多 20 条；图片占用较大时提前移除最早记录。</p></div></details>
       </div>
     </div>
@@ -274,6 +319,8 @@
             recommended_action: conclusion.advice
           },
           raw_output_note: '以下原始内部二分类标签用于追溯模型计算，不替代 user_conclusion。',
+          input_scope: scopeFor(record),
+          human_review: reviewFor(record),
           raw_model_output: record.raw
         };
       }
@@ -305,7 +352,157 @@
       ];
       const REQUEST_TIMEOUT_MS = 120000;
       const HISTORY_IMAGE_BUDGET = 24 * 1024 * 1024;
-      const state = { current: null, imageUrl: null, objectUrl: null, selectedFile: null, restoredImage: null, imageLoading: false, fileRevision: 0, toastTimer: null, history: [], inputRevision: 0, requestSequence: 0, recordSequence: 0, activeRequest: null, healthController: null, heatRevision: 0 };
+      const state = { current: null, imageUrl: null, objectUrl: null, selectedFile: null, restoredImage: null, imageLoading: false, fileRevision: 0, toastTimer: null, history: [], inputRevision: 0, requestSequence: 0, recordSequence: 0, activeRequest: null, healthController: null, heatRevision: 0, textModelLimit: 196, savedRecords: [], storageError: false };
+
+
+      const REVIEW_STORAGE_KEY = 'mingjian-review-v1';
+      const REVIEW_CHECKS = ['publisher', 'context', 'independent'];
+      const REVIEW_LABELS = { unreviewed: '未核实', needs_more: '需补充证据', supported: '现有来源支持该说法', refuted: '现有来源反驳该说法' };
+      const REVIEW_FIELDS = ['review-outcome', 'review-sources', 'review-notes', ...REVIEW_CHECKS.map(key => 'review-check-' + key)];
+      function normalizeInput(text) {
+        return String(text).replace(/[\u0009-\u000d\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/gu, ' ').replace(/^ | $/g, '');
+      }
+      function inputScope(text, limit = state.textModelLimit) {
+        const chars = Array.from(normalizeInput(text));
+        return { original_characters: Array.from(text).length, normalized_characters: chars.length,
+          model_max_characters: limit, encoded_characters: Math.min(chars.length, limit), truncated: chars.length > limit,
+          analyzed_text: chars.slice(0, limit).join(''), unprocessed_text: chars.slice(limit).join(''), normalization: 'collapse_unicode_whitespace' };
+      }
+      function scopeFor(record) {
+        const reported = record.raw?.input_scope;
+        const limit = Number.isInteger(reported?.model_max_characters) && reported.model_max_characters > 0 ? reported.model_max_characters : state.textModelLimit;
+        return inputScope(record.text, limit);
+      }
+      function renderInputScope(text) {
+        const scope = inputScope(text);
+        $('input-scope-box').dataset.truncated = String(scope.truncated);
+        $('input-scope-note').textContent = scope.truncated
+          ? '正文规范化后共 ' + scope.normalized_characters + ' 字符；当前模型仅分析前 ' + scope.encoded_characters + ' 字符，后续 ' + (scope.normalized_characters - scope.encoded_characters) + ' 字符未参与。可缩短为一条待核查说法再分析。'
+          : '当前模型最多分析规范化后的前 ' + scope.model_max_characters + ' 字符；本次输入将分析 ' + scope.encoded_characters + ' 字符。连续空白合并为一个空格。';
+        $('scope-included').textContent = scope.analyzed_text || '尚未输入正文。';
+        $('scope-excluded').textContent = scope.unprocessed_text;
+        $('scope-excluded-wrap').hidden = !scope.truncated;
+      }
+      function reviewFor(record) {
+        const draft = record?.review || {};
+        return { outcome: Object.hasOwn(REVIEW_LABELS, draft.outcome) ? draft.outcome : 'unreviewed',
+          sources: Array.isArray(draft.sources) ? draft.sources.filter(x => typeof x === 'string').slice(0, 6) : [],
+          notes: typeof draft.notes === 'string' ? draft.notes.slice(0, 5000) : '',
+          checks: Object.fromEntries(REVIEW_CHECKS.map(key => [key, draft.checks?.[key] === true])),
+          finalized: draft.finalized === true, updated_at: typeof draft.updated_at === 'string' ? draft.updated_at : null,
+          author: 'user', separate_from_model: true };
+      }
+      function captureReview() {
+        if (!state.current || state.current.isExample) return;
+        state.current.review = { outcome: $('review-outcome').value,
+          sources: $('review-sources').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
+          notes: $('review-notes').value,
+          checks: Object.fromEntries(REVIEW_CHECKS.map(key => [key, $('review-check-' + key).checked])),
+          finalized: false };
+        const found = state.history.find(record => record.id === state.current.id);
+        if (found) found.review = state.current.review;
+        $('review-record-state').textContent = '复核草稿 · 修改尚未保存到本机。';
+      }
+      function renderReview(record) {
+        const enabled = Boolean(record && !record.isExample);
+        const review = reviewFor(record);
+        REVIEW_FIELDS.forEach(id => { $(id).disabled = !enabled; });
+        $('save-review-local').disabled = !enabled;
+        $('download-report').disabled = !record;
+        $('review-outcome').value = review.outcome;
+        $('review-sources').value = review.sources.join('\n');
+        $('review-notes').value = review.notes;
+        REVIEW_CHECKS.forEach(key => { $('review-check-' + key).checked = review.checks[key]; });
+        $('review-record-state').textContent = !record ? '完成一次真实研判后，可填写复核记录。'
+          : record.isExample ? '当前是固定效果示例，不能保存为真实复核记录。'
+          : (record.localRestored ? '已恢复历史记录，原配图未保存。' : '') + (review.finalized ? '复核记录已保存；结论由用户填写。' : '复核草稿 · 尚未保存到本机。');
+      }
+      function validateReview(review) {
+        if (review.sources.length > 5) return '最多填写5条来源链接。';
+        for (const source of review.sources) {
+          try { const url = new URL(source); if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return '来源请使用不含账号密码的HTTP或HTTPS链接。'; }
+          catch { return '来源链接格式不正确，请逐行填写完整网址。'; }
+        }
+        if (['supported', 'refuted'].includes(review.outcome) && (!review.sources.length || !review.notes.trim())) return '选择支持或反驳时，请补充来源链接和核查依据。';
+        return '';
+      }
+      function storageRead() {
+        const raw = window.localStorage.getItem(REVIEW_STORAGE_KEY);
+        if (!raw) return [];
+        if (raw.length > 2 * 1024 * 1024) throw new Error('Saved data exceeds limit');
+        const envelope = JSON.parse(raw);
+        if (envelope.version !== 1 || !Array.isArray(envelope.records) || envelope.records.length > 10) throw new Error('Invalid saved data');
+        for (const record of envelope.records) {
+          if (!record || typeof record.text !== 'string' || Array.from(record.text).length > 5000 || typeof record.id !== 'string' || record.id.length > 160 || record.isExample !== false || !record.raw || typeof record.raw !== 'object' || normalizeProbability(record.probability) === null || !Number.isFinite(record.probability) || record.imageUrl) throw new Error('Invalid saved record');
+        }
+        return envelope.records;
+      }
+      function renderSaved() {
+        $('saved-records').replaceChildren();
+        const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = '选择本机已保存记录'; $('saved-records').append(placeholder);
+        state.savedRecords.forEach(record => { const option = document.createElement('option'); option.value = record.id; option.textContent = (record.date || '') + ' · ' + record.title; $('saved-records').append(option); });
+        $('local-storage-state').textContent = state.storageError ? '本机存储不可用或数据损坏，已保留原存储；仍可导出报告。' : '当前浏览器已保存 ' + state.savedRecords.length + ' / 10 条；不会自动保存配图。';
+      }
+      function loadSaved() {
+        try { state.savedRecords = storageRead(); state.storageError = false; }
+        catch { state.savedRecords = []; state.storageError = true; }
+        renderSaved();
+      }
+      function saveLocal() {
+        const record = state.current;
+        if (!record || record.isExample) return;
+        // Read form values here too: programmatic edits need not dispatch input.
+        captureReview();
+        const review = state.current.review;
+        const error = validateReview(review);
+        if (error) { toast(error); return; }
+        try {
+          const records = storageRead().filter(item => item.id !== record.id);
+          if (records.length >= 10) { toast('本机记录已满，请先删除一条再保存。'); return; }
+          const saved = { ...record, imageUrl: null, localRestored: true,
+            review: { ...reviewFor(state.current), finalized: true, updated_at: new Date().toISOString() } };
+          const serialized = JSON.stringify({ version: 1, records: [saved, ...records] });
+          if (serialized.length > 2 * 1024 * 1024) throw new Error('Saved data exceeds limit');
+          window.localStorage.setItem(REVIEW_STORAGE_KEY, serialized);
+          state.current.review = saved.review;
+          const history = state.history.find(item => item.id === record.id); if (history) history.review = saved.review;
+          loadSaved(); renderReview(state.current); toast('复核已保存到当前浏览器；配图未保存。');
+        } catch { toast('本机保存失败，已有记录保留。请导出报告备份。'); }
+      }
+      function restoreLocal() {
+        const id = $('saved-records').value;
+        try {
+          const saved = storageRead().find(record => record.id === id);
+          if (!saved) { toast('请先选择一条已保存记录。'); return; }
+          const record = { ...buildRecord(saved.raw, saved.text, null), id: saved.id,
+            date: String(saved.date || ''), time: String(saved.time || ''), localRestored: true,
+            review: reviewFor(saved), imageUrl: null, imageRegions: [], cam: null };
+          state.history = state.history.filter(item => item.id !== record.id);
+          rememberRecord(record); recallRecord(record); renderHistory();
+        } catch { toast('本机记录读取失败，未改写已有数据。'); }
+      }
+      function escapeReport(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+      function readableReport(record) {
+        const result = conclusionFor(record), scope = scopeFor(record), review = reviewFor(record);
+        const e = escapeReport;
+        return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>明鉴人工复核报告</title><style>body{font:16px/1.8 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 24px;color:#302d27;background:#fffdf9}h1,h2{color:#59442e}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.note{color:#75644d}section{border-top:1px solid #d8cdbd;margin-top:24px;padding-top:12px}@media print{body{margin:0;max-width:none;background:white}section{break-inside:avoid}}</style>'
+          + '<h1>明鉴人工复核报告</h1><p class="note">' + (record.isExample ? '固定效果示例 · 配图及热区为示意，非本次模型推理。' : '历史模型输出与用户人工复核分别记录。') + '</p>'
+          + '<p>分析时间：' + e(record.isExample ? '固定示例' : record.date + ' ' + record.time) + '</p>'
+          + '<section><h2>模型初筛</h2><p>结论：' + e(result.label) + '；虚假倾向评分：' + e(formatProbability(record.probability)) + '</p><p>' + e(result.advice) + '</p></section>'
+          + '<section><h2>输入与分析范围</h2><p>模式：' + (record.hasImage ? '图文联合' : '仅文本') + '。规范化后 ' + scope.normalized_characters + ' 字符，模型实际编码 ' + scope.encoded_characters + ' 字符。</p><h3>原始正文</h3><pre>' + e(record.text) + '</pre><h3>参与模型分析</h3><pre>' + e(scope.analyzed_text) + '</pre>'
+          + (scope.truncated ? '<h3>未参与模型分析</h3><pre>' + e(scope.unprocessed_text) + '</pre>' : '') + '<p class="note">报告不嵌入配图。关注热区不构成篡改证据或因果证明。</p></section>'
+          + '<section><h2>用户人工复核</h2><p>状态：' + (review.finalized ? '已保存复核记录' : '复核草稿，尚未保存') + '</p><p>用户填写结论：' + e(REVIEW_LABELS[review.outcome]) + '</p><p>核查事项：' + REVIEW_CHECKS.map((key,i) => (review.checks[key] ? '已核查 ' : '未勾选 ') + ['发布者与时间','原文与配图上下文','独立来源'][i]).map(e).join('；') + '</p><h3>来源链接</h3><pre>' + e(review.sources.join('\n') || '尚未填写') + '</pre><h3>核查依据与待解决问题</h3><pre>' + e(review.notes || '尚未填写') + '</pre></section><p class="note">模型仅辅助初筛，用户结论需要可靠来源支撑。本报告可通过浏览器打印保存为PDF。</p></html>';
+      }
+      function downloadReadableReport() {
+        const record = state.current; if (!record) return;
+        const error = record.isExample ? '' : validateReview(reviewFor(record));
+        if (error) { toast(error); return; }
+        const blob = new Blob([readableReport(record)], {type:'text/html;charset=utf-8'});
+        const url = URL.createObjectURL(blob), link = document.createElement('a');
+        link.href = url; link.download = 'mingjian-review-' + (record.isExample ? 'example' : record.date) + '.html';
+        document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast('复核报告已导出，打开后可打印为PDF。');
+      }
 
       function updateAnalyzeButton() {
         const busy = Boolean(state.activeRequest);
@@ -332,7 +529,8 @@
           const response = await fetch(API_BASE + '/api/health', { signal: controller.signal, cache: 'no-store' });
           const data = await response.json();
           if (!response.ok || data.status !== 'ok' || data.project !== 'MingJian') throw new Error('Unexpected service');
-          setServiceState('ready', '本地服务已连接');
+          if (Number.isInteger(data.text_model_limit) && data.text_model_limit > 0) { state.textModelLimit = data.text_model_limit; updateCounter(); }
+          setServiceState('ready', data.probability_calibrated ? '本地服务已连接 · 校准评分' : '本地服务已连接');
         } catch {
           setServiceState('offline', '服务未响应 · 可重试');
         } finally {
@@ -377,6 +575,7 @@
       }
       function updateCounter() {
         $('text-counter').textContent = Array.from($('news-text').value).length + ' / 5000';
+        renderInputScope($('news-text').value);
       }
       function cleanupUrl() {
         if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
@@ -398,6 +597,7 @@
         document.body.dataset.view = 'input';
         closeTechnicalDetails();
         state.current = null;
+        renderReview(null);
         $('copy-summary').disabled = true;
         $('download-json').disabled = true;
         $('outcome').dataset.status = 'empty';
@@ -602,6 +802,7 @@
         const config = STATUS[status];
         if (!config) throw new Error('未知结果状态');
         state.current = { ...record, status };
+        renderReview(state.current);
         document.body.dataset.view = record.isExample ? 'example' : 'result';
         $('copy-summary').disabled = false;
         $('download-json').disabled = false;
@@ -698,7 +899,7 @@
         setFileView(record.imageUrl ? { url: record.imageUrl, name: record.imageName || '会话记录中的配图', description: '已恢复当次配图 · 仅保存在当前页面' } : {});
         renderResult(record);
         updateHistorySelection();
-        feedback('已恢复当次正文、配图和结果。修改输入后可重新研判。');
+        feedback(record.localRestored ? '已恢复本机保存的历史结果与复核笔记。原配图未保存；重新研判时请重新上传配图。' : '已恢复当次正文、配图和结果。修改输入后可重新研判。');
         $('result-heading').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         toast('已回看本次会话记录。');
       }
@@ -833,7 +1034,7 @@
           raw: data,
           riskReason: reportedStatus === expectedStatus ? (risk.reason || '') : '',
           reviewAdvice: evidenceCard.recommended_action || '',
-          sourceText: '本地模型实时研判 · 辅助初筛结果',
+          sourceText: '本地模型实时研判 · 辅助初筛结果' + (data.model?.probability_calibration?.applied ? ' · 评分已做验证集概率校准' : ''),
           isExample: false
         };
       }
@@ -1095,6 +1296,21 @@
         state.healthController?.abort();
         cleanupUrl();
       });
+
+      REVIEW_FIELDS.forEach(id => { $(id).addEventListener('input', captureReview); $(id).addEventListener('change', captureReview); });
+      $('save-review-local').addEventListener('click', saveLocal);
+      $('restore-local').addEventListener('click', restoreLocal);
+      $('download-report').addEventListener('click', downloadReadableReport);
+      $('delete-local').addEventListener('click', () => {
+        const id = $('saved-records').value;
+        if (!id) { toast('请先选择一条记录。'); return; }
+        if (!window.confirm('删除当前浏览器中所选的复核记录？此操作不会修改已导出的报告。')) return;
+        try { const records = storageRead().filter(item => item.id !== id); window.localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify({version:1,records})); loadSaved(); toast('所选本机记录已删除。'); }
+        catch { toast('删除失败，已有数据保留。'); }
+      });
+      loadSaved();
+      updateCounter();
+
       renderHistory();
       setEmptyResult();
       if (new URLSearchParams(window.location.search).get('example') === 'review' || window.location.protocol === 'file:') loadExample('example-uncertain', false);

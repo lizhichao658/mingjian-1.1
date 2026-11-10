@@ -43,6 +43,7 @@ class LiteExplainer:
         device: str | torch.device = "cpu",
         image_size: int = 128,
         threshold: float = 0.5,
+        temperature: float = 1.0,
         top_k: int = 12,
         min_strength: float = 0.1,
         min_coherence: float = 0.1,
@@ -53,6 +54,8 @@ class LiteExplainer:
             raise ValueError("threshold must be in (0, 1)")
         if top_k <= 0:
             raise ValueError("top_k must be positive")
+        if not math.isfinite(temperature) or temperature <= 0:
+            raise ValueError("temperature must be positive and finite")
         if not 0.0 <= min_strength < 0.5:
             raise ValueError("min_strength must be in [0, 0.5)")
         if not 0.0 <= min_coherence <= 1.0:
@@ -62,6 +65,7 @@ class LiteExplainer:
         self.device = torch.device(device)
         self.image_size = int(image_size)
         self.threshold = float(threshold)
+        self.temperature = float(temperature)
         self.top_k = int(top_k)
         self.min_strength = float(min_strength)
         self.min_coherence = float(min_coherence)
@@ -481,14 +485,14 @@ class LiteExplainer:
                     raise RuntimeError("model did not return auxiliary tensors")
                 output.text_features.retain_grad()
                 output.image_features.retain_grad()
-                output.logits[0].backward()
+                (output.logits[0] / self.temperature).backward()
         finally:
             for handle in handles:
                 handle.remove()
             if was_training:
                 self.model.train()
 
-        probability_fake = float(output.probability[0].detach().cpu())
+        probability_fake = float(torch.sigmoid(output.logits[0] / self.temperature).detach().cpu())
         probability_real = 1.0 - probability_fake
         predicted_label = "fake" if probability_fake >= self.threshold else "real"
         # Classify the published score so JSON and UI agree at rounded band boundaries.
@@ -554,7 +558,7 @@ class LiteExplainer:
                 "binary_label": predicted_label,
                 "binary_label_name_zh": binary_label_name_zh,
                 "label_semantics": {
-                    "label": "原始概率按决策阈值得到的二分类结果，用于评测和兼容；不是页面主结论。",
+                    "label": "当前评分按决策阈值得到的二分类结果，用于评测和兼容；不是页面主结论。",
                     "display_label": (
                         "用户主结论，依据已发布的六位小数虚假概率；"
                         "40%–60%（含端点）统一为待复核。"
@@ -564,6 +568,8 @@ class LiteExplainer:
                 "display_label": display_label,
                 "display_label_name_zh": display_label_name_zh,
                 "probability_fake": published_probability_fake,
+                "uncalibrated_probability_fake": round(float(output.probability[0].detach().cpu()), 6),
+                "probability_calibrated": self.temperature != 1.0,
                 "probability_real": round(probability_real, 6),
                 "threshold": self.threshold,
             },

@@ -26,6 +26,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--tokenizer", type=Path, default=None)
+    parser.add_argument("--calibration", type=Path, default=None)
     parser.add_argument("--text", required=True)
     parser.add_argument("--image", type=Path, default=None, help="optional local image")
     parser.add_argument("--sample-id", default="adhoc")
@@ -43,6 +44,7 @@ def main(argv: list[str] | None = None) -> int:
         tokenizer_path=args.tokenizer,
         device=args.device,
         image_size=args.image_size,
+        calibration_path=args.calibration,
     )
     result = predictor.analyze(
         args.text,

@@ -52,6 +52,8 @@ class MingJianWebApp:
             "status": "ok",
             "project": "MingJian",
             "busy": self._inference_lock.locked(),
+            "text_model_limit": getattr(getattr(self.predictor, "tokenizer", None), "max_length", 196),
+            "probability_calibrated": getattr(self.predictor, "temperature", 1.0) != 1.0,
         }
 
     def history(self) -> list[dict[str, Any]]:

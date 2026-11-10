@@ -178,6 +178,7 @@ def test_http_server_rejects_invalid_image_files_as_client_errors(image_bytes) -
         with urllib.request.urlopen(f"{base_url}/api/health", timeout=5) as response:
             assert json.loads(response.read()) == {
                 "status": "ok", "project": "MingJian", "busy": False,
+                "text_model_limit": 196, "probability_calibrated": False,
             }
 
 

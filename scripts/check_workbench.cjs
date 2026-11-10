@@ -4,7 +4,9 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const source = fs.readFileSync(process.argv[2] || path.join(__dirname, '../src/mingjian/web/workbench.html'), 'utf8');
 let code = source.match(/<script>([\s\S]*?)<\/script>/)[1];
-code = code.replace(/\}\)\(\);\s*$/, 'globalThis.uiTest = { state, buildRecord, conclusionFor, resultPayload, hasCamSignal, rememberRecord, recallRecord, renderHistory, renderResult, setEmptyResult, cancelWaiting, loadExample, updateHeatView, paintHeatLayer, selectImage }; })();');
+code = code.replace(/\}\)\(\);\s*$/, 'globalThis.uiTest = { state, buildRecord, conclusionFor, resultPayload, hasCamSignal, rememberRecord, recallRecord, renderHistory, renderResult, setEmptyResult, cancelWaiting, loadExample, updateHeatView, paintHeatLayer, selectImage, inputScope, normalizeInput, saveLocal, restoreLocal, loadSaved, readableReport, validateReview, captureReview }; })();');
+const localData = new Map();
+const localStorage = { getItem: key => localData.get(key) ?? null, setItem: (key, value) => localData.set(key, value) };
 const calls = { drawImage: 0, copied: [], blobs: [], pending: [], resizeObservers: [], pendingImages: [] };
 class Element {
   constructor(tag = 'div') {
@@ -28,7 +30,7 @@ Object.assign($('evidence-image'), { complete: true, naturalWidth: 1672, natural
 const context = { console, AbortController, DOMException, Blob, URLSearchParams,
   ResizeObserver: class { constructor(callback) { calls.resizeObservers.push(callback); } observe() {} },
   Image: class { set src(value) { this._src = value; calls.pendingImages.push(this); } },
-  URL: { createObjectURL: blob => { calls.blobs.push(blob); return 'blob:test'; }, revokeObjectURL() {} },
+  URL: class extends URL { static createObjectURL(blob) { calls.blobs.push(blob); return 'blob:test'; } static revokeObjectURL() {} },
   setTimeout, clearTimeout, setInterval, clearInterval,
   fetch: async (url, options = {}) => {
     if (url.endsWith('/api/health')) return { ok: true, json: async () => ({ status: 'ok', project: 'MingJian' }) };
@@ -39,7 +41,7 @@ const context = { console, AbortController, DOMException, Blob, URLSearchParams,
   },
   document: { getElementById: id => elements.get(id), querySelectorAll: () => [], createElement: tag => new Element(tag), createTextNode: text => ({ textContent: text }), body: new Element() },
   navigator: { clipboard: { writeText: async text => calls.copied.push(text) } },
-  window: { location: { protocol: 'http:', search: '' }, devicePixelRatio: 1, addEventListener() {}, isSecureContext: true }
+  window: { location: { protocol: 'http:', search: '' }, localStorage, confirm: () => true, devicePixelRatio: 1, addEventListener() {}, isSecureContext: true }
 };
 vm.createContext(context);
 vm.runInContext(code, context);
@@ -222,6 +224,57 @@ const visibleOverview = () => ['result-status', 'result-reason', 'score-context'
   assert.equal(test.state.restoredImage, currentExampleImage);
   assert.equal(documentView(), 'example');
   assertions += 3;
-  console.log('Shared workbench: ' + assertions + ' assertions passed (conclusion, copy, export, history, boundaries, drawer reset, heat overlay, zero signal, cancellation race).');
+  const check = (actual, expected, message) => { assert.equal(actual, expected, message); assertions++; };
+  check(test.inputScope('甲'.repeat(196) + '😀').encoded_characters, 196);
+  check(test.inputScope('甲'.repeat(196) + '😀').unprocessed_text, '😀');
+  check(test.normalizeInput('\u0085 a\u001c  b \u3000'), 'a b');
+  check(test.normalizeInput('\ufeffa'), '\ufeffa', 'Python does not treat BOM as whitespace');
+  const reviewRecord = test.buildRecord({ decision: { probability_fake: .558, threshold: .5 }, risk: { level: 'uncertain' }, modalities: { has_image: true } }, '合成复核流程输入', 'data:image/png;base64,not-persisted');
+  test.renderResult(reviewRecord);
+  test.rememberRecord(reviewRecord);
+  $('review-outcome').value = 'supported';
+  $('review-notes').value = '<img src=x onerror=alert(1)>';
+  $('review-sources').value = 'javascript:alert(1)';
+  test.saveLocal();
+  check(localData.size, 0, 'invalid sources must not be saved');
+  $('review-sources').value = '';
+  test.saveLocal();
+  check(localData.size, 0, 'a supporting conclusion needs a source');
+  $('review-sources').value = Array(6).fill('https://example.org/source').join('\n');
+  test.saveLocal();
+  check(localData.size, 0, 'the sixth source is rejected, not silently discarded');
+  $('review-sources').value = 'https://example.org/source';
+  $('review-check-publisher').checked = true;
+  test.saveLocal();
+  check(test.state.savedRecords.length, 1);
+  check(test.state.current.review.finalized, true);
+  const savedJSON = localData.get('mingjian-review-v1');
+  check(savedJSON.includes('not-persisted'), false, 'image bytes do not enter storage');
+  const report = test.readableReport(test.state.current);
+  check(report.includes('<img src=x'), false, 'untrusted notes must be escaped');
+  check(report.includes('&lt;img'), true);
+  check(test.resultPayload(test.state.current).human_review.outcome, 'supported');
+  test.state.savedRecords = [];
+  test.loadSaved();
+  $('saved-records').value = reviewRecord.id;
+  test.restoreLocal();
+  check(test.state.current.review.notes, '<img src=x onerror=alert(1)>');
+  check(test.state.current.imageUrl, null);
+  check(test.state.current.localRestored, true);
+  check(test.state.current.probability, .558);
+  const write = localStorage.setItem;
+  localStorage.setItem = () => { throw new Error('Quota exceeded'); };
+  test.saveLocal();
+  check(localData.get('mingjian-review-v1'), savedJSON, 'quota errors preserve existing records');
+  localStorage.setItem = write;
+  localData.set('mingjian-review-v1', '{bad-json');
+  test.loadSaved();
+  check(test.state.storageError, true);
+  check(localData.get('mingjian-review-v1'), '{bad-json', 'corrupt data is not silently overwritten');
+  localData.set('mingjian-review-v1', savedJSON);
+  test.loadExample('example-uncertain', false);
+  test.saveLocal();
+  check(localData.get('mingjian-review-v1'), savedJSON, 'examples cannot become real saved reviews');
+  console.log('Shared workbench: ' + assertions + ' assertions passed (conclusion, heat overlay, cancellation, input scope, human review, local restore, storage failures and safe report export).');
   process.exit(0);
 })().catch(error => { console.error(error); process.exit(1); });

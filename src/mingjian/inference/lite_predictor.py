@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import torch
 
-from mingjian.data.tokenization import CharTokenizer
+from mingjian.data.tokenization import CharTokenizer, normalize_text
 from mingjian.data.torch_dataset import load_image_tensor
 from mingjian.explain import LiteExplainer
 from mingjian.models.lite import LiteFusionClassifier, LiteModelConfig
@@ -55,6 +58,7 @@ class LitePredictor:
     device: torch.device
     image_size: int
     metadata: dict[str, Any]
+    temperature: float = 1.0
 
     @classmethod
     def from_checkpoint(
@@ -65,6 +69,7 @@ class LitePredictor:
         device: str | torch.device = "auto",
         image_size: int = 128,
         decision_threshold: float = 0.5,
+        calibration_path: str | Path | None = None,
     ) -> LitePredictor:
         checkpoint_file = Path(checkpoint_path)
         if not checkpoint_file.is_file():
@@ -107,6 +112,22 @@ class LitePredictor:
             for key, value in payload.items()
             if key not in {"config", "state_dict", "tokenizer_file"}
         }
+        temperature = 1.0
+        if calibration_path is not None:
+            calibration = json.loads(Path(calibration_path).read_text(encoding="utf-8"))
+            if (
+                not isinstance(calibration, dict)
+                or calibration.get("kind") != "binary_logit_temperature"
+                or calibration.get("schema_version") != 1
+                or calibration.get("fit_split") != "val"
+                or calibration.get("adoption_supported") is not True
+                or calibration.get("label_contract") != {"0": "real", "1": "fake"}
+                or calibration.get("checkpoint_sha256") != hashlib.sha256(checkpoint_file.read_bytes()).hexdigest()
+            ):
+                raise ValueError("calibration must be validation-fitted and bound to this checkpoint")
+            temperature = float(calibration.get("temperature", float("nan")))
+            if not math.isfinite(temperature) or temperature <= 0:
+                raise ValueError("calibration temperature must be positive and finite")
         return cls(
             model=model,
             tokenizer=tokenizer,
@@ -115,6 +136,7 @@ class LitePredictor:
             device=resolved_device,
             image_size=int(image_size),
             metadata=metadata,
+            temperature=temperature,
         )
 
     def analyze(
@@ -156,12 +178,31 @@ class LitePredictor:
             device=self.device,
             image_size=self.image_size,
             threshold=active_threshold,
+            temperature=self.temperature,
             top_k=top_k,
             min_strength=active_min_strength,
             min_coherence=active_min_coherence,
         )
         result = explainer.explain(text, image=image, sample_id=sample_id or "adhoc")
+        normalized = normalize_text(text)
+        limit = self.tokenizer.max_length
+        result["input_scope"] = {
+            "original_characters": len(text),
+            "normalized_characters": len(normalized),
+            "model_max_characters": limit,
+            "encoded_characters": min(len(normalized), limit),
+            "truncated": len(normalized) > limit,
+            "analyzed_text": normalized[:limit],
+            "unprocessed_text": normalized[limit:],
+            "normalization": "collapse_unicode_whitespace",
+        }
         result["model"] = {
+            "probability_calibration": {
+                "applied": self.temperature != 1.0,
+                "method": "binary_logit_temperature" if self.temperature != 1.0 else "none",
+                "temperature": self.temperature,
+                "fit_split": "val" if self.temperature != 1.0 else None,
+            },
             "checkpoint_threshold": self.threshold,
             "decision_threshold": active_threshold,
             "device": str(self.device),
