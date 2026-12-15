@@ -4,7 +4,7 @@ function revise(index,draft){
  kind.value='分析';kind.onchange();mode.value=base.mode
  revision=index
  input.value=draft??base.text
- attach(draft?'':base.image)
+ attach(draft?'':base.image,true)
  el('revision').hidden=false
  el('revision').textContent='与第 '+(index+1)+' 轮对比 · '+(draft?'仅复检改写文字':'编辑后重新发送')+'　×'
  input.focus()
@@ -56,11 +56,11 @@ function intelligence(node,d,n){
  }
 }
 function confirmCloud(){
- if(busy||(!input.value.trim()&&!image)){input.focus();return}
+ if(busy||loadingFile||(!input.value.trim()&&!image)){input.focus();return}
  const question=kind.value==='追问'
  el('disclosure').textContent=question?
  '本轮将把问题、图片识别文字、当前分析的原文与补证、最近两轮回答摘要、相关联网摘录和知识库片段发给 DeepSeek。不会发送图片文件。':
- '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮图片另发给豆包独立读图。':'')+'千问将收到模型意见和本地检查结果。'
+ '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮待核图的去元数据预览另发给豆包，参考图仅在本机比对。':'')+'千问将收到模型意见和本地检查结果。'
  el('consent').showModal()
 }
 

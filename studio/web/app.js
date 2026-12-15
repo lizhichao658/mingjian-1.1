@@ -27,17 +27,7 @@ async function api(action,obj={}){
  let r=await fetch('/api',{method:'POST',headers:{'X-MJ':'1'},body:JSON.stringify({chat,action,...obj})})
  let v=await r.json();if(!r.ok)throw Error(v.error);return v
 }
-function attach(src=''){image=src;el('attach').hidden=!src;el('thumb').src=src}
-async function load(file){
- if(busy||!file)return
- try{
- let im=await createImageBitmap(file),canvas=document.createElement('canvas'),s=Math.min(1,1800/Math.max(im.width,im.height))
- canvas.width=im.width*s;canvas.height=im.height*s
- let ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);im.close()
- attach(canvas.toDataURL('image/jpeg',.94))
- input.focus()
- }catch{alert('无法读取图片，请更换文件。')}
-}
+function attach(src='',copy=false){resetRef();previewOnly=copy;image=src;el('attach').hidden=!src;el('thumb').src=src}
 const demo=async name=>load(await (await fetch(name)).blob())
 examples.forEach(([m,t,f,color,path],i)=>{
  let b=button(el('grid'),'',()=>{mode.value=m;input.value=t;demo(f)})
@@ -96,7 +86,8 @@ function inspect(n,latest=n,focus='',manual=true){
  }
  let hit=focus?d.boxes.findIndex(([word])=>word.replace(/\\s/g,'').includes(focus)):-1
  im.onload=()=>draw('框',hit);im.src=d.image
- button(side,'原图',()=>draw());button(side,'识别框',()=>draw('框'))
+ if(d.photo)button(side,'图像核验',()=>openPhoto(d))
+ button(side,'预览',()=>draw());button(side,'识别框',()=>draw('框'))
  if(d.news?.cam?.length)button(side,'关注热图',()=>draw('热'))
  side.insertAdjacentHTML('beforeend','<h5>识别文本 · 点击定位并追问</h5>')
  d.boxes.forEach(([word],i)=>button(side,word,()=>{draw('框',i);ask('如何核实“'+word+'”？')}).classList.toggle('focusWord',i===hit))
@@ -117,7 +108,7 @@ function show(v){
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
  feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
- const reply=review(d,n);addLookup(reply,d,n);feed.append(reply)
+ const reply=review(d,n);photoCard(reply,d);addLookup(reply,d,n);feed.append(reply)
  let row=document.createElement('div');row.className='actions';feed.append(row)
  button(row,'联网溯源',()=>startLookup(n)).className='online'
  button(row,'查看依据',()=>inspect(n))
@@ -134,9 +125,9 @@ function show(v){
 }
 kind.onchange=()=>{resetRevision();mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
 async function send(cloud=false){
- if(busy||(!input.value.trim()&&!image))return
+ if(busy||loadingFile||(!input.value.trim()&&!image))return
  busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
- try{show(await api('send',{cloud,revision,text:input.value,kind:kind.value,mode:mode.value,image,version:items.length}));await refresh()}
+ try{show(await api('send',{cloud,revision,text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length}));await refresh()}
  catch(e){alert(e.message)}
  finally{el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 本地发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }
@@ -148,7 +139,7 @@ el('agreeCloud').onclick=()=>{el('consent').close();send(true)}
 el('revision').onclick=resetRevision
 mode.onchange=resetRevision
 el('report').onclick=()=>{
- let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,sourceText(d),diffText(d.diff),d.question||'',...(d.trace||[]).map(t=>t.name+' '+(t.ok?t.ms+'ms':'未完成')),...(d.coverage||[]).map(r=>[r.target,r.seen||'未提取到',r.state].join(' · ')),...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
+ let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,photoReport(d),sourceText(d),diffText(d.diff),d.question||'',...(d.trace||[]).map(t=>t.name+' '+(t.ok?t.ms+'ms':'未完成')),...(d.coverage||[]).map(r=>[r.target,r.seen||'未提取到',r.state].join(' · ')),...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
  let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['明鉴 AI · 研判记录（仅供参考）\n'+text],{type:'text/plain'}));link.download='明鉴研判记录.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 refresh()

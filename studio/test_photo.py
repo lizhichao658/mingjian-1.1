@@ -35,6 +35,14 @@ class PhotoTest(unittest.TestCase):
         self.assertEqual([x['same'] for x in fields],[False,True,True])
         self.assertEqual(semantics('标价30元，标价50元',[('标价90元',[])]),[])
 
+    def test_split_price(self):
+        left=('券后价',[(.1,.4),(.3,.5)])
+        right=('129元',[(.31,.4),(.5,.5)])
+        fields=semantics('海报的券后价是169元，两张图有何差异？',[left,right])
+        self.assertFalse(fields[0]['same'])
+        self.assertEqual(fields[0]['index'],1)
+        self.assertFalse(semantics('券后价169元',[left,('129元',[(.31,.6),(.5,.7)])]))
+
     def test_metadata(self):
         buf=io.BytesIO()
         self.img.save(buf,'JPEG',exif=Image.Exif())

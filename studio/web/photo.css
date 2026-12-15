@@ -1,0 +1,30 @@
+#attach:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#attach button{background:#f1f4ff;font-size:12px}
+#refThumb{height:65px;max-width:24%;border-radius:8px}
+.photoSummary{white-space:normal;border:1px solid #dfe6fa;padding:13px 16px;border-radius:14px;background:linear-gradient(115deg,#f4f8ff,#fafbff);font-size:14px;margin:10px 0}
+.photoSummary small{margin-left:14px;color:#77839e}
+.photoSummary button{display:inline-flex;margin:7px 6px 0 0;background:white;border:1px solid #dae4fa;color:#4259be;font-size:13px;padding:5px 10px}
+.photoSummary .warnField{color:#984714;background:#fff5e6}
+#photoView{width:min(1140px,96vw);max-height:94dvh;padding:24px 28px}
+#photoView nav{font-size:19px;font-weight:600}
+#photoView nav button{font-size:14px}
+#photoTools{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+#photoTools button{background:#f2f5fc}
+#photoTools .chosen{color:white;background:#475ce5}
+.photoGrid{display:grid;grid-template-columns:minmax(0,1fr) 244px;gap:22px}
+.photoSurface{background:#111935;border-radius:16px;display:grid;place-items:center;padding:14px;min-height:220px}
+#photoStage{position:relative;overflow:hidden;width:fit-content;max-width:100%}
+#photoStage img{display:block;max-width:100%;max-height:58vh}
+#photoStage .overlay{position:absolute;inset:0;width:100%;height:100%}
+.edge{position:absolute;top:0;bottom:0;border-left:3px solid #4661ff;box-shadow:0 0 6px #0005}
+.imageMark{position:absolute;outline:2px solid #ff5835;background:#ff5e1b25;box-shadow:0 0 0 3px #fff8}
+#photoMeta{padding:0 8px;overflow-wrap:anywhere}
+#photoMeta h3{margin:0 0 8px;font-size:15px}
+#photoMeta p,#photoHelp{margin:5px 0 18px;font-size:13px;color:#596981}
+#photoHelp{margin:13px 0}
+#photoMeta code{display:block;font-size:12px;margin-top:8px}
+#divider{accent-color:#475ce5;margin:12px 0}
+@media(max-width:740px){.photoGrid{grid-template-columns:1fr;gap:10px}#photoView{padding:14px}#photoTools button{font-size:12px;padding:6px}.photoSurface{min-height:100px;padding:6px}}
+
+@media(min-width:721px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}#grid button{padding:14px 8px;gap:5px}#grid svg{width:38px;flex:none}}
+@media(min-width:721px) and (max-width:1080px){#grid button{flex-direction:column}}

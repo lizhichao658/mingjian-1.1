@@ -10,7 +10,7 @@ from PIL import Image,ImageOps
 def read(src):
     raw=base64.b64decode(src.split(',',1)[1],validate=True)
     im=Image.open(io.BytesIO(raw))
-    if im.width*im.height>8_000_000 or im.format not in ('JPEG','PNG','WEBP','BMP','GIF'):raise ValueError()
+    if im.width*im.height>20_000_000 or im.format not in ('JPEG','PNG','WEBP','BMP','GIF'):raise ValueError()
     info=dict(format=im.format,width=im.width,height=im.height,sha=hashlib.sha256(raw).hexdigest(),
               animated=bool(getattr(im,'is_animated',False)),date='',editor=False)
     try:
@@ -20,6 +20,7 @@ def read(src):
         info['editor']=bool(tags.get(305))
     except Exception:
         pass
+    if im.format=='JPEG':im.draft('RGB',(1800,1800))
     im=ImageOps.exif_transpose(im).convert('RGBA')
     flat=Image.new('RGB',im.size,'white')
     flat.paste(im,mask=im.getchannel('A'))
@@ -94,13 +95,23 @@ def compare(img,ref):
                 regions=regions,percent=round(fraction*100,3))
 
 def semantics(text,boxes):
-    patterns={'券后价':r'券后(?:价)?[：:¥￥]?(\d+(?:\.\d+)?)元','标价':r'标价[：:¥￥]?(\d+(?:\.\d+)?)元',
+    patterns={'券后价':r'券后(?:价)?(?:为|是|[：:])?[¥￥]?(\d+(?:\.\d+)?)元','标价':r'标价(?:为|是|[：:])?[¥￥]?(\d+(?:\.\d+)?)元',
               '用券门槛':r'满(\d+(?:\.\d+)?)元','拍摄日':r'拍摄(?:日期|日|于)?(?:为|是|在|[：:])?(\d{1,2}月\d{1,2}日)'}
     found=[]
     clean=lambda s:re.sub(r'\s','',s)
     for name,rule in patterns.items():
         values=set(re.findall(rule,clean(text)))
         seen=[(i,v) for i,(word,_) in enumerate(boxes) for v in re.findall(rule,clean(word))]
+        for i in range(1,len(boxes)):
+            left,lp=boxes[i-1]
+            right,rp=boxes[i]
+            if not lp or not rp or not re.match(r'^\d',clean(right)):continue
+            if not re.search(r'(券后价?|标价|满|拍摄日)[：:¥￥]?$',clean(left)):continue
+            ly=[y for _,y in lp]
+            ry=[y for _,y in rp]
+            gap=min(x for x,_ in rp)-max(x for x,_ in lp)
+            if -.015<=gap<=.08 and min(max(ly),max(ry))-max(min(ly),min(ry))>.5*max(max(ly)-min(ly),max(ry)-min(ry)):
+                seen.extend((i,v) for v in re.findall(rule,clean(left+right)))
         if len(values)!=1 or len({v for _,v in seen})!=1:continue
         a=values.pop()
         i,b=seen[0]
