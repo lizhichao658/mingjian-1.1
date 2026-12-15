@@ -1,0 +1,127 @@
+"""Local image evidence. No authenticity probability or vendor attribution."""
+import base64
+import hashlib
+import io
+import re
+import cv2
+import numpy as np
+from PIL import Image,ImageOps
+
+def read(src):
+    raw=base64.b64decode(src.split(',',1)[1],validate=True)
+    im=Image.open(io.BytesIO(raw))
+    if im.width*im.height>8_000_000 or im.format not in ('JPEG','PNG','WEBP','BMP','GIF'):raise ValueError()
+    info=dict(format=im.format,width=im.width,height=im.height,sha=hashlib.sha256(raw).hexdigest(),
+              animated=bool(getattr(im,'is_animated',False)),date='',editor=False)
+    try:
+        tags=im.getexif()
+        date=str(tags.get_ifd(34665).get(36867,''))
+        if re.fullmatch(r'\d{4}:\d\d:\d\d \d\d:\d\d:\d\d',date):info['date']=date
+        info['editor']=bool(tags.get(305))
+    except Exception:
+        pass
+    im=ImageOps.exif_transpose(im).convert('RGBA')
+    flat=Image.new('RGB',im.size,'white')
+    flat.paste(im,mask=im.getchannel('A'))
+    flat.thumbnail((1800,1800))
+    return flat,info
+
+def preview(img):
+    clean=Image.fromarray(np.asarray(img))
+    buf=io.BytesIO()
+    clean.save(buf,'JPEG',quality=92)
+    return 'data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode()
+
+def residual(img):
+    # Fixed gain intentionally avoids stretching tiny errors to a full scale alarm.
+    rgb=np.asarray(img)
+    recoded=cv2.imdecode(cv2.imencode('.jpg',cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR),
+        [cv2.IMWRITE_JPEG_QUALITY,90])[1],cv2.IMREAD_COLOR)
+    err=cv2.absdiff(rgb,cv2.cvtColor(recoded,cv2.COLOR_BGR2RGB)).max(axis=2)
+    err=cv2.GaussianBlur(err,(5,5),0)
+    heat=cv2.applyColorMap(cv2.convertScaleAbs(err,alpha=9),cv2.COLORMAP_INFERNO)
+    out=Image.fromarray(cv2.cvtColor(heat,cv2.COLOR_BGR2RGB))
+    out.thumbnail((900,900))
+    return preview(out)
+
+def duplicates(img):
+    # Match unmodified, grid-aligned textured blocks only. Repeated design is common.
+    rgb=np.asarray(img)
+    h,w=rgb.shape[:2]
+    n=32
+    blocks={}
+    shifts={}
+    for y in range(0,h-n+1,n):
+        for x in range(0,w-n+1,n):
+            block=rgb[y:y+n,x:x+n]
+            if block[:,:,1].std()<16:continue
+            key=hashlib.blake2s(block.tobytes(),digest_size=16).digest()
+            if key not in blocks:
+                blocks[key]=(x,y)
+                continue
+            a,b=blocks[key]
+            shifts.setdefault((x-a,y-b),set()).add((a,b))
+    for (dx,dy),points in sorted(shifts.items(),key=lambda i:-len(i[1])):
+        for x,y in sorted(points):
+            if {(x+n,y),(x,y+n),(x+n,y+n)}<=points and max(abs(dx),abs(dy))>=2*n:
+                return [[a/w,b/h,2*n/w,2*n/h] for a,b in [(x,y),(x+dx,y+dy)]]
+    return []
+
+def compare(img,ref):
+    # Only aligned, similarly framed images qualify. Do not extrapolate to crops.
+    w,h=img.size
+    if min(w,h,*ref.size)<64 or abs((w/h)/(ref.width/ref.height)-1)>.015:
+        return dict(status='尺寸或比例不适合对照，请选择同构图图片。',regions=[])
+    a=np.asarray(img)
+    b=np.asarray(ref.resize(img.size,Image.Resampling.LANCZOS))
+    if np.array_equal(a,b):return dict(status='分析尺寸下像素一致。',regions=[])
+    blur=lambda m:cv2.GaussianBlur(m,(5,5),1.1)
+    delta=cv2.absdiff(blur(a),blur(b)).max(axis=2)
+    mask=(delta>=38).astype('uint8')
+    fraction=float(mask.mean())
+    if fraction>.12 or float(delta.mean())>13:
+        return dict(status='整体差异较大，无法可靠定位。请核对构图、缩放和光照。',regions=[])
+    kernel=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11))
+    count,labels,stats,_=cv2.connectedComponentsWithStats(cv2.dilate(mask,kernel))
+    pixels=np.bincount(labels[mask>0],minlength=count)
+    regions=[]
+    for i in np.argsort(-pixels):
+        if not i or pixels[i]<max(12,w*h*.000025):continue
+        x,y,r,t=map(int,stats[i,:4])
+        regions.append([x/w,y/h,r/w,t/h])
+    if len(regions)>18:return dict(status='差异分散，可能存在错位或压缩影响，暂不标框。',regions=[])
+    return dict(status=('检出 '+str(len(regions))+' 处局部差异。' if regions else '未发现超过阈值的集中差异。'),
+                regions=regions,percent=round(fraction*100,3))
+
+def semantics(text,boxes):
+    patterns={'券后价':r'券后(?:价)?[：:¥￥]?(\d+(?:\.\d+)?)元','标价':r'标价[：:¥￥]?(\d+(?:\.\d+)?)元',
+              '用券门槛':r'满(\d+(?:\.\d+)?)元','拍摄日':r'拍摄(?:日期|日|于)?(?:为|是|在|[：:])?(\d{1,2}月\d{1,2}日)'}
+    found=[]
+    clean=lambda s:re.sub(r'\s','',s)
+    for name,rule in patterns.items():
+        values=set(re.findall(rule,clean(text)))
+        seen=[(i,v) for i,(word,_) in enumerate(boxes) for v in re.findall(rule,clean(word))]
+        if len(values)!=1 or len({v for _,v in seen})!=1:continue
+        a=values.pop()
+        i,b=seen[0]
+        same=(a==b) if name=='拍摄日' else float(a)==float(b)
+        found.append(dict(name=name,text=a,ocr=b,same=same,index=i))
+    return found
+
+def scan(img,info,text,boxes,reference):
+    report=dict(info=info,residual=residual(img),copies=duplicates(img),fields=semantics(text,boxes))
+    if reference:
+        ref,metadata=read(reference)
+        report['pair']=dict(compare(img,ref),image=preview(ref),info=metadata)
+    return report
+
+def describe(report):
+    info=report['info']
+    lines=['图片核验 · '+info['format']+' '+str(info['width'])+'×'+str(info['height'])]
+    if info['date']:lines.append('文件记录的拍摄时间 '+info['date']+'，可被修改。')
+    if report['copies']:lines.append('发现像素完全相同的重复纹理，也可能是重复设计。')
+    for f in report['fields']:
+        lines.append(f['name']+' · 文本 '+f['text']+' / 图中识别 '+f['ocr']+('，一致' if f['same'] else '，请核对差异'))
+    if 'pair' in report:lines.append('参考图对比 · '+report['pair']['status'])
+    return '\n'.join(lines)+'\n像素差异与重压缩残差不能单独证明篡改。'
+

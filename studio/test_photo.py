@@ -1,0 +1,46 @@
+import unittest,io,base64
+import numpy as np
+from PIL import Image
+from photo import compare,read,preview,duplicates,semantics,scan
+
+class PhotoTest(unittest.TestCase):
+    def setUp(self):
+        self.pixels=np.random.default_rng(42).integers(0,256,(400,640,3),dtype=np.uint8)
+        self.img=Image.fromarray(self.pixels)
+
+    def test_equal_and_recompressed(self):
+        self.assertFalse(compare(self.img,self.img)['regions'])
+        for quality in (65,85,95):
+            buf=io.BytesIO()
+            self.img.save(buf,'JPEG',quality=quality)
+            self.assertFalse(compare(self.img,Image.open(buf))['regions'])
+
+    def test_local_change(self):
+        edited=self.pixels.copy()
+        edited[110:160,200:300]=255
+        result=compare(Image.fromarray(edited),self.img)
+        self.assertEqual(len(result['regions']),1)
+        x,y,w,h=result['regions'][0]
+        self.assertTrue(x<250/640<x+w and y<135/400<y+h)
+        self.assertFalse(compare(self.img,self.img.crop((0,0,200,200)))['regions'])
+
+    def test_copy(self):
+        self.assertFalse(duplicates(self.img))
+        self.pixels[128:192,128:192]=self.pixels[:64,:64]
+        self.assertEqual(len(duplicates(Image.fromarray(self.pixels))),2)
+        self.assertFalse(duplicates(Image.new('RGB',(256,256),'white')))
+
+    def test_context(self):
+        fields=semantics('标价239.00元，券后价129元，满299元',[('标价239元 券后价169元',[]),('订单满299元',[])])
+        self.assertEqual([x['same'] for x in fields],[False,True,True])
+        self.assertEqual(semantics('标价30元，标价50元',[('标价90元',[])]),[])
+
+    def test_metadata(self):
+        buf=io.BytesIO()
+        self.img.save(buf,'JPEG',exif=Image.Exif())
+        img,meta=read('data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode())
+        self.assertEqual(len(meta['sha']),64)
+        self.assertEqual(meta['format'],'JPEG')
+        self.assertFalse(read(preview(img))[1]['date'])
+
+if __name__=='__main__':unittest.main()

@@ -49,7 +49,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get('Host')!=host or self.headers.get('X-MJ')!='1' or self.path!='/api':return self.send_error(403)
         try:
             size=int(self.headers['Content-Length'])
-            if not 0<size<9000000:raise ValueError()
+            if not 0<size<24000000:raise ValueError()
             p=json.loads(self.rfile.read(size))
             with lock: result=api(p)
             status=200

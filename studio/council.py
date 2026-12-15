@@ -95,7 +95,7 @@ def analyze(item,claim,proof,timed,history):
     with ThreadPoolExecutor(max_workers=2) as pool:
         task=pool.submit(request,'拆解','提取最值得查证的主张。JSON 字符串字段 quote 逐字摘录原文中一个连续片段，不加引号，gap 指出推理缺口，限80字。',materials)
         if item['image']:
-            vision=request('读图','独立读取这张图中的关键信息，特别注意小字、日期、范围和限制。JSON 字符串字段 observation，限100字。',{},[item['image']])
+            vision=request('读图','独立描述图片主体、场景及可见文字，特别注意小字、日期及限制。不要推测真伪、拍摄地点或时间。JSON 字符串字段 observation，限100字。',{},[item['image']])
             if vision:
                 result['读图']=vision
         if extracted:=task.result():
@@ -103,7 +103,7 @@ def analyze(item,claim,proof,timed,history):
     materials['待复核意见']=dict(result)
     materials['本地检查']=item['flags'][:6]
     materials['本轮图片角色']=item['kind'] if item['image'] else '无图'
-    verdict=request('复核','先独立判断，再检查意见与原始材料有无矛盾。补证仅按其实际范围采信。返回 JSON 字符串字段 assessment 简述证据能说明和不能说明什么，指出分歧。凑单条件不明确时仅说明单件未达门槛，不推断价格必然矛盾，限130字；question 向用户索取一项关键材料的具体问题；rewrite 仅提供可直接替换的保守文案，删除无依据的承诺，不得把未验证的券后价或排名写成已核实事实，不补造事实，信息不足填空字符串。',materials)
+    verdict=request('复核','先独立判断，再检查意见与原始材料有无矛盾。有图片观察时，明确指出文字主张与可见场景是否吻合或无法判断。看不到的内容不能视为矛盾。补证仅按其实际范围采信。返回 JSON 字符串字段 assessment 简述证据能说明和不能说明什么，指出分歧。凑单条件不明确时仅说明单件未达门槛，不推断价格必然矛盾，限130字；question 向用户索取一项关键材料的具体问题；rewrite 仅提供可直接替换的保守文案，删除无依据的承诺，不得把未验证的券后价或排名写成已核实事实，不补造事实，信息不足填空字符串。',materials)
     if verdict:
         result['复核']=verdict
         if verdict['question']:
