@@ -1,0 +1,452 @@
+{
+  "version": "1.1.0",
+  "updated": "2026-12-01",
+  "entries": [
+    {
+      "id": "ADV-001",
+      "category": "absolute_term",
+      "categoryName": "绝对化用语",
+      "riskLevel": "high",
+      "patterns": [
+        "全国第一",
+        "第一品牌",
+        "排名第一",
+        "行业第一",
+        "第一选择"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第九条第（三）项",
+      "reason": "广告不得使用“国家级”“最高级”“最佳”等绝对化用语",
+      "suggestion": "改为可证实的客观事实，如“创立于 1907 年”"
+    },
+    {
+      "id": "ADV-002",
+      "category": "absolute_term",
+      "categoryName": "绝对化用语",
+      "riskLevel": "high",
+      "patterns": [
+        "最正宗",
+        "最地道",
+        "最传统",
+        "最正宗的味道",
+        "最好吃"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第九条第（三）项",
+      "reason": "“最”字类最高级表述属绝对化用语",
+      "suggestion": "改为“传统工艺制作”“沿用老配方”等描述性表述"
+    },
+    {
+      "id": "ADV-003",
+      "category": "absolute_term",
+      "categoryName": "绝对化用语",
+      "riskLevel": "high",
+      "patterns": [
+        "顶级",
+        "极品",
+        "绝无仅有",
+        "独一无二",
+        "无法超越"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第九条第（三）项",
+      "reason": "绝对化用语",
+      "suggestion": "改为具体可核实的工艺或原料描述"
+    },
+    {
+      "id": "ADV-004",
+      "category": "absolute_term",
+      "categoryName": "绝对化用语",
+      "riskLevel": "high",
+      "patterns": [
+        "国家级",
+        "国家一级",
+        "国家级产品",
+        "国家级品质"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第九条第（三）项",
+      "reason": "“国家级”为明文列举的禁止用语",
+      "suggestion": "删除该表述，或改为有正式文件依据的具体称号并注明文号"
+    },
+    {
+      "id": "ADV-005",
+      "category": "absolute_term",
+      "categoryName": "绝对化用语",
+      "riskLevel": "high",
+      "patterns": [
+        "100%有效",
+        "百分百有效",
+        "100%纯正",
+        "绝对不会"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第四条",
+      "reason": "无科学依据的百分百承诺属引人误解的内容",
+      "suggestion": "删除比例承诺，改为可核查的原料或工序说明"
+    },
+    {
+      "id": "EFF-001",
+      "category": "efficacy_claim",
+      "categoryName": "功效承诺",
+      "riskLevel": "high",
+      "patterns": [
+        "立刻见效",
+        "马上见效",
+        "立竿见影",
+        "一次见效",
+        "当天见效"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第十七条",
+      "reason": "非医疗商品广告不得涉及疾病治疗功能或使用医疗用语",
+      "suggestion": "改为“传统工艺制作”“本品为食品，不具治疗作用”"
+    },
+    {
+      "id": "EFF-002",
+      "category": "efficacy_claim",
+      "categoryName": "功效承诺",
+      "riskLevel": "high",
+      "patterns": [
+        "根治",
+        "包治",
+        "治愈",
+        "药到病除",
+        "彻底治愈"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第十七条",
+      "reason": "除医疗、药品、医疗器械广告外，禁止涉及疾病治疗功能",
+      "suggestion": "删除治疗性表述；如为药品须完全另按药品广告规则处理"
+    },
+    {
+      "id": "EFF-003",
+      "category": "efficacy_claim",
+      "categoryName": "功效承诺",
+      "riskLevel": "high",
+      "patterns": [
+        "增强免疫力",
+        "提高免疫力",
+        "抗疲劳",
+        "延缓衰老"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国食品安全法》第七十三条",
+      "reason": "普通食品广告不得涉及疾病预防、治疗功能，保健功能宣称需批准文号",
+      "suggestion": "改为配料与口味的客观描述；如属注册保健食品，须标注批准文号"
+    },
+    {
+      "id": "MED-001",
+      "category": "medical_claim",
+      "categoryName": "医疗用语",
+      "riskLevel": "high",
+      "patterns": [
+        "治疗",
+        "疗效",
+        "药用",
+        "杀菌",
+        "消炎",
+        "抑菌"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第十七条",
+      "reason": "非医疗商品广告使用医疗用语，易与药品混淆",
+      "suggestion": "改为“清洁”“日常护理”等非医疗表述"
+    },
+    {
+      "id": "MED-002",
+      "category": "medical_claim",
+      "categoryName": "医疗用语",
+      "riskLevel": "high",
+      "patterns": [
+        "祖传秘方",
+        "宫廷秘方",
+        "千年古方",
+        "秘制药方"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第十七条、第二十八条",
+      "reason": "秘方类表述难以核实且暗示疗效",
+      "suggestion": "改为可公开的配方来源或工艺传承说明"
+    },
+    {
+      "id": "DAT-001",
+      "category": "data_claim",
+      "categoryName": "无从证实的数据",
+      "riskLevel": "high",
+      "patterns": [
+        "销量第一",
+        "销量领先",
+        "份额第一",
+        "市场占有率"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国反不正当竞争法》第九条（2025年修订）",
+      "reason": "销售状况、曾获荣誉等作虚假或引人误解的商业宣传属违法",
+      "suggestion": "删除排名类数据；若确有第三方数据，须注明来源、口径与统计时间"
+    },
+    {
+      "id": "DAT-002",
+      "category": "data_claim",
+      "categoryName": "无从证实的数据",
+      "riskLevel": "high",
+      "patterns": [
+        "全网最低价",
+        "史上最低",
+        "全网最便宜"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国价格法》第十四条",
+      "reason": "利用虚假或使人误解的价格手段诱骗交易",
+      "suggestion": "删除“最低价”类绝对价格表述，改为明示具体价格与活动期限"
+    },
+    {
+      "id": "DAT-003",
+      "category": "data_claim",
+      "categoryName": "无从证实的数据",
+      "riskLevel": "high",
+      "patterns": [
+        "零差评",
+        "好评如潮",
+        "复购率",
+        "回购率"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国电子商务法》第十七条",
+      "reason": "不得虚构交易、编造用户评价；无出处的比率属无依据数据",
+      "suggestion": "删除该数据，或引用可核查的公开报告并注明出处"
+    },
+    {
+      "id": "HER-001",
+      "category": "heritage_claim",
+      "categoryName": "历史与资质表述",
+      "riskLevel": "medium",
+      "patterns": [
+        "百年老字号",
+        "百年传承",
+        "百年品牌",
+        "百年老店"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": true,
+      "lawRef": "《中华人民共和国广告法》第四条",
+      "reason": "“百年”属可核查的历时表述，无史料佐证时构成引人误解",
+      "suggestion": "核对创号年份，改为“创立于 XXXX 年”，并保留史料出处"
+    },
+    {
+      "id": "HER-002",
+      "category": "heritage_claim",
+      "categoryName": "历史与资质表述",
+      "riskLevel": "medium",
+      "patterns": [
+        "非遗",
+        "非物质文化遗产",
+        "国家级非遗",
+        "省级非遗"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": true,
+      "lawRef": "《中华人民共和国非物质文化遗产法》第十八条",
+      "reason": "非遗名录存在国家级、省级、市级、县级之分，表述须与实际名录层级一致",
+      "suggestion": "写全“列入第X批XX级非物质文化遗产代表性项目名录（项目编号）”，无编号则删除"
+    },
+    {
+      "id": "HER-003",
+      "category": "heritage_claim",
+      "categoryName": "历史与资质表述",
+      "riskLevel": "medium",
+      "patterns": [
+        "正宗",
+        "祖传",
+        "老字号"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": true,
+      "lawRef": "《中华人民共和国广告法》第四条",
+      "reason": "“正宗”“祖传”需有可核实的传承依据",
+      "suggestion": "改为可核查表述，如“沿用 1915 年配方”“由第 4 代传承人制作”"
+    },
+    {
+      "id": "CRT-001",
+      "category": "certification",
+      "categoryName": "认证与权威背书",
+      "riskLevel": "high",
+      "patterns": [
+        "免检",
+        "国家免检",
+        "免检产品"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第九条第（三）项、第二十八条",
+      "reason": "国家免检制度已废止，继续使用构成虚假宣传",
+      "suggestion": "删除“免检”表述，改为可核查的质量检测信息"
+    },
+    {
+      "id": "CRT-002",
+      "category": "certification",
+      "categoryName": "认证与权威背书",
+      "riskLevel": "high",
+      "patterns": [
+        "国家认证",
+        "权威机构推荐",
+        "国家推荐",
+        "政府指定"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第九条第（二）项",
+      "reason": "使用国家机关名义或形象，或借“国家”名义为商品作推荐、证明",
+      "suggestion": "删除；如确有第三方认证，须写明认证机构全称与证书编号"
+    },
+    {
+      "id": "PRI-001",
+      "category": "price_claim",
+      "categoryName": "价格误导",
+      "riskLevel": "medium",
+      "patterns": [
+        "原价",
+        "亏本清仓",
+        "跳楼价",
+        "血亏"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": true,
+      "lawRef": "《规范促销行为暂行规定》第二十一条",
+      "reason": "“原价”须为促销前七日内实际成交的最低价格，虚构原价属价格欺诈",
+      "suggestion": "改为真实的划线价或直接标注现价，并写明活动期限"
+    },
+    {
+      "id": "PRI-002",
+      "category": "price_claim",
+      "categoryName": "价格误导",
+      "riskLevel": "medium",
+      "patterns": [
+        "免费送",
+        "0元学",
+        "免费领",
+        "白送"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": true,
+      "lawRef": "《中华人民共和国广告法》第八条",
+      "reason": "附条件的“免费”未同时明示条件，属表示不准确、不清楚",
+      "suggestion": "在同屏位置明示附加条件（如“需满 99 元包邮”）"
+    },
+    {
+      "id": "PLT-001",
+      "category": "platform_restricted",
+      "categoryName": "平台限制词",
+      "riskLevel": "medium",
+      "patterns": [
+        "点击领取",
+        "点击抽奖",
+        "集赞",
+        "点赞抽奖"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": true,
+      "lawRef": "《微信外部链接内容管理规范》第 4.1 条（诱导行为）",
+      "reason": "以奖励诱导用户点击、点赞，属平台明令禁止的诱导行为",
+      "suggestion": "删除诱导性引导，改为“了解详情”等中性表述"
+    },
+    {
+      "id": "PLT-002",
+      "category": "platform_restricted",
+      "categoryName": "平台限制词",
+      "riskLevel": "medium",
+      "patterns": [
+        "加微信",
+        "私聊我",
+        "加VX",
+        "加微信咨询"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": true,
+      "lawRef": "《微信外部链接内容管理规范》第 4.2 条、《小红书社区规范》（导流限制）",
+      "reason": "站外导流在多数内容平台受限",
+      "suggestion": "改为“在平台内留言咨询”，或使用平台官方客服入口"
+    },
+    {
+      "id": "PLT-003",
+      "category": "platform_restricted",
+      "categoryName": "平台限制词",
+      "riskLevel": "medium",
+      "patterns": [
+        "转发到5个群",
+        "分享得福利",
+        "转发朋友圈领"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": true,
+      "lawRef": "《微信外部链接内容管理规范》第 4.1 条（诱导分享）",
+      "reason": "以利益诱导用户分享，属诱导分享",
+      "suggestion": "删除分享换奖励的表述"
+    },
+    {
+      "id": "SUP-001",
+      "category": "superstition",
+      "categoryName": "封建迷信",
+      "riskLevel": "medium",
+      "patterns": [
+        "招财",
+        "辟邪",
+        "转运",
+        "消灾",
+        "开光"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": true,
+      "lawRef": "《中华人民共和国广告法》第九条第（八）项",
+      "reason": "广告不得含有迷信内容",
+      "suggestion": "改为文化寓意类中性表述（如“寓意吉祥的传统纹样”），并避免因果承诺"
+    },
+    {
+      "id": "DIS-001",
+      "category": "discriminatory",
+      "categoryName": "歧视性表述",
+      "riskLevel": "high",
+      "patterns": [
+        "男人专属",
+        "女人别碰",
+        "老年人别用",
+        "外地人勿入"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第九条第（九）项",
+      "reason": "广告不得含有民族、种族、宗教、性别歧视的内容",
+      "suggestion": "改为中性适用人群描述"
+    },
+    {
+      "id": "CMP-001",
+      "category": "competitor_misuse",
+      "categoryName": "竞品贬低与商标误用",
+      "riskLevel": "high",
+      "patterns": [
+        "其他都是假货",
+        "比某品牌好",
+        "某某不如我们",
+        "同行都是劣质"
+      ],
+      "matchMode": "substring",
+      "needManualCheck": false,
+      "lawRef": "《中华人民共和国广告法》第十三条、《中华人民共和国商标法》第五十七条",
+      "reason": "不得贬低其他生产经营者的商品或服务；未经许可使用他人商标可能构成侵权",
+      "suggestion": "删除竞品比较与他人商标，改为自身可核实的优势描述"
+    }
+  ]
+}

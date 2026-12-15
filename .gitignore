@@ -48,3 +48,8 @@ Thumbs.db
 !data/demo/
 !data/demo/README.md
 !data/demo/sample_cases.jsonl
+
+/studio/runtime/
+/studio/settings.local.json
+*.log
+
