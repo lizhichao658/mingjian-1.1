@@ -14,3 +14,14 @@
 使用 Node.js 和 MJ_HOME（默认 D:/MingJianAI）下已部署的 env、local.py、models、cpu。MJ_NEWS_PYTHON 指向安装省赛推理依赖的 Python，默认路径见 engine.py。MJ_DATA 可切换数据库目录，MJ_PORT 可调整端口。当前仓库未打包外部模型环境，尚不能在新机器独立复现。
 
 在仓库根目录执行 D:/MingJianAI/env/Scripts/python.exe -X utf8 studio/smoke.py。测试使用临时数据库和虚构图片，运行真实本地模型，检查差额、补证、会话读回、删除和热图。生成回答需人工核对。
+
+## 云端协作与复检
+
+蓝色箭头或 Enter 只使用本机。点击「云端研判」后按本轮提示确认，费用由对应平台计入你的账户。不要发送敏感或无权分享的材料。下一轮重新选择。页面保存各轮结果和模型耗时，数据库未加密。
+
+可选环境变量为 DEEPSEEK_API_KEY、ARK_API_KEY、DASHSCOPE_API_KEY。若未配置，尝试读取当前 Windows 用户 LocalAppData/MingJian/api 下同名 DPAPI 文件。密钥由服务端读取，不要放进前端或仓库。接口地址和模型版本见 studio/council.py。
+
+- 分析或补证时，DeepSeek V4 Pro 提取原句，按去空白后的文本校验。豆包仅处理本轮图片。千问接收文本、已有意见与本地检查结果进行复核。原文限前 4000 字，补证取末 4000 字。模型没有主动访问外部网页。
+- 追问使用 DeepSeek Flash，接收问题、原文和补证摘录、最近两轮回答摘录、三条参考片段。图片只用 OCR 文字。调用异常时尝试本机问答。
+- 「采用改写并复检」将建议放入编辑区，不附带旧图，确认后再发送。对照的是原始分析轮，比较同一模式的检查项名称和规则命中词。不同语义可能命中同一个检查项，需人工复核。
+- 离线回归使用 studio/test_council.py 和 studio/test_scope.py。模拟故障不会调用付费接口。云端与本地模型独立运行，多个模型意见相同也不能代替独立证据。
