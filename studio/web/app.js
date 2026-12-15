@@ -104,6 +104,7 @@ function inspect(n,latest=n,focus='',manual=true){
  side.insertAdjacentHTML('beforeend',(d.news?'<p>新闻模型风险分 '+(d.news.score*100).toFixed(2)+'%<br>热图显示分类模型关注区域，不代表篡改或真伪。</p>':'')+(d.rules||[]).map(r=>'<details><summary>规则 · '+esc(r.matchedText)+'</summary>'+esc(r.reason)+'<small>'+esc(r.lawRef)+'</small></details>').join('')+'<h5>相关资料 · 仅供查证</h5>'+cards(d.cards))
  side.querySelector('h3').insertAdjacentHTML('afterend',processLog(d))
  side.scrollTop=0
+ if(!manual&&d.lookups?.length)sourceSide(d,n,d.lookups.at(-1))
  if(manual&&innerWidth<=720)side.scrollIntoView()
 }
 function ask(t){kind.value='追问';kind.onchange();input.value=t;input.focus()}

@@ -18,3 +18,7 @@
 .sourceBox button{margin-top:10px;background:white;color:#4358bc}
 .actions .online{background:#edf4ff;color:#2e55bc;border-color:#ccdafa}
 
+
+.siteCard{padding:12px 14px;border:1px solid #e0e7f6;border-radius:12px;background:white;margin-bottom:9px;font-size:13px}
+.siteCard small{display:block;color:#617391;margin:2px 0 4px}
+.siteCard a{display:inline-block;text-decoration:none;margin-top:5px}

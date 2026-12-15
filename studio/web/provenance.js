@@ -23,7 +23,7 @@ function drawLookup(box,d,n,pos=d.lookups.length-1){
   const select=document.createElement('select')
   d.lookups.forEach((l,i)=>select.add(new Option('检索 '+(i+1)+' · '+l.query.slice(0,16),i)))
   select.value=pos
-  select.onchange=()=>drawLookup(box,d,n,+select.value)
+  select.onchange=()=>{drawLookup(box,d,n,+select.value);sourceSide(d,n,d.lookups[+select.value])}
   top.append(select)
  }
  box.insertAdjacentHTML('beforeend','<h3>'+esc(log.summary)+'</h3><div class="subject">'+esc(log.query)+'</div><small>'+
@@ -67,9 +67,25 @@ el('lookupForm').onsubmit=async e=>{
   ;(d.lookups??=[]).push(result.result)
   const replies=document.querySelectorAll('#feed>.reply')
   replies.forEach((node,i)=>{node.querySelector('.sourceBox')?.remove();addLookup(node,items[i],i)})
+  sourceSide(d,n,result.result)
   el('lookupDialog').close()
   replies[n].querySelector('.sourceBox').scrollIntoView({block:'start'})
  }catch(err){el('lookupError').textContent=err.message}
  finally{busy=false;form.inert=false}
 }
 
+
+function sourceSide(d,n,log){
+ const side=el('side')
+ side.innerHTML='<h3>来源核对 · 第 '+(n+1)+' 轮</h3>'
+ button(side,'返回原始材料',()=>inspect(n))
+ side.insertAdjacentHTML('beforeend','<h5>本次核对的说法</h5><div class="excerpt">'+esc(log.query)+'</div><h5>网页来源 · '+log.rows.length+' 个站点</h5>')
+ for(const r of log.rows){
+  const row=document.createElement('div')
+  row.className='siteCard'
+  row.innerHTML='<strong>'+esc(r.host)+'</strong><small>'+esc(r.tag)+' · '+esc(r.state)+'</small><div>'+esc(r.reason)+'</div><a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">核对网页 ↗</a>'
+  side.append(row)
+ }
+ side.insertAdjacentHTML('beforeend','<h5>网页日期来自检索服务，可能与事件日期不同。域名分类不保证内容真实。</h5>')
+ side.scrollTop=0
+}
