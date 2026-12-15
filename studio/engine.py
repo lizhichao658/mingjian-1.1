@@ -28,7 +28,14 @@ def gaps(claim,proof):
             out.append('时间范围｜'+('识别到'+'、'.join(years)+'。' if years else '')+'需核对连续三个年度的逐年排名。')
         out.append('统计口径｜请核对发布机构、平台、商品类目、销量单位和原始榜单。')
     if re.search('券后|到手',a) and re.search(r'满\d+',a):
-        out.append('优惠条件｜核对单件金额能否达到用券门槛，并标出适用条件。')
+        from decimal import Decimal
+        prices=re.findall(r'标价[¥￥:]?(\d{1,7}(?:\.\d{1,2})?)元',a)
+        limits=re.findall(r'满(\d{1,7}(?:\.\d{1,2})?)元',a)
+        if len(prices)==len(limits)==1 and Decimal(prices[0])<Decimal(limits[0]):
+            diff=Decimal(limits[0])-Decimal(prices[0])
+            out.append(f'优惠条件｜单件标价 {prices[0]} 元，距满 {limits[0]} 元的门槛还差 {diff} 元。若适用同一张券，请在券后价旁写明凑单条件。')
+        else:
+            out.append('优惠条件｜核对单件金额能否达到用券门槛，并标出适用条件。')
     dates=list(dict.fromkeys(re.findall(r'\d{1,2}月\d{1,2}日',a)))
     if len(dates)>1:
         out.append('时间线｜发现'+'、'.join(dates)+'，请区分拍摄、事件和发布日期。')

@@ -110,10 +110,10 @@ function show(v){
  kind.onchange()
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
- feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b><p class="reply" style="color:inherit;margin-bottom:8px">'+esc(d.answer)+'\n'+esc(d.notes.join('\n'))+'</p>')
+ feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b><p class="reply" style="color:inherit;margin-bottom:8px">'+esc(d.answer).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')+'\n'+esc(d.notes.join('\n'))+'</p>')
  let row=document.createElement('div');row.className='actions';feed.append(row)
  button(row,'查看依据',()=>inspect(n))
- button(row,'追问',()=>ask('第 '+(n+1)+' 轮的判断有哪些局限？'))
+ button(row,'追问',()=>ask('关于“'+d.answer.slice(0,100)+'”，这个判断有哪些局限？'))
  button(row,'补充证明',()=>{kind.value='补证';input.focus()})
  if(d.kind==='分析'&&d.mode==='营销自检')button(row,'载入示例证明',()=>{kind.value='补证';demo('proof.png')})
  button(row,'修改复检',()=>{kind.value='分析';kind.onchange();mode.value=d.mode;input.value=d.text;attach(d.image);input.focus()})
@@ -124,10 +124,10 @@ function show(v){
 kind.onchange=()=>{mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
 async function send(){
  if(busy||(!input.value.trim()&&!image))return
- busy=true;input.disabled=true;el('status').textContent='本地处理中…';el('send').textContent='···'
+ busy=true;input.disabled=true;el('status').textContent='本地处理中…';el('send').textContent='···';el('composer').inert=true
  try{show(await api('send',{text:input.value,kind:kind.value,mode:mode.value,image,version:items.length}));await refresh()}
  catch(e){alert(e.message)}
- finally{busy=false;input.disabled=false;el('status').textContent='Enter 发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
+ finally{el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}
 el('send').onclick=send
