@@ -70,9 +70,12 @@ function cards(arr){
 el('library').onclick=()=>$('dialog').showModal()
 el('closeKB').onclick=()=>$('dialog').close()
 $('form').onsubmit=async e=>{e.preventDefault();el('hits').textContent='检索中…';el('hits').innerHTML=cards(await api('search',{text:$('form input').value}))}
-function inspect(n){
+function inspect(n,latest=n,focus='',manual=true){
  let d=items[n],side=el('side')
  side.innerHTML='<h3>证据详情 · 第 '+(n+1)+' 轮</h3>'
+ let tabs=sources(side,latest,items[latest])
+ for(let b of tabs.children)b.classList.toggle('selected',+b.dataset.index===n)
+ if(!d.image||d.text)side.insertAdjacentHTML('beforeend','<div class="excerpt">'+esc(d.image?d.text:d.raw)+'</div>')
  if(d.image){
  let canvas=document.createElement('canvas'),im=new Image(),ctx=canvas.getContext('2d')
  side.append(canvas)
@@ -91,15 +94,17 @@ function inspect(n){
  ctx.drawImage(tmp,0,0,w,h)
  }
  }
- im.onload=()=>draw('框');im.src=d.image
+ let hit=focus?d.boxes.findIndex(([word])=>word.replace(/\\s/g,'').includes(focus)):-1
+ im.onload=()=>draw('框',hit);im.src=d.image
  button(side,'原图',()=>draw());button(side,'识别框',()=>draw('框'))
  if(d.news?.cam?.length)button(side,'关注热图',()=>draw('热'))
  side.insertAdjacentHTML('beforeend','<h5>识别文本 · 点击定位并追问</h5>')
- d.boxes.forEach(([word],i)=>button(side,word,()=>{draw('框',i);ask('如何核实“'+word+'”？')}))
+ d.boxes.forEach(([word],i)=>button(side,word,()=>{draw('框',i);ask('如何核实“'+word+'”？')}).classList.toggle('focusWord',i===hit))
  }
  side.insertAdjacentHTML('beforeend',(d.news?'<p>新闻模型风险分 '+(d.news.score*100).toFixed(2)+'%<br>热图显示分类模型关注区域，不代表篡改或真伪。</p>':'')+(d.rules||[]).map(r=>'<details><summary>规则 · '+esc(r.matchedText)+'</summary>'+esc(r.reason)+'<small>'+esc(r.lawRef)+'</small></details>').join('')+'<h5>相关资料 · 仅供查证</h5>'+cards(d.cards))
+ side.querySelector('h3').insertAdjacentHTML('afterend',processLog(d))
  side.scrollTop=0
- if(innerWidth<=720)side.scrollIntoView()
+ if(manual&&innerWidth<=720)side.scrollIntoView()
 }
 function ask(t){kind.value='追问';input.value=t;input.focus()}
 function show(v){
@@ -110,15 +115,19 @@ function show(v){
  kind.onchange()
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
- feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b><p class="reply" style="color:inherit;margin-bottom:8px">'+esc(d.answer).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')+'\n'+esc(d.notes.join('\n'))+'</p>')
+ feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
+ feed.append(review(d,n))
  let row=document.createElement('div');row.className='actions';feed.append(row)
  button(row,'查看依据',()=>inspect(n))
+ if(d.coverage?.length)button(row,'定位主张',()=>inspect(d.origin,n,d.coverage[0].target==='全国'?'全国':'连续'))
+ if(d.flags?.some(f=>f.startsWith('优惠条件')))button(row,'定位门槛',()=>inspect(d.origin,n,'满'))
+ if(n!==items.length-1)return
  button(row,'追问',()=>ask('关于“'+d.answer.slice(0,100)+'”，这个判断有哪些局限？'))
- button(row,'补充证明',()=>{kind.value='补证';input.focus()})
- if(d.kind==='分析'&&d.mode==='营销自检')button(row,'载入示例证明',()=>{kind.value='补证';demo('proof.png')})
+ button(row,'补充证明',()=>{kind.value='补证';kind.onchange();input.focus()})
+ if(d.kind==='分析'&&d.mode==='营销自检'&&d.raw.includes('青岚茶社'))button(row,'载入示例证明',()=>{kind.value='补证';kind.onchange();demo('proof.png')})
  button(row,'修改复检',()=>{kind.value='分析';kind.onchange();mode.value=d.mode;input.value=d.text;attach(d.image);input.focus()})
  })
- if(items.length){inspect(items.length-1);feed.scrollTop=feed.scrollHeight}
+ if(items.length){inspect(items.length-1,items.length-1,'',false);feed.scrollTop=Math.max(0,feed.lastElementChild.previousElementSibling.previousElementSibling.getBoundingClientRect().top-feed.getBoundingClientRect().top-12);if(innerWidth<=720)$('section').scrollTop=0}
  historyView()
 }
 kind.onchange=()=>{mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
@@ -132,7 +141,7 @@ async function send(){
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}
 el('send').onclick=send
 el('report').onclick=()=>{
- let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
+ let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,...(d.coverage||[]).map(r=>[r.target,r.seen||'未提取到',r.state].join(' · ')),...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
  let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['明鉴 AI · 研判记录（仅供参考）\n'+text],{type:'text/plain'}));link.download='明鉴研判记录.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 refresh()

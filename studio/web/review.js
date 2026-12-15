@@ -1,0 +1,48 @@
+function processLog(d){
+ if(!d.trace?.length)return ''
+ return '<details class="trace"><summary>处理记录 · '+d.trace.length+' 个步骤</summary>'+d.trace.map(t=>'<div><span>'+esc(t.name)+'</span>'+(t.ok?(t.ms<1000?t.ms+' ms':(t.ms/1000).toFixed(2)+' s'):'未完成')+'</div>').join('')+'</details>'
+}
+function review(d,n){
+ let node=document.createElement('div')
+ node.className='reply'
+ if(!d.coverage){
+  node.innerHTML=esc(d.answer).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+ }else{
+  node.classList.add('review')
+  let rows=d.coverage, issues=d.flags.slice(rows.length)
+  let headline=rows.length?(d.kind==='补证'?'已更新证据范围，排名仍需核实':'排名主张缺少可核对的依据'):d.flags.length||d.rules.length?'发现需要核对的内容':'暂未发现明确的规则疑点'
+  node.innerHTML='<h3>'+headline+'</h3>'
+  if(rows.length){
+   let matrix=document.createElement('div');matrix.className='matrix'
+   matrix.innerHTML='<div><small>原文主张</small><small>材料提及</small><small>当前状态</small></div>'
+   for(let r of rows){
+    let change=r.previous!==undefined&&r.previous!==r.seen
+    matrix.insertAdjacentHTML('beforeend','<div><strong>'+esc(r.target)+'</strong><span>'+(change?'<small>'+esc(r.previous||'未提供')+' → </small>':'')+esc(r.seen||'未提取到')+'</span><em>'+esc(r.state)+'</em></div>')
+   }
+   node.append(matrix)
+   node.insertAdjacentHTML('beforeend','<div class="next">'+rows.map(r=>esc(r.tip)).join(' ')+'</div>')
+  }
+  if(!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend','<div>真实性仍需查验原始来源。</div>')
+  for(let line of [...issues,...d.rules.slice(0,6).map(r=>'措辞建议｜'+r.matchedText+' · '+r.suggestion)]){
+   let [title,...detail]=line.split('｜')
+   let div=document.createElement('div');div.className='point'
+   div.innerHTML='<strong>'+esc(title)+'</strong><span>'+esc(detail.join('｜')).replace(/还差 [\d.]+ 元/g,'<mark>$&</mark>')+'</span>'
+   node.append(div)
+  }
+  if(d.kind==='补证')node.insertAdjacentHTML('beforeend','<small>仅提取材料中的字面信息，来源及真实性仍需确认。</small>')
+ }
+ if(d.notes.length)node.insertAdjacentHTML('beforeend','<div class="note">'+esc(d.notes.join(' '))+'</div>')
+ return node
+}
+function sources(side,n,d){
+ let bar=document.createElement('div');bar.className='sources'
+ let start=d.origin??n
+ for(let k=start;k<=n;k++){
+  if(items[k].kind==='追问'&&k!==n)continue
+  let b=button(bar,k===start?'原始材料':items[k].kind+' · '+(k+1),()=>inspect(k,n))
+  b.dataset.index=k
+ }
+ if(bar.children.length>1)side.append(bar)
+ return bar
+}
+

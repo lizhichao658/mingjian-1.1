@@ -1,0 +1,36 @@
+.chat #feed{padding:6px 12px 0;scrollbar-width:thin}
+.chat #feed>.bubble{display:flex;align-items:center;gap:12px;font-size:13px;margin:6px 0 12px auto;padding:8px 14px}
+.chat .bubble img{width:105px}
+#feed>b{font-size:13px;display:flex;align-items:center;gap:8px}
+#feed>b:before{content:"";display:block;width:14px;height:14px;background:linear-gradient(135deg,#71d4ff,#4158fb 65%);transform:rotate(45deg);border-radius:5px}
+.reply{margin:10px 0}
+.reply.review{white-space:normal;font-size:14px;line-height:1.65}
+.review h3{font-size:19px;margin:6px 0 12px;letter-spacing:.2px}
+.matrix{border:1px solid #dee6f4;border-radius:14px;overflow:hidden}
+.matrix>div{display:grid;grid-template-columns:1fr 1.5fr 78px;gap:10px;align-items:center;padding:8px 15px;border-top:1px solid #ebeff7}
+.matrix>div:first-child{background:#f5f8ff;border:0;letter-spacing:.5px}
+.review small,.matrix small{color:#6a7892;font-size:12px}
+.matrix em{font-size:12px;color:#9b520d;background:#fff2d9;font-style:normal;justify-self:start;padding:2px 10px;border-radius:20px}
+.next{margin:10px 0;color:#535f7b;font-size:13px}
+.point{display:flex;gap:12px;padding:7px 0}
+.point strong{color:#4557b4;font-size:13px;padding-top:1px}
+mark{background:#fff0ce;color:#943e00;border-radius:4px;padding:1px 4px}
+.note{color:#98510c;background:#fff8e9;padding:8px;border-radius:8px}
+.chat .actions{margin:12px 0 20px}
+.actions button:first-child,#side .selected{background:#ecf0ff;border-color:#ccd6ff;color:#344ed3}
+#side .trace{color:#5f6c89;font-size:13px;padding:9px 12px}
+.trace div{display:flex;padding-top:6px}
+#side .sources{margin:0 0 12px}
+#side h5{margin:14px 0 7px}
+#side canvas{display:block;margin:4px 0 8px}
+#side .excerpt{white-space:pre-wrap;max-height:170px;overflow:auto;padding:12px;background:white;border-radius:12px}
+#side .focusWord{background:#e7efff;color:#243fc3;border-color:#98b3ff}
+#side h3{font-size:17px;margin-bottom:10px}
+@media(max-width:720px){.matrix>div{grid-template-columns:1fr 1.4fr 63px;padding:7px;gap:5px}.chat .bubble img{width:75px}.chat #feed{padding:5px}.review h3{font-size:17px}.point{gap:7px}.chat article{height:calc(100dvh - 65px)}}
+
+
+.matrix em{white-space:nowrap;padding:2px 7px}
+#side .excerpt{margin-bottom:10px}
+#feed>.actions:last-child{margin-bottom:12px}
+#feed{scroll-padding:10px}
+#side .trace summary{color:#59688b;font-weight:500}
