@@ -52,6 +52,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(raw)
 
 if __name__=='__main__':
+    # Windows permits competing listeners with SO_REUSEADDR.
+    if os.name=='nt': ThreadingHTTPServer.allow_reuse_address=False
     try: server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
     except OSError:
         if '--open' in sys.argv:
