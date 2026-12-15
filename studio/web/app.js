@@ -121,13 +121,13 @@ function show(v){
  button(row,'查看依据',()=>inspect(n))
  if(d.coverage?.length)button(row,'定位主张',()=>inspect(d.origin,n,d.coverage[0].target==='全国'?'全国':'连续'))
  if(d.flags?.some(f=>f.startsWith('优惠条件')))button(row,'定位门槛',()=>inspect(d.origin,n,'满'))
- if(n!==items.length-1)return
+ if(n!==items.length-1){if(d.kind==='分析')button(row,'修改复检',()=>{kind.value='分析';kind.onchange();mode.value=d.mode;input.value=d.text;attach(d.image);input.focus()});return}
  button(row,'追问',()=>ask('关于“'+d.answer.slice(0,100)+'”，这个判断有哪些局限？'))
  button(row,'补充证明',()=>{kind.value='补证';kind.onchange();input.focus()})
  if(d.kind==='分析'&&d.mode==='营销自检'&&d.raw.includes('青岚茶社'))button(row,'载入示例证明',()=>{kind.value='补证';kind.onchange();demo('proof.png')})
  button(row,'修改复检',()=>{kind.value='分析';kind.onchange();mode.value=d.mode;input.value=d.text;attach(d.image);input.focus()})
  })
- if(items.length){inspect(items.length-1,items.length-1,'',false);feed.scrollTop=Math.max(0,feed.lastElementChild.previousElementSibling.previousElementSibling.getBoundingClientRect().top-feed.getBoundingClientRect().top-12);if(innerWidth<=720)$('section').scrollTop=0}
+ if(items.length){inspect(items.length-1,items.length-1,'',false);feed.scrollTop=Math.max(0,feed.scrollTop+feed.lastElementChild.previousElementSibling.previousElementSibling.getBoundingClientRect().top-feed.getBoundingClientRect().top-12);if(innerWidth<=720)$('section').scrollTop=0}
  historyView()
 }
 kind.onchange=()=>{mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
