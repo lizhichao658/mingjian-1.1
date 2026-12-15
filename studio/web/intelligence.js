@@ -1,0 +1,66 @@
+let revision=null
+function revise(index,draft){
+ const base=items[index]
+ kind.value='分析';kind.onchange();mode.value=base.mode
+ revision=index
+ input.value=draft??base.text
+ attach(draft?'':base.image)
+ el('revision').hidden=false
+ el('revision').textContent='与第 '+(index+1)+' 轮对比 · '+(draft?'仅复检改写文字':'编辑后重新发送')+'　×'
+ input.focus()
+}
+function resetRevision(){
+ revision=null
+ el('revision').hidden=true
+}
+function diffText(diff){
+ if(!diff)return ''
+ return ['对照第 '+(diff.source+1)+' 轮',...['removed','kept','added'].map((k,i)=>['不再命中','仍然命中','新增提示'][i]+' · '+(diff[k].join('、')||'无'))].join('\n')
+}
+function intelligence(node,d,n){
+ let models=d.models||{},result=models['复核'],source=models['拆解'],visual=models['读图']
+ if(d.diff){
+  let block=document.createElement('section')
+  block.className='compare'
+  block.innerHTML='<strong>复检对比 · 第 '+(d.diff.source+1)+' 轮 → 第 '+(n+1)+' 轮</strong>'+
+   diffText(d.diff).split('\n').slice(1).map(line=>'<div>'+esc(line)+'</div>').join('')+
+   '<small>只比较规则和检查项的变化，未命中不代表内容已证实。</small>'
+  node.prepend(block)
+ }
+ if(d.cloud){
+  let header=document.createElement('div')
+  header.className='agents'
+  header.innerHTML=Object.keys(models).map(k=>'<span>'+({读图:'豆包 · 读图',拆解:'DeepSeek · 拆解',复核:'千问 · 复核',追问:'DeepSeek · 问答'})[k]+'</span>').join('')||'<span>已回退本地</span>'
+  node.prepend(header)
+ }
+ if(result||source||visual){
+  let box=document.createElement('div')
+  box.className='judgment'
+  box.innerHTML='<strong>'+(result?'交叉复核意见':'模型观察')+'</strong>'+
+   (result?'<div>'+esc(result.assessment)+'</div>':'')+
+   (source?'<details><summary>原句　“'+esc(source.quote)+'”</summary>'+esc(source.gap)+'</details>':'')+
+   (visual?'<details><summary>查看独立读图结果</summary>'+esc(visual.observation)+'</details>':'')
+  node.querySelector('h3').after(box)
+ }
+ if(d.question){
+  let q=document.createElement('div');q.className='follow'
+  q.innerHTML='<strong>下一步核实</strong><div>'+esc(d.question)+'</div>'
+  if(n===items.length-1)button(q,'提供材料',()=>{kind.value='补证';kind.onchange();input.focus()})
+  node.append(q)
+ }
+ if(result?.rewrite){
+  let draft=document.createElement('div');draft.className='draft'
+  draft.innerHTML='<strong>建议改写 · 待人工确认</strong><div>'+esc(result.rewrite)+'</div>'
+  button(draft,'采用改写并复检',()=>revise(d.origin,result.rewrite))
+  node.append(draft)
+ }
+}
+function confirmCloud(){
+ if(busy||(!input.value.trim()&&!image)){input.focus();return}
+ const question=kind.value==='追问'
+ el('disclosure').textContent=question?
+ '本轮将把问题、图片识别文字、当前分析的原文与补证、最近两轮回答摘要和知识库片段发给 DeepSeek。不会发送图片文件。':
+ '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮图片另发给豆包独立读图。':'')+'千问将收到模型意见和本地检查结果。'
+ el('consent').showModal()
+}
+

@@ -1,0 +1,16 @@
+#cloud{background:#eff1ff;color:#4a53bf;font-weight:600;font-size:13px;padding:9px 13px}
+#cloud:hover{background:#e1e6ff}
+#consent{max-width:450px}#consent p{margin-bottom:14px;color:#4e5970}#consent nav{justify-content:flex-end;margin-top:18px}
+#revision{font-size:12px;color:#3e56b5;background:#f1f5ff;margin:0 0 6px}
+#revision[hidden]{display:none}
+.agents{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.agents span{flex:none;background:#edf2ff;color:#4656b1;padding:3px 9px;border-radius:8px;font-size:12px}
+.judgment,.draft,.compare,.follow{display:block;border-radius:14px;padding:13px 16px;background:#f4f6ff;margin:12px 0;color:#343f5e}
+.judgment strong,.draft strong,.follow strong,.compare strong{display:block;color:#3d51b5;margin-bottom:5px}
+.judgment details{padding:6px 0;border:0;background:none;margin:2px 0 0}
+.judgment summary{color:#5c6ca1;font-weight:500;font-size:13px}
+.follow,.compare{background:#eff9f7}
+.follow strong,.compare strong{color:#157864}
+.follow button,.draft button{background:white;border:1px solid #dde5ef;color:#384dac;padding:5px 10px;font-size:13px;margin-top:8px}
+@media(max-width:1100px){#status{display:none}}
+@media(max-width:720px){#cloud{padding:7px 5px;font-size:12px}.chat #composer nav{flex-wrap:wrap}.chat select{font-size:12px}#upload,#send{padding:7px}}

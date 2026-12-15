@@ -10,7 +10,7 @@ function review(d,n){
  }else{
   node.classList.add('review')
   let rows=d.coverage, issues=d.flags.slice(rows.length)
-  let headline=rows.length?(d.kind==='补证'?'已更新证据范围，排名仍需核实':'排名主张缺少可核对的依据'):d.flags.length||d.rules.length?'发现需要核对的内容':'暂未发现明确的规则疑点'
+  let headline=rows.length?(d.kind==='补证'?'已更新证据范围，排名仍需核实':'排名主张缺少可核对的依据'):d.flags.length||d.rules.length?'发现需要核对的内容':d.models?.复核?'材料核验结果':'暂未发现明确的规则疑点'
   node.innerHTML='<h3>'+headline+'</h3>'
   if(rows.length){
    let matrix=document.createElement('div');matrix.className='matrix'
@@ -31,6 +31,7 @@ function review(d,n){
   }
   if(d.kind==='补证')node.insertAdjacentHTML('beforeend','<small>仅提取材料中的字面信息，来源及真实性仍需确认。</small>')
  }
+ intelligence(node,d,n)
  if(d.notes.length)node.insertAdjacentHTML('beforeend','<div class="note">'+esc(d.notes.join(' '))+'</div>')
  return node
 }

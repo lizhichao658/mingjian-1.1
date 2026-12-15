@@ -106,7 +106,7 @@ function inspect(n,latest=n,focus='',manual=true){
  side.scrollTop=0
  if(manual&&innerWidth<=720)side.scrollIntoView()
 }
-function ask(t){kind.value='追问';input.value=t;input.focus()}
+function ask(t){kind.value='追问';kind.onchange();input.value=t;input.focus()}
 function show(v){
  chat=v?.chat||'';items=v?.items||[];attach();input.value=''
  document.body.classList.toggle('chat',!!items.length)
@@ -121,27 +121,32 @@ function show(v){
  button(row,'查看依据',()=>inspect(n))
  if(d.coverage?.length)button(row,'定位主张',()=>inspect(d.origin,n,d.coverage[0].target==='全国'?'全国':'连续'))
  if(d.flags?.some(f=>f.startsWith('优惠条件')))button(row,'定位门槛',()=>inspect(d.origin,n,'满'))
- if(n!==items.length-1){if(d.kind==='分析')button(row,'修改复检',()=>{kind.value='分析';kind.onchange();mode.value=d.mode;input.value=d.text;attach(d.image);input.focus()});return}
+ if(n!==items.length-1){if(d.kind==='分析')button(row,'修改复检',()=>revise(d.origin??n));return}
  button(row,'追问',()=>ask('关于“'+d.answer.slice(0,100)+'”，这个判断有哪些局限？'))
  button(row,'补充证明',()=>{kind.value='补证';kind.onchange();input.focus()})
- if(d.kind==='分析'&&d.mode==='营销自检'&&d.raw.includes('青岚茶社'))button(row,'载入示例证明',()=>{kind.value='补证';kind.onchange();demo('proof.png')})
- button(row,'修改复检',()=>{kind.value='分析';kind.onchange();mode.value=d.mode;input.value=d.text;attach(d.image);input.focus()})
+ if(d.kind==='分析'&&d.mode==='营销自检'&&d.image&&!d.diff&&d.raw.includes('青岚茶社'))button(row,'载入示例证明',()=>{kind.value='补证';kind.onchange();demo('proof.png')})
+ if(d.kind==='分析'||Number.isInteger(d.origin))button(row,'修改复检',()=>revise(d.origin??n))
  })
  if(items.length){inspect(items.length-1,items.length-1,'',false);feed.scrollTop=Math.max(0,feed.scrollTop+feed.lastElementChild.previousElementSibling.previousElementSibling.getBoundingClientRect().top-feed.getBoundingClientRect().top-12);if(innerWidth<=720)$('section').scrollTop=0}
  historyView()
 }
-kind.onchange=()=>{mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
-async function send(){
+kind.onchange=()=>{resetRevision();mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
+async function send(cloud=false){
  if(busy||(!input.value.trim()&&!image))return
- busy=true;input.disabled=true;el('status').textContent='本地处理中…';el('send').textContent='···';el('composer').inert=true
- try{show(await api('send',{text:input.value,kind:kind.value,mode:mode.value,image,version:items.length}));await refresh()}
+ busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
+ try{show(await api('send',{cloud,revision,text:input.value,kind:kind.value,mode:mode.value,image,version:items.length}));await refresh()}
  catch(e){alert(e.message)}
- finally{el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
+ finally{el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 本地发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}
-el('send').onclick=send
+el('send').onclick=()=>send()
+el('cloud').onclick=confirmCloud
+el('cancelCloud').onclick=()=>el('consent').close()
+el('agreeCloud').onclick=()=>{el('consent').close();send(true)}
+el('revision').onclick=resetRevision
+mode.onchange=resetRevision
 el('report').onclick=()=>{
- let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,...(d.coverage||[]).map(r=>[r.target,r.seen||'未提取到',r.state].join(' · ')),...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
+ let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,diffText(d.diff),d.question||'',...(d.trace||[]).map(t=>t.name+' '+(t.ok?t.ms+'ms':'未完成')),...(d.coverage||[]).map(r=>[r.target,r.seen||'未提取到',r.state].join(' · ')),...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
  let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['明鉴 AI · 研判记录（仅供参考）\n'+text],{type:'text/plain'}));link.download='明鉴研判记录.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 refresh()
