@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>明鉴 AI · MingJian Studio</title><link rel="stylesheet" href="style.css">
+<body><aside><h2><svg width="34" height="34" viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".8" y2="1"><stop stop-color="#49cfff"/><stop offset="1" stop-color="#4236ee"/></linearGradient></defs><path fill="url(#g)" fill-rule="evenodd" d="M1 18Q18 -13 35 18Q18 49 1 18M9 18Q18 1 27 18Q18 35 9 18"/><circle cx="18" cy="18" r="4" fill="#4762fa"/></svg>明鉴 <small>AI</small></h2>
+<button id="fresh" class="blue"><i i="plus"></i>新建研判</button>
+<button id="library"><i i="book"></i>知识库</button>
+<label><i i="search"></i><input id="filter" placeholder="搜索会话"></label>
+<h5>最近研判</h5><div id="recent"></div>
+<footer><i i="shield"></i><div>本地工作区<small>记录保存在本机</small></div></footer></aside>
+<main><header><button id="fold" title="切换侧栏"><i i="fold"></i></button>研判工作台<span></span><button id="report">导出报告</button><small>本地运行</small></header>
+<section><article><div id="feed"></div><div id="home"><canvas id="art"></canvas><h1>今天，想核验什么？</h1><p>从一段文字、一张图片开始，找到值得核对的细节</p></div>
+<div id="composer"><div id="attach" hidden><img id="thumb"><button id="remove">移除图片</button></div>
+<textarea id="input" maxlength="3000" placeholder="粘贴文案、描述问题，或拖入图片…"></textarea>
+<nav><button id="upload" title="添加图片"><i i="plus"></i></button><input type="file" accept="image/*" hidden id="file">
+<select id="mode"><option>综合研判</option><option>营销自检</option><option>新闻核验</option></select>
+<select id="kind"><option>分析</option><option>追问</option><option>补证</option></select><span></span><small id="status">Enter 发送</small><button class="blue" id="send" title="发送"><i i="arrow"></i></button></nav></div>
+<div id="samples"><h5>试试这些示例</h5><div id="grid"></div></div><p class="hint">AI 结果仅供参考，重要判断请核对原始来源</p></article>
+<div id="side"></div></section></main>
+<dialog><nav>知识库检索<span></span><button id="closeKB">关闭</button></nav><form><input required placeholder="输入关键词或问题"><button class="blue">检索</button></form><div id="hits"></div></dialog>
+<script src="app.js"></script></body></html>
