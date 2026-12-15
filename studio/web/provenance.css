@@ -1,0 +1,20 @@
+#lookupDialog{max-width:520px}
+#lookupForm{display:block;margin-bottom:0}
+#lookupForm textarea{background:#f4f6fc;border:1px solid #dde3f2;border-radius:12px;padding:12px;font-size:15px}
+#lookupForm p{color:#53617b;margin:12px 0}
+#lookupForm nav{justify-content:flex-end}
+#lookupForm select{background:#eef2ff;color:#3e52bb}
+#lookupError{color:#9c5211}
+.sourceBox{background:linear-gradient(140deg,#edf6ff,#f6f8ff);padding:16px;border:1px solid #dce6f9;border-radius:16px;white-space:normal;margin:10px 0 20px;font-size:14px}
+.sourceBox .sourceTop{display:flex;gap:10px;align-items:center;color:#4358bc;flex-wrap:wrap}
+.sourceTop span,.sourceTop select{font-size:12px;color:#647498}
+.sourceBox .subject{font-weight:500;margin-bottom:5px}
+.sourceBox em{display:inline-block;font-size:12px;font-style:normal;padding:1px 7px;border-radius:7px;margin-right:8px;font-weight:500}
+.sourceBox .support{background:#dcf6ee;color:#116956}
+.sourceBox .oppose{background:#ffe7df;color:#a23c16}
+.sourceBox .pending{background:#eef1fa;color:#59688b}
+.sourceBox blockquote{margin:10px 0;background:#f6f8fd;padding:9px 12px;border-left:3px solid #6988ec}
+.sourceBox a{display:inline-block;text-decoration:none;margin-top:8px;font-size:13px}
+.sourceBox button{margin-top:10px;background:white;color:#4358bc}
+.actions .online{background:#edf4ff;color:#2e55bc;border-color:#ccdafa}
+

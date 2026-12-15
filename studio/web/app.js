@@ -116,8 +116,9 @@ function show(v){
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
  feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
- feed.append(review(d,n))
+ const reply=review(d,n);addLookup(reply,d,n);feed.append(reply)
  let row=document.createElement('div');row.className='actions';feed.append(row)
+ button(row,'联网溯源',()=>startLookup(n)).className='online'
  button(row,'查看依据',()=>inspect(n))
  if(d.coverage?.length)button(row,'定位主张',()=>inspect(d.origin,n,d.coverage[0].target==='全国'?'全国':'连续'))
  if(d.flags?.some(f=>f.startsWith('优惠条件')))button(row,'定位门槛',()=>inspect(d.origin,n,'满'))
@@ -146,7 +147,7 @@ el('agreeCloud').onclick=()=>{el('consent').close();send(true)}
 el('revision').onclick=resetRevision
 mode.onchange=resetRevision
 el('report').onclick=()=>{
- let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,diffText(d.diff),d.question||'',...(d.trace||[]).map(t=>t.name+' '+(t.ok?t.ms+'ms':'未完成')),...(d.coverage||[]).map(r=>[r.target,r.seen||'未提取到',r.state].join(' · ')),...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
+ let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,sourceText(d),diffText(d.diff),d.question||'',...(d.trace||[]).map(t=>t.name+' '+(t.ok?t.ms+'ms':'未完成')),...(d.coverage||[]).map(r=>[r.target,r.seen||'未提取到',r.state].join(' · ')),...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
  let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['明鉴 AI · 研判记录（仅供参考）\n'+text],{type:'text/plain'}));link.download='明鉴研判记录.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }
 refresh()
