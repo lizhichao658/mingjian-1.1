@@ -1,0 +1,65 @@
+import json,os,sqlite3,threading,uuid,webbrowser,sys
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from engine import ROOT,run,search
+from pathlib import Path
+folder=Path(os.getenv('MJ_DATA',ROOT/'runtime'))
+folder.mkdir(exist_ok=True,parents=True)
+db=sqlite3.connect(folder/'sessions.db',check_same_thread=False)
+db.execute('create table if not exists rounds(seq integer primary key,chat text,payload text,created text default current_timestamp)')
+lock=threading.Lock()
+port=int(os.getenv('MJ_PORT','18766'))
+host='127.0.0.1:'+str(port)
+
+def api(p):
+    action=p['action']
+    chat=p.get('chat') or uuid.uuid4().hex
+    if action=='list':
+        return db.execute("select chat,substr(json_extract(payload,'$.raw'),1,40),last from rounds join (select min(seq) first,max(seq) last from rounds group by chat) on seq=first order by last desc").fetchall()
+    if action=='delete':
+        with db: db.execute('delete from rounds where chat=?',(chat,))
+        return {}
+    if action=='search':
+        return [dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in search(p['text'][:500])]
+    items=[json.loads(r[0]) for r in db.execute('select payload from rounds where chat=? order by seq',(chat,))]
+    if action=='send':
+        if len(items)!=p['version'] or len(p['text'])>3000 or p['kind'] not in ('分析','追问','补证') or not (p['text'].strip() or p.get('image')):raise ValueError()
+        item=run(p,items)
+        with db: db.execute('insert into rounds(chat,payload) values (?,?)',(chat,json.dumps(item,ensure_ascii=False)))
+        items.append(item)
+    return dict(chat=chat,items=items)
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self,*a,**kw):super().__init__(*a,directory=ROOT/'web',**kw)
+    def list_directory(self,path): self.send_error(403)
+    def do_POST(self):
+        if self.headers.get('Host')!=host or self.headers.get('X-MJ')!='1' or self.path!='/api':return self.send_error(403)
+        try:
+            size=int(self.headers['Content-Length'])
+            if not 0<size<9000000:raise ValueError()
+            p=json.loads(self.rfile.read(size))
+            with lock: result=api(p)
+            status=200
+        except Exception as exc:
+            print(type(exc).__name__,flush=True)
+            status=400
+            result={'error':'处理失败，请检查图片、模型环境或重新打开当前会话。'}
+        raw=json.dumps(result,ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header('Content-Type','application/json')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Content-Length',str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+if __name__=='__main__':
+    try: server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
+    except OSError:
+        if '--open' in sys.argv:
+            import urllib.request
+            if b'MingJian Studio' in urllib.request.urlopen('http://'+host,timeout=2).read():
+                webbrowser.open('http://'+host)
+                sys.exit()
+        raise
+    if '--open' in sys.argv:webbrowser.open('http://'+host)
+    server.serve_forever()
+
