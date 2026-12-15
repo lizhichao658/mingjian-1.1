@@ -1,0 +1,84 @@
+"""Explicit web lookups and local, per-device reverse image search."""
+import json,os,re,urllib.request as http
+from datetime import datetime,timezone
+from urllib.parse import urlsplit
+import cv2,numpy as np
+from council import NoRedirect
+from provenance import category
+
+def phash(image):
+    gray=cv2.resize(np.asarray(image.convert('L')),(32,32),interpolation=cv2.INTER_AREA)
+    freq=cv2.dct(gray.astype(np.float32))[:8,:8].flatten()[1:]
+    mid=np.median(freq)
+    return '%016x'%sum(int(v>mid)<<i for i,v in enumerate(freq))
+
+def historical(db,item):
+    info=item['photo']['info']
+    rows=db.execute("""select seq,created,json_extract(payload,'$.photo.info.sha'),json_extract(payload,'$.photo.info.hash')
+        from rounds where json_extract(payload,'$.photo.info.sha') is not null order by seq""")
+    matches=[]
+    for seq,at,sha,h in rows:
+        exact=info['sha']==sha
+        if not exact and not h: continue
+        dist=0 if exact else (int(info['hash'],16)^int(h,16)).bit_count()
+        if dist<=6: matches.append(dict(seq=seq,time=at+'Z',exact=exact,distance=dist))
+    return sorted(matches,key=lambda r:(not r['exact'],r['distance'],r['time']))[:4]
+
+def read(req):
+    with http.build_opener(NoRedirect()).open(req,timeout=20) as r:return json.load(r)
+
+def reverse(item,provider):
+    if provider=='commons':
+        digest=item['photo']['info']['sha1']
+        if not re.fullmatch('[a-f0-9]{40}',digest):raise ValueError()
+        url='https://commons.wikimedia.org/w/api.php?action=query&list=allimages&aiprop=timestamp%7Curl%7Csha1&format=json&aisha1='+digest
+        req=http.Request(url,headers={'User-Agent':'MingJianStudio/0.1 (educational image provenance; Python urllib)'})
+        rows=[dict(title=r['name'],url=r['descriptionurl'],at=r['timestamp'],kind='文件指纹匹配')
+              for r in read(req)['query']['allimages'] if r.get('sha1')==digest and r.get('descriptionurl','').startswith('https://commons.wikimedia.org/')]
+    elif provider=='vision':
+        key=os.getenv('GOOGLE_CLOUD_VISION_API_KEY','')
+        if not key:raise LookupError()
+        body={'requests':[{'image':{'content':item['image'].split(',',1)[1]},'features':[{'type':'WEB_DETECTION','maxResults':10}]}]}
+        req=http.Request('https://vision.googleapis.com/v1/images:annotate',json.dumps(body).encode(),
+                         {'Content-Type':'application/json','X-Goog-Api-Key':key})
+        response=read(req)['responses'][0]
+        if 'error' in response:raise ValueError()
+        rows=[]
+        for r in response['webDetection'].get('pagesWithMatchingImages',[])[:10]:
+            if not category(r.get('url','')):continue
+            kind='整图匹配' if r.get('fullMatchingImages') else ('局部匹配' if r.get('partialMatchingImages') else '相关页面')
+            rows.append(dict(title=(r.get('pageTitle') or urlsplit(r['url']).hostname)[:150],url=r['url'],kind=kind,at=''))
+    else:raise ValueError()
+    return dict(provider=provider,rows=rows,checked=datetime.now(timezone.utc).isoformat(timespec='seconds'))
+
+def assessment(item):
+    p=item['photo']
+    info=p['info']
+    facts=[]
+    if p.get('pair'):facts.append(['像素',p['pair']['status']])
+    if p['copies']:facts.append(['纹理','存在完全重复区域，排版或复制均有可能。'])
+    for f in p['fields']:
+        facts.append(['图文',f['name']+' · 文字 '+f['text']+' / 图中 '+f['ocr']+('，一致' if f['same'] else '，数值不符，请复核 OCR')])
+    if info['date']:facts.append(['时间','文件自述拍摄时间 '+info['date']+'，标签可修改。'])
+    if p.get('detector'):facts.append(['模型',p['detector']['state']+'。仅作实验线索。'])
+    dates=re.findall(r'((?:19|20)\d\d)年(\d{1,2})月(\d{1,2})日',item['text'])
+    claimed=None
+    if len(dates)==1 and re.search('拍摄|摄于|实拍|现场照片',item['text']):
+        try:claimed=datetime(*map(int,dates[0])).date()
+        except ValueError:pass
+    earlier=False
+    for log in p.get('web',[]):
+        if not log['rows']:facts.append(['来源','本次查询未命中，不能由此证明原创。'])
+        for r in log['rows'][:4]:
+            facts.append(['来源',r['kind']+' · '+r['title']+(' · 文件版本日期 '+r['at'][:10] if r['at'] else '')])
+            if claimed and r['at'] and (claimed-datetime.fromisoformat(r['at'].replace('Z','+00:00')).date()).days>1:
+                earlier=True
+    if earlier:facts.insert(0,['时间','同指纹版本早于文字中提及的日期，需核实是否为旧图新用。'])
+    conflict=any(not f['same'] for f in p['fields'])
+    if earlier:headline='发现更早的同文件记录，优先核对拍摄日期'
+    elif conflict:headline='文字与图片识别存在差异，优先核对原图'
+    elif p.get('pair',{}).get('regions'):headline='两图存在局部差异，请核实各版本来源'
+    elif any(log['rows'] for log in p.get('web',[])):headline='找到匹配线索，请核对发布者、时间和上下文'
+    else:headline='现有证据不足以判定真伪，建议追查来源'
+    return dict(headline=headline,facts=facts)
+

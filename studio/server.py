@@ -1,3 +1,4 @@
+from origins import assessment,historical,reverse
 import json,os,sqlite3,threading,uuid,webbrowser,sys
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from provenance import trace
@@ -22,6 +23,25 @@ def api(p):
     if action=='search':
         return [dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in search(p['text'][:500])]
     items=[json.loads(r[0]) for r in db.execute('select payload from rounds where chat=? order by seq',(chat,))]
+    if action=='origin':
+        idx=p['index']
+        if type(idx) is not int or not 0<=idx<len(items) or p['version']!=len(items):raise ValueError()
+        item=items[idx]
+        if p['provider']=='history':
+            return dict(matches=historical(db,item),vision=bool(os.getenv('GOOGLE_CLOUD_VISION_API_KEY')))
+        if p.get('confirmed') is not True:raise ValueError()
+        try:
+            result=reverse(item,p['provider'])
+        except LookupError:
+            return {'error':'需要配置 GOOGLE_CLOUD_VISION_API_KEY 并启用 Web Detection。你仍可使用公共图库指纹查询。'}
+        except Exception:
+            return {'error':'图片来源服务暂不可用，请检查网络和接口配置。'}
+        phot=item['photo']
+        phot.setdefault('web',[]).append(result)
+        phot['joint']=assessment(item)
+        with db:
+            db.execute('update rounds set payload=? where seq=(select seq from rounds where chat=? order by seq limit 1 offset ?)',(json.dumps(item,ensure_ascii=False),chat,idx))
+        return dict(result=result,joint=phot['joint'])
     if action=='lookup':
         idx=p['index']
         if type(idx) is not int or not 0<=idx<len(items) or p['version']!=len(items):raise ValueError()
@@ -38,6 +58,7 @@ def api(p):
     if action=='send':
         if len(items)!=p['version'] or len(p['text'])>3000 or p['kind'] not in ('分析','追问','补证') or not (p['text'].strip() or p.get('image')):raise ValueError()
         item=run(p,items)
+        if item.get('photo'):item['photo']['joint']=assessment(item)
         with db: db.execute('insert into rounds(chat,payload) values (?,?)',(chat,json.dumps(item,ensure_ascii=False)))
         items.append(item)
     return dict(chat=chat,items=items)

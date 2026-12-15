@@ -1,3 +1,4 @@
+from detector import detect
 import photo
 from provenance import references
 from council import analyze,compare
@@ -93,6 +94,8 @@ def run(data,history):
     if img:
         info['previewOnly']=bool(data.get('previewOnly'))
         item['photo']=timed('图片核验',photo.scan,img,info,text,boxes,data.get('reference'))
+        try:item['photo']['detector']=timed('本地生成特征实验',detect,img,boxes)
+        except Exception:notes.append('鉴伪模型未就绪，继续使用其他图像证据。')
         item['photoSummary']=photo.describe(item['photo'])
     cards=timed('知识库检索',search,(claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])
     item['cards']=[dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in cards]

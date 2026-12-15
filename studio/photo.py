@@ -1,3 +1,4 @@
+from origins import phash
 """Local image evidence. No authenticity probability or vendor attribution."""
 import base64
 import hashlib
@@ -25,6 +26,7 @@ def read(src):
     flat=Image.new('RGB',im.size,'white')
     flat.paste(im,mask=im.getchannel('A'))
     flat.thumbnail((1800,1800))
+    info.update(sha1=hashlib.sha1(raw).hexdigest(),hash=phash(flat))
     return flat,info
 
 def preview(img):
