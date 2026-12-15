@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROUTES = {
     '拆解': ('DEEPSEEK_API_KEY','deepseek-v4-pro','https://api.deepseek.com/chat/completions'),
+    '溯源': ('DEEPSEEK_API_KEY','deepseek-flash','https://api.deepseek.com/chat/completions'),
     '追问': ('DEEPSEEK_API_KEY','deepseek-flash','https://api.deepseek.com/chat/completions'),
     '读图': ('ARK_API_KEY','doubao-seed-2-1-pro-260915','https://ark.cn-beijing.volces.com/api/v3/chat/completions'),
     '复核': ('DASHSCOPE_API_KEY','qwen3.7-max','https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions')
@@ -54,6 +55,9 @@ def call(role,instruction,materials,images=()):
         value=json.loads(json.load(res)['choices'][0]['message']['content'])
     if not isinstance(value,dict):
         raise ValueError()
+    if role=='溯源':
+        if not isinstance(value.get('checks'),list): raise ValueError()
+        return value
     fields={'读图':['observation'],'拆解':['quote','gap'],'复核':['assessment','question','rewrite'],'追问':['answer']}[role]
     if any(not isinstance(value.get(k),str) for k in fields):
         raise ValueError()
@@ -78,6 +82,7 @@ def analyze(item,claim,proof,timed,history):
     if len(claim)>4000 or len(proof)>4000:
         item['notes'].append('云端仅收到原文前 4000 字和补证末 4000 字。')
     if item['kind']=='追问':
+        materials['联网摘录']=item.get('sourceContext','')
         materials['问题']=item['raw'][:3000]
         materials['近两轮']=[i['answer'][:650] for i in history[-2:]]
         materials['参考线索']=[c['body'][:230] for c in item['cards'][:3]]

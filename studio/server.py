@@ -1,5 +1,6 @@
 import json,os,sqlite3,threading,uuid,webbrowser,sys
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from provenance import trace
 from engine import ROOT,run,search
 from pathlib import Path
 folder=Path(os.getenv('MJ_DATA',ROOT/'runtime'))
@@ -21,6 +22,19 @@ def api(p):
     if action=='search':
         return [dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in search(p['text'][:500])]
     items=[json.loads(r[0]) for r in db.execute('select payload from rounds where chat=? order by seq',(chat,))]
+    if action=='lookup':
+        idx=p['index']
+        if type(idx) is not int or not 0<=idx<len(items) or p['version']!=len(items):raise ValueError()
+        item=items[idx]
+        logs=item.setdefault('lookups',[])
+        if len(logs)!=p['count']:raise ValueError()
+        try: result=trace(p['query'],p.get('official') is True)
+        except Exception:
+            return {'error':'联网检索未完成，请检查 DeepSeek 密钥、额度及网络。原研判已保留。'}
+        logs.append(result)
+        with db:
+            db.execute('update rounds set payload=? where seq=(select seq from rounds where chat=? order by seq limit 1 offset ?)',(json.dumps(item,ensure_ascii=False),chat,idx))
+        return dict(result=result)
     if action=='send':
         if len(items)!=p['version'] or len(p['text'])>3000 or p['kind'] not in ('分析','追问','补证') or not (p['text'].strip() or p.get('image')):raise ValueError()
         item=run(p,items)
