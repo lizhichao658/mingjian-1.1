@@ -109,7 +109,7 @@ function show(v){
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
  feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
- const reply=review(d,n);photoCard(reply,d);addLookup(reply,d,n);feed.append(reply)
+ const reply=review(d,n);photoCard(reply,d);addLookup(reply,d,n);mapLaunch(reply,d,n);feed.append(reply)
  let row=document.createElement('div');row.className='actions';feed.append(row)
  button(row,'联网溯源',()=>startLookup(n)).className='online'
  button(row,'查看依据',()=>inspect(n))
@@ -128,9 +128,10 @@ kind.onchange=()=>{resetRevision();mode.disabled=kind.value!=='分析';input.pla
 async function send(cloud=false){
  if(busy||loadingFile||(!input.value.trim()&&!image))return
  busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
- try{show(await api('send',{cloud,revision,text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length}));await refresh()}
+ const job=crypto.randomUUID(),stopActivity=activity(job)
+ try{show(await api('send',{job,cloud,revision,text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length}));await refresh()}
  catch(e){alert(e.message)}
- finally{el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 本地发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
+ finally{stopActivity();el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 本地发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}
 el('send').onclick=()=>send()

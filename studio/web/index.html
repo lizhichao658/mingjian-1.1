@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>明鉴 AI · MingJian Studio</title><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><body><aside><h2><svg width="34" height="34" viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".8" y2="1"><stop stop-color="#49cfff"/><stop offset="1" stop-color="#4236ee"/></linearGradient></defs><path fill="url(#g)" fill-rule="evenodd" d="M1 18Q18 -13 35 18Q18 49 1 18M9 18Q18 1 27 18Q18 35 9 18"/><circle cx="18" cy="18" r="4" fill="#4762fa"/></svg>明鉴 <small>AI</small></h2>
+<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><body><aside><h2><svg width="34" height="34" viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".8" y2="1"><stop stop-color="#49cfff"/><stop offset="1" stop-color="#4236ee"/></linearGradient></defs><path fill="url(#g)" fill-rule="evenodd" d="M1 18Q18 -13 35 18Q18 49 1 18M9 18Q18 1 27 18Q18 35 9 18"/><circle cx="18" cy="18" r="4" fill="#4762fa"/></svg>明鉴 <small>AI</small></h2>
 <button id="fresh" class="blue"><i i="plus"></i>新建研判</button>
 <button id="library"><i i="book"></i>知识库</button>
 <label><i i="search"></i><input id="filter" placeholder="搜索会话"></label>
@@ -7,7 +7,7 @@
 <footer><i i="shield"></i><div>本地工作区<small>记录保存在本机</small></div></footer></aside>
 <main><header><button id="fold" title="切换侧栏"><i i="fold"></i></button>研判工作台<span></span><button id="report">导出报告</button><small>默认本地</small></header>
 <section><article><div id="feed"></div><div id="home"><canvas id="art"></canvas><h1>今天，想核验什么？</h1><p>从一段文字、一张图片开始，找到值得核对的细节</p></div>
-<div id="composer"><button id="revision" hidden></button><div id="attach" hidden><img id="thumb"><img id="refThumb" hidden><input id="refFile" type="file" accept="image/*" hidden><button id="refAdd">＋ 添加参考图</button><button id="remove">移除图片</button></div>
+<div id="composer"><div role="status" hidden id="activity"></div><button id="revision" hidden></button><div id="attach" hidden><img id="thumb"><img id="refThumb" hidden><input id="refFile" type="file" accept="image/*" hidden><button id="refAdd">＋ 添加参考图</button><button id="remove">移除图片</button></div>
 <textarea id="input" maxlength="3000" placeholder="粘贴文案、描述问题，或拖入图片…"></textarea>
 <nav><button id="upload" title="添加图片"><i i="plus"></i></button><input type="file" accept="image/*" hidden id="file">
 <select id="mode"><option>综合研判</option><option>营销自检</option><option>新闻核验</option></select>
@@ -23,4 +23,8 @@
 <h3>联网查询</h3>
 <div class="originOptions"><select id="provider" aria-label="搜图服务"><option value="commons">Commons · 文件指纹</option><option value="bailian">百炼 · 互联网图搜图</option><option value="vision" id="visionChoice" disabled>Google · 未配置密钥</option></select><button id="originGo" class="blue">确认查询</button></div>
 <p id="originNotice"></p><div id="originStatus" role="status"></div><div id="webMatches"></div>
-</dialog><script src="origins.js"></script></body></html>
+</dialog><script src="origins.js"></script><dialog id="caseDialog"><div class="caseHead"><nav>证据关系图 <small id="caseTitle"></small><span></span><button id="caseClose">关闭</button></nav><div id="caseRoute"></div><div id="caseFlow"></div></div>
+<div class="caseGrid"><div><h4>01　原始主张　<small id="claimCount"></small></h4><div id="claimList"></div></div>
+<div><h4>02　相关证据与缺口</h4><div id="links"></div></div>
+<div><h4>03　核对详情</h4><div id="nodeDetail"></div></div></div><div id="mapHint"></div></dialog>
+<script src="case.js"></script></body></html>
