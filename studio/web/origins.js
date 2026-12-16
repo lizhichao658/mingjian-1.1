@@ -1,7 +1,7 @@
 function jointReport(p){
  if(!p.joint)return ''
  return [p.joint.headline,...p.joint.facts.map(f=>f.join(' · ')),
-  ...(p.web||[]).flatMap(log=>[log.provider+' · 查询时间 '+log.checked,...log.rows.map(r=>r.title+' '+r.url+' '+r.at+' '+(r.filePage||''))]),
+  ...(p.web||[]).flatMap(log=>[log.provider+' · 查询时间 '+log.checked,...log.rows.map(r=>r.title+' '+r.url+' '+r.at+' '+(r.filePage||'')+' '+(r.verification?.label||''))]),
   p.detector?.passes?'生成特征双检 · '+p.detector.model+' · '+p.detector.state+'。无法排除误报或漏检。':p.detector?'实验分数 '+p.detector.model+' · 原样 '+p.detector.raw+' · 重压缩 '+p.detector.jpeg+'，不计入真伪判断。':''].join('\n')
 }
 function jointCard(box,d){
@@ -27,9 +27,14 @@ function jointCard(box,d){
  }
  paint()
 }
-function originHistory(p){
+function originHistory(p,verify){
  const root=el('webMatches')
  root.replaceChildren()
+ if(p.web?.some(l=>l.rows.length)){
+  const help=document.createElement('p')
+  help.textContent='可选择从候选页保存的图片，在本机核对裁剪或缩放。保存最近一次比对结果与文件指纹，不保存候选图片。文件与网页的关联需自行确认。'
+  root.append(help)
+ }
  for(const log of [...(p.web||[])].reverse()){
   const entry=document.createElement('div')
   entry.className='pastSearch'
@@ -37,6 +42,16 @@ function originHistory(p){
   if(!log.rows.length)entry.insertAdjacentHTML('beforeend','<div>没有找到匹配。仍需核对其他渠道。</div>')
   for(const r of log.rows){
    entry.insertAdjacentHTML('beforeend','<div class="resultLink">'+esc(r.kind)+' · <a href="'+esc(r.url)+'" rel="noopener noreferrer" target="_blank">'+esc(r.title)+' ↗</a>'+(r.filePage?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(r.filePage)+'">查看文件版本</a>':'')+(r.at?'<br>该文件版本日期 '+esc(r.at.slice(0,10)):'')+'</div>')
+   const target=entry.lastElementChild
+   const note=document.createElement('small')
+   note.textContent=r.verification?.label||''
+   note.style.display='block'
+   const file=document.createElement('input')
+   file.type='file';file.accept='image/jpeg,image/png,image/webp'
+   file.onchange=()=>verify(p.web.indexOf(log),log.rows.indexOf(r),r,file.files[0],note)
+   button(target,'选择本地候选图比对',()=>file.click())
+   target.append(note)
+
   }
   root.append(entry)
  }
@@ -52,7 +67,24 @@ async function originView(d,paint,past=false){
  el('visionChoice').disabled=true
  go.disabled=true
  local.textContent='比对本机历史中…'
- originHistory(p)
+ async function verify(log,row,r,file,note){
+  if(!file||busy||items[idx]!==d)return
+  if(file.size>16*1024*1024){note.textContent='请选择 16 MB 以内的图片';return}
+  busy=true;go.disabled=true;el('originClose').disabled=true
+  note.textContent='正在本机比对图像特征…'
+  try{
+   const src=await new Promise((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)
+   })
+   const out=await api('origin',{...payload,provider:'verify',log,row,url:r.url,file:src})
+   r.verification=out.verification;p.joint=out.joint
+   note.textContent=r.verification.label
+   paint()
+  }catch{note.textContent='比对未完成，请检查文件格式和尺寸。'}
+  finally{busy=false;go.disabled=false;el('originClose').disabled=false}
+ }
+ originHistory(p,verify)
  dlg.showModal()
  dlg.scrollTop=0
  if(past)el('webMatches').scrollIntoView({block:'nearest'})
@@ -98,7 +130,7 @@ async function originView(d,paint,past=false){
    if(r.error)throw Error(r.error)
    ;(p.web??=[]).push(r.result)
    p.joint=r.joint
-   paint();originHistory(p)
+   paint();originHistory(p,verify)
    el('originTitle').textContent=p.joint.headline
    status.textContent='已保存本次结果'
    el('webMatches').firstElementChild.scrollIntoView({block:'nearest'})

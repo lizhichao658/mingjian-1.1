@@ -1,4 +1,4 @@
-from origins import assessment,historical,reverse
+from origins import verify_candidate,assessment,historical,reverse
 import json,os,sqlite3,threading,uuid,webbrowser,sys
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from provenance import trace
@@ -43,6 +43,17 @@ def api(p):
         idx=p['index']
         if type(idx) is not int or not 0<=idx<len(items) or p['version']!=len(items):raise ValueError()
         item=items[idx]
+        if p['provider']=='verify':
+            phot=item['photo']
+            log,row=p['log'],p['row']
+            if any(type(i)!=int or i<0 for i in (log,row)):raise ValueError()
+            entry=phot['web'][log]['rows'][row]
+            if entry['url']!=p['url']:raise ValueError()
+            entry['verification']=verify_candidate(item,p['file'])
+            phot['joint']=assessment(item)
+            with db:
+                db.execute('update rounds set payload=? where seq=(select seq from rounds where chat=? order by seq limit 1 offset ?)',(json.dumps(item,ensure_ascii=False),chat,idx))
+            return dict(verification=entry['verification'],joint=phot['joint'])
         if p['provider']=='history':
             seq=db.execute('select seq from rounds where chat=? order by seq limit 1 offset ?',(chat,idx)).fetchone()[0]
             return dict(matches=historical(db,item,seq),vision=bool(os.getenv('GOOGLE_CLOUD_VISION_API_KEY')))

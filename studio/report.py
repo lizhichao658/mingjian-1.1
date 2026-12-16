@@ -63,7 +63,7 @@ def markup(items):
                 for tag,msg in p['joint']['facts']:content.append('<p>'+e(tag)+'　'+e(msg)+'</p>')
             for log in p.get('web',[]):
                 content.append('<h3>'+e(log['provider'])+'　'+e(log['checked'])+'</h3>')
-                for r in log['rows']:content.append('<p>'+link(r['title'],r['url'])+'　'+e(r['kind'])+'　'+e(r.get('at'))+'</p>')
+                for r in log['rows']:content.append('<p>'+link(r['title'],r['url'])+'　'+e(r['kind'])+'　'+e(r.get('at'))+(' · 用户选取文件 '+e(r['verification']['label'])+' · SHA-256 '+e(r['verification']['sha256']) if r.get('verification') else '')+'</p>')
         content.append('<h2>研判记录</h2><p>'+e(d['answer'].split('补证摘录｜')[0].strip()).replace('\n\n','\n')+'</p>')
         if d.get('diff'):
             for k,label in [('removed','不再命中'),('kept','仍然命中'),('added','新增')]:
