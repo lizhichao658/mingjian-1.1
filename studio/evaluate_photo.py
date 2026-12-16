@@ -6,8 +6,8 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parent
 cache=Path(sys.argv[1])
 cache.mkdir(exist_ok=True,parents=True)
-offset=60 if '--holdout' in sys.argv else 0
-manifest=cache/('rows60.json' if offset else 'rows.json')
+offset=120 if '--blind' in sys.argv else (60 if '--holdout' in sys.argv else 0)
+manifest=cache/(f'rows{offset}.json' if offset else 'rows.json')
 if not manifest.exists():
     manifest.write_bytes(u.urlopen('https://datasets-server.huggingface.co/rows?dataset=ComplexDataLab%2FOpenFake&config=core&split=test&offset='+str(offset)+'&length=60',timeout=45).read())
 rows=json.loads(manifest.read_bytes())['rows']
@@ -24,6 +24,12 @@ def fetch(x):
             if attempt==2:print(x['row_idx'],type(e).__name__,getattr(e,'code',''),flush=True)
 with ThreadPoolExecutor(7) as pool:files=list(pool.map(fetch,rows))
 print('downloaded',sum(bool(f) for f in files),flush=True)
+if '--blind' in sys.argv:
+    if not all(files):sys.exit('missing rows')
+    with (cache/'blind-input.csv').open('w',newline='') as f:
+        w=csv.writer(f);w.writerow(['index','label','sha256'])
+        for x,file in zip(rows,files):w.writerow([x['row_idx'],x['row']['label'],hashlib.sha256(file.read_bytes()).hexdigest()])
+    sys.exit()
 if '--fetch' in sys.argv:sys.exit()
 from detector import tiny_score,resnet_score
 score=resnet_score if '--resnet' in sys.argv else tiny_score

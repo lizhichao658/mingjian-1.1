@@ -2,7 +2,7 @@ function jointReport(p){
  if(!p.joint)return ''
  return [p.joint.headline,...p.joint.facts.map(f=>f.join(' · ')),
   ...(p.web||[]).flatMap(log=>[log.provider+' · 查询时间 '+log.checked,...log.rows.map(r=>r.title+' '+r.url+' '+r.at+' '+(r.filePage||''))]),
-  p.detector?'实验分数 '+p.detector.model+' · 原样 '+p.detector.raw+' · 重压缩 '+p.detector.jpeg+'，不计入真伪判断。':''].join('\n')
+  p.detector?.passes?'生成特征双检 · '+p.detector.model+' · '+p.detector.state+'。无法排除误报或漏检。':p.detector?'实验分数 '+p.detector.model+' · 原样 '+p.detector.raw+' · 重压缩 '+p.detector.jpeg+'，不计入真伪判断。':''].join('\n')
 }
 function jointCard(box,d){
  const p=d.photo
@@ -16,7 +16,10 @@ function jointCard(box,d){
   for(const [key,msg] of facts.slice(0,5))block.insertAdjacentHTML('beforeend','<div class="fact"><b>'+esc(key)+'</b>'+esc(msg)+'</div>')
   if(p.detector){
    const v=p.detector
-   block.insertAdjacentHTML('beforeend','<details><summary>AI 生成特征 · 实验</summary><div>'+esc(v.model)+'　'+esc(v.state)+'</div><div class="readings">原样 '+v.raw.toFixed(3)+'　JPEG 75 '+v.jpeg.toFixed(3)+'</div><small>分值越高，模型给生成类别的权重越大。按 0.5 阈值，留出测试中 27 张真实图有 17 张误报，33 张生成图有 11 张漏报。仅作观察，不参与结论。</small></details>')
+   if(v.passes){
+    const stamp=x=>x?'发现线索':'未命中'
+    block.insertAdjacentHTML('beforeend','<details class="screenCheck" '+(v.matched?'open':'')+'><summary>生成特征双检 · '+(v.matched?'需复核':'无法判断')+'</summary><div>'+esc(v.state)+'</div><div class="readings">原样 · '+stamp(v.passes[0])+'　JPEG 75 · '+stamp(v.passes[1])+'</div><small>同一模型 RAIW v12 检查两个版本。新增测试中，29 张生成图仅提示 8 张，31 张真实图未见误报。未命中不能证明真实，命中也需核对来源。</small></details>')
+   }else block.insertAdjacentHTML('beforeend','<details><summary>AI 生成特征 · 实验</summary><div>'+esc(v.model)+'　'+esc(v.state)+'</div><div class="readings">原样 '+v.raw.toFixed(3)+'　JPEG 75 '+v.jpeg.toFixed(3)+'</div><small>分值越高，模型给生成类别的权重越大。按 0.5 阈值，留出测试中 27 张真实图有 17 张误报，33 张生成图有 11 张漏报。仅作观察，不参与结论。</small></details>')
   }
   button(block,'查找图片来源',()=>originView(d,paint)).className='findOrigin'
   if(p.web?.length)button(block,'查看来源记录',()=>originView(d,paint,true))

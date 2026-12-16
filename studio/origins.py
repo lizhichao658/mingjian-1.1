@@ -107,7 +107,7 @@ def assessment(item):
     for f in p['fields']:
         facts.append(['图文',f['name']+' · 文字 '+f['text']+' / 图中 '+f['ocr']+('，一致' if f['same'] else '，数值不符，请复核 OCR')])
     if info['date']:facts.append(['时间','文件自述拍摄时间 '+info['date']+'，标签可修改。'])
-    if p.get('detector'):facts.append(['模型','生成特征检测仅供实验，不计入真伪判断。'])
+    if p.get('detector'):facts.append(['模型',p['detector'].get('state','未判读')+'。不可单独认定真伪。'])
     dates=re.findall(r'((?:19|20)\d\d)年(\d{1,2})月(\d{1,2})日',item['text'])
     claimed=None
     tied=r'(?:(?:拍摄于|摄于|拍摄时间[为是：:]?|实拍于)\s*(?:19|20)\d\d年\d{1,2}月\d{1,2}日|(?:19|20)\d\d年\d{1,2}月\d{1,2}日\s*(?:拍摄|实拍|的现场照片))'
