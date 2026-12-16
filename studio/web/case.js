@@ -11,8 +11,13 @@ function activity(job){
    const current=await api('progress',{job})
    if(done)return
    const names=Object.entries(current)
-   const active=names.filter(([,s])=>s==='running').map(([name])=>name)
-   bar.textContent=(active.join('、')||'正在整理本轮材料')+'　·　完成 '+names.filter(([,s])=>s==='done').length+' 项　·　'+((Date.now()-begin)/1000).toFixed(1)+' 秒'
+   const finished=names.filter(([,state])=>state==='done')
+   const pending=names.filter(([,state])=>state!=='done')
+   const tasks=[...finished.slice(-2),...pending]
+   bar.innerHTML=tasks.map(([name,state])=>{
+    const label=state==='done'?'✓ ':state==='failed'?'未完成 · ':'进行中 · '
+    return '<span class="runTask '+esc(state)+'">'+label+esc(name)+'</span>'
+   }).join(' ')+' '+(pending.some(([,s])=>s==='running')?'':'整理中 · ')+finished.length+' 项完成 · '+((Date.now()-begin)/1000).toFixed(1)+' 秒'
   }catch{}finally{requesting=false}
  }
  const t=setInterval(tick,420)
