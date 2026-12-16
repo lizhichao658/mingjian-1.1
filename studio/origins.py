@@ -98,6 +98,40 @@ def reverse(item,provider):
     else:raise ValueError()
     return dict(provider=provider,rows=rows,checked=datetime.now(timezone.utc).isoformat(timespec='seconds'))
 
+def verify_candidate(item,src):
+    from photo import read as decode
+    candidate,info=decode(src)
+    def result(label):
+        return dict(label=label,sha256=info['sha'],checked=datetime.now(timezone.utc).isoformat(timespec='seconds'))
+    if info['sha']==item['photo']['info']['sha']:
+        return result('与提交文件 SHA-256 相同')
+    original,_=decode(item['image'])
+    def features(im):
+        im.thumbnail((900,900))
+        gray=np.asarray(im.convert('L'))
+        keys,desc=cv2.SIFT_create(nfeatures=1200).detectAndCompute(gray,None)
+        return np.float32([k.pt for k in keys]),desc,gray.size
+    a,x,size_a=features(original)
+    b,y,size_b=features(candidate)
+    unknown=result('未找到稳定对应区域，不能排除同源')
+    if min(len(a),len(b))<16:return unknown
+    matcher=cv2.BFMatcher()
+    def pairs(x,y):
+        return {m.queryIdx:m.trainIdx for m,n in matcher.knnMatch(x,y,k=2) if m.distance<.72*n.distance}
+    reverse_map=pairs(y,x)
+    matches=[(i,j) for i,j in pairs(x,y).items() if reverse_map.get(j)==i]
+    if len(matches)<16:return unknown
+    i,j=np.array(matches).T
+    u,v=a[i],b[j]
+    matrix,mask=cv2.estimateAffinePartial2D(u,v,ransacReprojThreshold=3)
+    if matrix is None:return unknown
+    keep=mask.ravel().astype(bool)
+    count=int(keep.sum())
+    if count<16 or count<.6*len(matches):return unknown
+    area=lambda pts:cv2.contourArea(cv2.convexHull(pts[keep]))
+    if max(area(u)/size_a,area(v)/size_b)<.16:return unknown
+    return result(f'发现局部几何对应（{count}/{len(matches)} 对特征点符合变换），可能含共用素材，需核对上下文')
+
 def assessment(item):
     p=item['photo']
     info=p['info']
@@ -121,11 +155,17 @@ def assessment(item):
         facts.append(['时间','文字日期与文件标签不一致，请核对原文件、时区及设备时间。'])
     for log in p.get('web',[]):
         if not log['rows']:facts.append(['来源','本次查询未命中，不能由此证明原创。'])
-        for r in log['rows'][:4]:
-            facts.append(['来源',r['kind']+' · '+r['title']+(' · 文件版本日期 '+r['at'][:10] if r['at'] else '')])
-            if claimed and r['at'] and (claimed-datetime.fromisoformat(r['at'].replace('Z','+00:00')).date()).days>1:
-                earlier=True
-    if earlier:facts.insert(0,['时间','同指纹版本早于文字中提及的日期，需核实是否为旧图新用。'])
+        for index,r in enumerate(log['rows']):
+            exact=r['kind'] in ('同文件','文件指纹匹配')
+            if index<4:
+                facts.append(['来源',r['kind']+' · '+r['title']+(' · 文件版本日期 '+r['at'][:10] if exact and isinstance(r.get('at'),str) and r['at'] else '')])
+            if r.get('verification'):
+                facts.append(['比对','用户选取的文件 · '+r['verification']['label']+'。未验证文件与网页的关联。'])
+            if claimed and exact and r.get('at'):
+                try:day=datetime.fromisoformat(r['at'].replace('Z','+00:00')).date()
+                except (ValueError,TypeError,AttributeError):continue
+                if (claimed-day).days>1 and (not earlier or day<earlier):earlier=day
+    if earlier:facts.insert(0,['时间',f'已查到的同指纹版本最早为 {earlier}，早于所述拍摄日，需核实旧图新用。'])
     conflict=any(not f['same'] for f in p['fields'])
     if earlier:headline='发现更早的同文件记录，优先核对拍摄日期'
     elif claimed and info['date'] and info['date'][:10].replace(':','-')!=str(claimed):headline='拍摄日期有出入，需核对文件记录'

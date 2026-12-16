@@ -7,6 +7,32 @@ def fixture():
         photo=dict(info=dict(sha='same',sha1='a'*40,hash='0123456789abcdef',date=''),fields=[],copies=[]))
 
 class Origins(unittest.TestCase):
+    def test_timeline(self):
+        d=fixture()
+        rows=[dict(kind='视觉相似候选',title='相似',at='2001-01-01')]*5
+        d['photo']['web']=[dict(rows=rows)]
+        self.assertNotIn('更早',assessment(d)['headline'])
+        for date in ('bad','2020-10-10','2019-05-01'):
+            rows.append(dict(kind='文件指纹匹配',title='同文件',at=date))
+        self.assertIn('2019-05-01',assessment(d)['facts'][0][1])
+
+    def test_geometry(self):
+        from origins import verify_candidate
+        from photo import preview,read
+        import numpy as np
+        from PIL import Image
+        rng=np.random.default_rng(42)
+        def sample():return Image.fromarray(rng.integers(0,255,(520,640),dtype=np.uint8)).convert('RGB')
+        img=sample()
+        d=fixture()
+        d['image']=preview(img)
+        d['photo']['info']=read(d['image'])[1]
+        check=lambda src:verify_candidate(d,src)['label']
+        self.assertIn('SHA-256',check(d['image']))
+        self.assertIn('局部几何',check(preview(img.crop((40,20,510,470)).resize((410,393)))))
+        for other in (sample(),Image.new('RGB',(300,300))):
+            self.assertIn('未找到',check(preview(other)))
+
     def test_date_context(self):
         d=fixture()
         d['photo']['web']=[dict(rows=[dict(title='样例',kind='同文件',at='2010-03-14T00:00:00Z')])]
