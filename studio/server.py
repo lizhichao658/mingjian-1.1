@@ -28,6 +28,9 @@ def track(p,items):
 def api(p):
     action=p['action']
     chat=p.get('chat') or uuid.uuid4().hex
+    if action=='health':
+        from health import checks
+        return checks()
     if action=='list':
         return db.execute("select chat,substr(json_extract(payload,'$.raw'),1,40),last from rounds join (select min(seq) first,max(seq) last from rounds group by chat) on seq=first order by last desc").fetchall()
     if action=='delete':
