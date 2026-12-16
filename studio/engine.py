@@ -1,3 +1,4 @@
+from investigation import plan,build,recommendation,retrieve
 from source_screen import detect
 import photo
 from provenance import references
@@ -59,10 +60,11 @@ def gaps(claim,proof):
         out.append('时间线｜发现'+'、'.join(dates)+'，请区分拍摄、事件和发布日期。')
     return out
 
-def run(data,history):
+def run(data,history,progress=None):
     from time import perf_counter
     trace=[]
     def timed(name,fn,*args):
+        if progress:progress(name,"running")
         start=perf_counter()
         ok=False
         try:
@@ -70,6 +72,7 @@ def run(data,history):
             ok=True
             return result
         finally:
+            if progress:progress(name,"done" if ok else "failed")
             trace.append(dict(name=name,ms=round((perf_counter()-start)*1000),ok=ok))
     text=data['text'].strip()
     kind=data['kind']
@@ -117,7 +120,8 @@ def run(data,history):
             notes.append('本地问答暂不可用，以下仅保留已执行的检查。')
             item['answer']='未生成追问答复。'+('\n'.join(gaps(claim,proof)) or '请核对原始材料。')
         return item
-    if mode=='新闻核验' and kind=='分析':
+    route=item['route']=timed('选择核验方向',plan,claim,mode,kind)
+    if route['news']:
         try: item['news']=timed('新闻模型',news,claim,img)
         except Exception: notes.append('新闻模型不可用，未生成模型分数和热图。')
     flags=timed('范围与条件比对',gaps,claim,proof)
@@ -129,7 +133,7 @@ def run(data,history):
             if prev: r['previous']=prev['seen']
 
     rules=[]
-    if mode!='新闻核验':
+    if route['rules']:
         try:
             rules=timed('言合规则',lambda:json.loads(subprocess.run(['node',str(ROOT/'rules/check.mjs')],input=claim.encode(),capture_output=True,check=True,timeout=10).stdout))
         except Exception: notes.append('言合规则未运行，请检查 Node.js。')
@@ -151,5 +155,11 @@ def run(data,history):
         old=history[index]
         if old['kind']=='分析' and old['mode']==mode and 'flags' in old:
             compare(item,old,index)
+    item['investigation']=timed('拆解主张与关联证据',build,item,history)
+    claims=item['investigation']['claims']
+    if any(c['types'][0]!='陈述' and c['types'][0]!='图像' for c in claims):
+        try:timed('按主题查找核验资料',retrieve,claims,search)
+        except Exception:notes.append('部分主题资料未能检索。')
+    item['next']=recommendation(item)
     if cloud: analyze(item,claim,proof,timed,history[start:])
     return item

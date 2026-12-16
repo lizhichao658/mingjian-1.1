@@ -12,6 +12,19 @@ lock=threading.Lock()
 port=int(os.getenv('MJ_PORT','18766'))
 host='127.0.0.1:'+str(port)
 
+running={}
+progress_lock=threading.Lock()
+
+def track(p,items):
+    job=p.get('job')
+    if not job:return run(p,items)
+    if not isinstance(job,str) or len(job)>64:raise ValueError()
+    def record(name,state):
+        with progress_lock:running.setdefault(job,{})[name]=state
+    try:return run(p,items,record)
+    finally:
+        with progress_lock:running.pop(job,None)
+
 def api(p):
     action=p['action']
     chat=p.get('chat') or uuid.uuid4().hex
@@ -62,7 +75,7 @@ def api(p):
         return dict(result=result)
     if action=='send':
         if len(items)!=p['version'] or len(p['text'])>3000 or p['kind'] not in ('分析','追问','补证') or not (p['text'].strip() or p.get('image')):raise ValueError()
-        item=run(p,items)
+        item=track(p,items)
         if item.get('photo'):item['photo']['joint']=assessment(item)
         with db: db.execute('insert into rounds(chat,payload) values (?,?)',(chat,json.dumps(item,ensure_ascii=False)))
         items.append(item)
@@ -77,7 +90,10 @@ class Handler(SimpleHTTPRequestHandler):
             size=int(self.headers['Content-Length'])
             if not 0<size<24000000:raise ValueError()
             p=json.loads(self.rfile.read(size))
-            with lock: result=api(p)
+            if p.get('action')=='progress':
+                with progress_lock:result=dict(running.get(p.get('job'),{}))
+            else:
+                with lock: result=api(p)
             status=200
         except Exception as exc:
             print(type(exc).__name__,flush=True)
