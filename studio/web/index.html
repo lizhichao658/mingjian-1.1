@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>明鉴 AI · MingJian Studio</title><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><body><aside><h2><svg width="34" height="34" viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".8" y2="1"><stop stop-color="#49cfff"/><stop offset="1" stop-color="#4236ee"/></linearGradient></defs><path fill="url(#g)" fill-rule="evenodd" d="M1 18Q18 -13 35 18Q18 49 1 18M9 18Q18 1 27 18Q18 35 9 18"/><circle cx="18" cy="18" r="4" fill="#4762fa"/></svg>明鉴 <small>AI</small></h2>
+<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><link rel="stylesheet" href="studio.css"><body><aside><h2><svg width="34" height="34" viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".8" y2="1"><stop stop-color="#49cfff"/><stop offset="1" stop-color="#4236ee"/></linearGradient></defs><path fill="url(#g)" fill-rule="evenodd" d="M1 18Q18 -13 35 18Q18 49 1 18M9 18Q18 1 27 18Q18 35 9 18"/><circle cx="18" cy="18" r="4" fill="#4762fa"/></svg>明鉴 <small>AI</small></h2>
 <button id="fresh" class="blue"><i i="plus"></i>新建研判</button>
-<button id="library"><i i="book"></i>知识库</button>
+<button id="library"><i i="book"></i>知识库</button><button id="health"><i i="book"></i>环境自检</button>
 <label><i i="search"></i><input id="filter" placeholder="搜索会话"></label>
 <h5>最近研判</h5><div id="recent"></div>
 <footer><i i="shield"></i><div>本地工作区<small>记录保存在本机</small></div></footer></aside>
@@ -31,4 +31,4 @@
 <p>包含原文、来源、附件预览和处理记录。请确认内容适合分享。</p>
 <nav><button class="blue" id="exportPDF">下载 PDF 报告</button><button id="exportText">下载文本记录</button></nav><p id="exportNote" role="status"></p></dialog><script src="app.js"></script><script src="provenance.js"></script><script src="photo.js"></script><script src="origins.js"></script><script src="case.js"></script><dialog id="pdfImport"><nav>导入 PDF<span></span>第 <input type="number" min="1" id="pdfNumber" aria-label="页码"><small id="pdfCount"></small><button id="importCancel">关闭</button></nav>
 <div class="pdfColumns"><img alt="当前页预览" id="pagePreview"><textarea id="pageText" aria-label="本页文字"></textarea></div><p id="importHint"></p>
-<nav><button id="importPage">导入页图</button><span></span><button class="blue" id="importWords">导入所选或本页文字</button></nav></dialog><script src="import.js"></script></body></html>
+<nav><button id="importPage">导入页图</button><span></span><button class="blue" id="importWords">导入所选或本页文字</button></nav></dialog><script src="import.js"></script><dialog id="healthDialog"><nav>环境自检<span></span><button id="healthClose">关闭</button></nav><p>仅检查本机配置，不显示密钥，不测试云端连接和余额。</p><div id="healthList"></div></dialog><script src="studio.js"></script></body></html>

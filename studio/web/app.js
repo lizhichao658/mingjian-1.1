@@ -1,20 +1,6 @@
 const $=s=>document.querySelector(s), el=id=>$('#'+id)
 const paths={plus:'M12 4V20M4 12H20',arrow:'M12 20V4M5 11L12 4L19 11',book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',search:'M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10M16 16L22 22',fold:'M3 4H21V20H3ZM9 4V20',shield:'M12 2L21 6Q21 19 12 22Q3 19 3 6ZM8 12L11 15L16 9'}
 document.querySelectorAll('i').forEach(i=>i.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24"><path d="'+paths[i.getAttribute('i')]+'" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>')
-const a=el('art'),c=a.getContext('2d')
-a.width=1600;a.height=360
-let g=c.createLinearGradient(450,0,1150,0)
-;['#90baff00','#55bcff','#3453fe','#8053ff','#4cafff','#92bbff00'].forEach((v,i)=>g.addColorStop(i/5,v))
-c.strokeStyle=g;c.globalAlpha=.27;c.lineWidth=1.65
-for(let j=0;j<95;j++){
- let u=j/94
- c.beginPath()
- for(let x=-430;x<=430;x++){
- let y=180+Math.sin(x/69+u*2.8)*Math.exp(-x*x/48000)*(155-55*u)+Math.sin(x/92-u*4)*32
- c.lineTo(x+800,y)
- }
- c.stroke()
-}
 const examples=[
  ['营销自检','这张海报有风险吗？','tea.png','#ff963f','M5 18L19 4H35V20L21 34Z M27 12a2 2 0 1 0 .1 0'],
  ['新闻核验','照片日期对得上吗？','date.png','#5269fb','M5 6H33V34H5ZM11 13H27M11 20H27M11 27H21'],
