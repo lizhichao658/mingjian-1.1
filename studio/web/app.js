@@ -85,7 +85,7 @@ function inspect(n,latest=n,focus='',manual=true){
  ctx.drawImage(tmp,0,0,w,h)
  }
  }
- let hit=focus?d.boxes.findIndex(([word])=>word.replace(/\\s/g,'').includes(focus)):-1
+ let hit=Number.isInteger(focus)?focus:focus?d.boxes.findIndex(([word])=>word.replace(/\s/g,'').includes(focus)):-1
  im.onload=()=>draw('框',hit);im.src=d.image
  if(d.photo)button(side,'图像核验',()=>openPhoto(d))
  button(side,'预览',()=>draw());button(side,'识别框',()=>draw('框'))
@@ -140,7 +140,7 @@ el('cancelCloud').onclick=()=>el('consent').close()
 el('agreeCloud').onclick=()=>{el('consent').close();send(true)}
 el('revision').onclick=resetRevision
 mode.onchange=resetRevision
-el('report').onclick=()=>{
+el('exportText').onclick=()=>{
  let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,photoReport(d),sourceText(d),diffText(d.diff),d.question||'',...(d.trace||[]).map(t=>t.name+' '+(t.ok?t.ms+'ms':'未完成')),...(d.coverage||[]).map(r=>[r.target,r.seen||'未提取到',r.state].join(' · ')),...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
  let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['明鉴 AI · 研判记录（仅供参考）\n'+text],{type:'text/plain'}));link.download='明鉴研判记录.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
 }

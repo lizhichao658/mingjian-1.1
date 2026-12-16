@@ -90,6 +90,19 @@ class Handler(SimpleHTTPRequestHandler):
             size=int(self.headers['Content-Length'])
             if not 0<size<24000000:raise ValueError()
             p=json.loads(self.rfile.read(size))
+            if p.get('action')=='pdf':
+                from report import pdf
+                with lock: records=api(dict(action='open',chat=p['chat']))['items']
+                if not records or len(records)!=p.get('version'):raise ValueError()
+                data,code=pdf(records)
+                self.send_response(200)
+                self.send_header('Content-Type','application/pdf')
+                self.send_header('Content-Disposition','attachment; filename="'+code+'.pdf"')
+                self.send_header('Cache-Control','no-store')
+                self.send_header('Content-Length',str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             if p.get('action')=='progress':
                 with progress_lock:result=dict(running.get(p.get('job'),{}))
             else:

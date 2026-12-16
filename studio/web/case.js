@@ -27,7 +27,7 @@ function mapLaunch(node,d,n){
  node.prepend(panel)
 }
 function graphLink(elm,label,n,i){
- button(elm,label,()=>{caseDialog.close();inspect(i.round,n,Number.isInteger(i.box)?items[i.round].boxes[i.box][0].replace(/\s/g,''):'')})
+ button(elm,label,()=>{caseDialog.close();inspect(i.round,n,Number.isInteger(i.box)?i.box:'')})
 }
 function openMap(n,selected=0){
  const d=items[n],invest=d.investigation
@@ -89,3 +89,22 @@ function openMap(n,selected=0){
 }
 el('caseClose').onclick=()=>caseDialog.close()
 
+
+document.addEventListener('DOMContentLoaded',()=>{
+ const dlg=el('exportDialog'),note=el('exportNote'),pdf=el('exportPDF')
+ el('report').onclick=()=>{if(!busy){note.textContent='';dlg.showModal()}}
+ el('exportClose').onclick=()=>dlg.close()
+ pdf.onclick=async()=>{
+  pdf.disabled=true;note.textContent='正在本机排版…'
+  try{
+   const res=await fetch('/api',{method:'POST',headers:{'X-MJ':'1'},body:JSON.stringify({action:'pdf',chat,version:items.length})})
+   if(!res.ok||!res.headers.get('Content-Type').includes('application/pdf'))throw Error()
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(await res.blob())
+   link.download=res.headers.get('Content-Disposition').split('"')[1]
+   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+   note.textContent='已生成 '+link.download
+  }catch{note.textContent='生成失败。请重新打开会话，检查本机 Edge 和 Playwright 是否可用。'}
+  finally{pdf.disabled=false}
+ }
+})

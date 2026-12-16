@@ -1,0 +1,91 @@
+"""Offline report. Only stored, escaped material enters the document."""
+from html import escape
+from datetime import datetime
+from hashlib import sha256
+import json,re
+
+def e(value):
+    return escape(str(value or ''))
+
+def link(title,url):
+    return f'<a href="{e(url)}">{e(title)} ↗</a>' if re.match(r'^https?://',url or '') else e(title)
+
+def figure(src,caption):
+    if not src.startswith('data:image/jpeg;base64,'):return ''
+    return f'<figure><img src="{e(src)}"><figcaption>{e(caption)}</figcaption></figure>'
+
+def markup(items):
+    digest=sha256(json.dumps(items,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+    code='MJ-'+digest[:12].upper()
+    latest=next((d for d in reversed(items) if d['kind']!='追问'),items[-1])
+    inv=latest.get('investigation',{})
+    claims=inv.get('claims',[])
+    headline=latest.get('photo',{}).get('joint',{}).get('headline') or latest['answer'].split('\n')[0]
+    critical=[c for c in claims if c['status'] in ('范围不足','有差异','待补充')]
+    if critical:headline='「'+critical[0]['quote'][:75]+'」'+critical[0]['status']+'，请优先复核。'
+    content=['''<!DOCTYPE html><html lang="zh-CN"><meta charset="UTF-8"><title>明鉴 AI 研判报告</title><style>
+    @page{size:A4;margin:19mm 16mm 21mm}
+    *{box-sizing:border-box}body{font:10pt/1.65 'Microsoft YaHei',sans-serif;color:#22334c;margin:0;overflow-wrap:anywhere}
+    header{border-top:5px solid #3153d8;padding:15px 0 8px}header b,h2,a{color:#294fc6}header small{float:right}
+    h1{font-size:24pt;line-height:1.35;margin:12px 0}h2{font-size:15pt;margin:20px 0 8px;border-bottom:1px solid #cfd9ee;padding-bottom:6px}
+    h3{margin:14px 0 6px;font-size:11pt}h2,h3,summary{break-after:avoid}p{margin:6px 0;white-space:pre-wrap}
+    small,figcaption{color:#61718e;font-size:8.5pt}aside{padding:14px 17px;background:#edf3ff;border-left:4px solid #4864dc;margin:10px 0}
+    .grid{display:flex;gap:14px;flex-wrap:wrap}figure{break-inside:avoid;max-width:47%;margin:5px 0}
+    img{display:block;max-width:100%;max-height:58mm;margin-bottom:5px}
+    table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{text-align:left;vertical-align:top;padding:7px;border:1px solid #dbe3f2;font-size:9pt}th{background:#f1f5ff}
+    tr,.card{break-inside:avoid}.card{border:1px solid #dae3f6;padding:9px 12px;margin:8px 0;border-radius:6px}
+    .round{break-before:page}code{font:8pt Consolas,monospace;color:#45618c}a{text-decoration:none}
+    .round{font-size:9pt;line-height:1.45}.round header{padding:9px 0 0}.round h2{margin:10px 0 6px;font-size:13pt}
+    .round p{margin:4px 0}.round h3{margin:8px 0 4px}.round aside{padding:6px 10px}
+    .round figure{margin:0}.round img{max-height:42mm}.round small{font-size:8pt}
+    .material{display:flex;align-items:center;justify-content:space-between;gap:14px;break-inside:avoid}.material>p{flex:1}
+    .material .grid{width:49%}.material figure:only-child{max-width:100%}
+    </style><body>''',
+    f'<header><b>明鉴 AI　 /　 证据核验</b><small>{code}</small><h1>信息核验报告</h1>{datetime.now().astimezone():%Y-%m-%d %H:%M %z}　·　{len(items)} 轮记录　·　{e(latest["mode"])}</header>',
+    f'<aside><b>最近一次研判</b><p>{e(headline)}</p>{e(latest.get("question"))}</aside>']
+    if claims:
+        content.append('<h2>主张与证据对照</h2><table><thead><tr><th style="width:32%">原文</th><th style="width:18%">本地检查</th><th>依据与缺口</th></tr></thead><tbody>')
+        for c in claims:
+            evidence='<br>'.join('第 '+str(v['round']+1)+' 轮 · '+e(v['label'])+'　'+e(v['detail']) for v in c['links'])
+            content.append('<tr><td>'+e(c['quote'])+'</td><td>'+e(c['status'])+'</td><td>'+(evidence or '缺少直接证据')+'</td></tr>')
+        content.append('</tbody></table><small>列出 '+str(len(claims))+' / '+str(inv['total'])+' 项候选内容。联网结论按查询原句另列，未自动覆盖本地检查。</small>')
+    content.append('<h2>阅读说明</h2><p>请核验材料原件及来源。未命中不代表真实。图像差异与模型信号不能单独判定篡改或生成。相关资料仅供核查。</p><h3>本次会话快照 · SHA-256</h3><code>'+digest+'</code><p>指纹用于识别本次导出的记录版本，不构成签名或来源证明。</p>')
+    for i,d in enumerate(items,1):
+        content.append(f'<div class="round"><header><b>第 {i:02} 轮　 /　 {e(d["kind"])}</b><small>{code}</small></header><h2>{e(d["mode"])} · 输入与识别</h2><div class="material"><p>{e(d["raw"])}</p>')
+        p=d.get('photo',{})
+        if d.get('image'):
+            content.append('<div class="grid">'+figure(d['image'],'本轮待核图 · 预览')+figure(p.get('pair',{}).get('image',''),'参考图 · 预览')+'</div>')
+        content.append('</div>')
+        if p:
+            content.append('<h3>图像核验</h3><p>'+e(d.get('photoSummary'))+'</p><code>'+e(p['info']['sha'])+'</code>')
+            if p.get('joint') and (p.get('web') or p.get('pair') or p.get('fields')):
+                content.append('<aside>'+e(p['joint']['headline'])+'</aside>')
+                for tag,msg in p['joint']['facts']:content.append('<p>'+e(tag)+'　'+e(msg)+'</p>')
+            for log in p.get('web',[]):
+                content.append('<h3>'+e(log['provider'])+'　'+e(log['checked'])+'</h3>')
+                for r in log['rows']:content.append('<p>'+link(r['title'],r['url'])+'　'+e(r['kind'])+'　'+e(r.get('at'))+'</p>')
+        content.append('<h2>研判记录</h2><p>'+e(d['answer'].split('补证摘录｜')[0].strip()).replace('\n\n','\n')+'</p>')
+        if d.get('diff'):
+            for k,label in [('removed','不再命中'),('kept','仍然命中'),('added','新增')]:
+                content.append('<p>'+label+'　'+e('、'.join(d['diff'][k]) or '无')+'</p>')
+        for log in d.get('lookups',[]):
+            content.append('<h3>联网核查 · '+e(log['query'])+'</h3><p>'+e(log['summary'])+'　'+e(log['at'])+'</p>')
+            for r in log['rows']:
+                content.append('<div class="card">'+link(r['title'],r['url'])+'　'+e(r['state'])+'<p>'+e(r['quote'] or '仅摘要，未验证引文')+'</p>'+e(r['reason'])+'</div>')
+        content.append('<h3>知识库检索线索</h3>')
+        for c in d['cards']:content.append('<div>'+e(c['id'])+'　'+link(c['title'],c['url'])+'</div>')
+        content.append('<h3>执行记录</h3><small>'+e(d.get('route',{}).get('reason',''))+'　'+e(' / '.join(t['name']+' '+(str(t['ms'])+' ms' if t['ok'] else '未完成') for t in d['trace']))+'</small><p>'+e('；'.join(d['notes']))+'</p></div>')
+    return ''.join(content)+'</body></html>',code
+
+def pdf(items):
+    from playwright.sync_api import sync_playwright
+    html,code=markup(items)
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(channel='msedge',headless=True)
+        try:
+            page=browser.new_page(java_script_enabled=False,offline=True)
+            page.set_content(html)
+            return page.pdf(format='A4',print_background=True,display_header_footer=True,
+                header_template='<span></span>',footer_template='<div style="font:9px Arial;color:#667799;margin:0 16mm;width:100%">'+code+'　 /　 <span class="pageNumber"></span> · <span class="totalPages"></span></div>'),code
+        finally:browser.close()
+
