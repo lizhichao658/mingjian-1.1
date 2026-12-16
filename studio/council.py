@@ -10,6 +10,7 @@ from pathlib import Path
 ROUTES = {
     '拆解': ('DEEPSEEK_API_KEY','deepseek-v4-pro','https://api.deepseek.com/chat/completions'),
     '溯源': ('DEEPSEEK_API_KEY','deepseek-flash','https://api.deepseek.com/chat/completions'),
+    '质疑': ('DEEPSEEK_API_KEY','deepseek-flash','https://api.deepseek.com/chat/completions'),
     '追问': ('DEEPSEEK_API_KEY','deepseek-flash','https://api.deepseek.com/chat/completions'),
     '读图': ('ARK_API_KEY','doubao-seed-2-1-pro-260915','https://ark.cn-beijing.volces.com/api/v3/chat/completions'),
     '复核': ('DASHSCOPE_API_KEY','qwen3.7-max','https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions')
@@ -58,10 +59,12 @@ def call(role,instruction,materials,images=()):
     if role=='溯源':
         if not isinstance(value.get('checks'),list): raise ValueError()
         return value
-    fields={'读图':['observation'],'拆解':['quote','gap'],'复核':['assessment','question','rewrite'],'追问':['answer']}[role]
+    fields={'质疑':['quote','objection','request'],'读图':['observation'],'拆解':['quote','gap'],'复核':['assessment','question','rewrite'],'追问':['answer']}[role]
     if any(not isinstance(value.get(k),str) for k in fields):
         raise ValueError()
     result={k:value[k].strip()[:1200] for k in fields}
+    if role=='质疑' and (not all(result.values()) or result['quote']!=materials['核对片段']):
+        raise ValueError()
     if not result[fields[0]] or (role=='拆解' and (not result['gap'] or compact(result['quote']) not in compact(materials['原文']))):
         raise ValueError()
     return result
@@ -100,10 +103,13 @@ def analyze(item,claim,proof,timed,history):
                 result['读图']=vision
         if extracted:=task.result():
             result['拆解']=extracted
+            if proof.strip() or item['flags']:
+                critic=request('质疑','独立检查核对片段。逐字复制核对片段到 quote，objection 指出最强反例或材料的范围局限，找不到时明确说明。request 给出一项可消除疑问的材料。仅输出 JSON，各说明限80字。',dict(materials,核对片段=extracted['quote']))
+                if critic:result['质疑']=critic
     materials['待复核意见']=dict(result)
     materials['本地检查']=item['flags'][:6]
     materials['本轮图片角色']=item['kind'] if item['image'] else '无图'
-    verdict=request('复核','先独立判断，再检查意见与原始材料有无矛盾。有图片观察时，明确指出文字主张与可见场景是否吻合或无法判断。看不到的内容不能视为矛盾。补证仅按其实际范围采信。返回 JSON 字符串字段 assessment 简述证据能说明和不能说明什么，指出分歧。凑单条件不明确时仅说明单件未达门槛，不推断价格必然矛盾，限130字；question 向用户索取一项关键材料的具体问题；rewrite 仅提供可直接替换的保守文案，删除无依据的承诺，不得把未验证的券后价或排名写成已核实事实，不补造事实，信息不足填空字符串。',materials)
+    verdict=request('复核','若有质疑，明确说明采纳、驳回或待定及原文依据，不按票数判断。先独立判断，再检查意见与原始材料有无矛盾。有图片观察时，明确指出文字主张与可见场景是否吻合或无法判断。看不到的内容不能视为矛盾。补证仅按其实际范围采信。返回 JSON 字符串字段 assessment 简述证据能说明和不能说明什么，指出分歧。凑单条件不明确时仅说明单件未达门槛，不推断价格必然矛盾，限130字；question 向用户索取一项关键材料的具体问题；rewrite 仅提供可直接替换的保守文案，删除无依据的承诺，不得把未验证的券后价或排名写成已核实事实，不补造事实，信息不足填空字符串。',materials)
     if verdict:
         result['复核']=verdict
         if verdict['question']:

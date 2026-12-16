@@ -30,7 +30,7 @@ function intelligence(node,d,n){
  if(d.cloud){
   let header=document.createElement('div')
   header.className='agents'
-  header.innerHTML=Object.keys(models).map(k=>'<span>'+({读图:'豆包 · 读图',拆解:'DeepSeek · 拆解',复核:'千问 · 复核',追问:'DeepSeek · 问答'})[k]+'</span>').join('')||'<span>已回退本地</span>'
+  header.innerHTML=Object.keys(models).map(k=>'<span>'+({质疑:'Flash · 质疑',读图:'豆包 · 读图',拆解:'DeepSeek · 拆解',复核:'千问 · 复核',追问:'DeepSeek · 问答'})[k]+'</span>').join('')||'<span>已回退本地</span>'
   node.prepend(header)
  }
  if(result||source||visual){
@@ -39,6 +39,7 @@ function intelligence(node,d,n){
   box.innerHTML='<strong>'+(result?'交叉复核意见':'模型观察')+'</strong>'+
    (result?'<div>'+esc(result.assessment)+'</div>':'')+
    (source?'<details><summary>原句　“'+esc(source.quote)+'”</summary>'+esc(source.gap)+'</details>':'')+
+   (models.质疑?'<details open><summary>独立质疑</summary>'+esc(models.质疑.objection)+'<br>建议补充 · '+esc(models.质疑.request)+'</details>':'')+
    (visual?'<details><summary>查看独立读图结果</summary>'+esc(visual.observation)+'</details>':'')
   node.querySelector('h3').after(box)
  }
@@ -60,7 +61,7 @@ function confirmCloud(){
  const question=kind.value==='追问'
  el('disclosure').textContent=question?
  '本轮将把问题、图片识别文字、当前分析的原文与补证、最近两轮回答摘要、相关联网摘录、图片核对记录和知识库片段发给 DeepSeek。不会发送图片文件。':
- '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮待核图的去元数据预览另发给豆包，参考图仅在本机比对。':'')+'千问将收到模型意见和本地检查结果。'
+ '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮待核图的去元数据预览另发给豆包，参考图仅在本机比对。':'')+'存在本地风险提示或补证且拆解成功时，会增加一次 DeepSeek Flash 质疑调用，按量计费。千问将收到模型意见和本地检查结果。'
  el('consent').showModal()
 }
 
