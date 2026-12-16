@@ -9,7 +9,7 @@ index,label,raw,jpeg75,stable
 7,fake,unknown,unknown,False
 8,fake,unknown,unknown,False
 9,fake,xai,xai,True
-10,real,unknown,unknown,False
+10,real,unavailable,unavailable,False
 11,real,unknown,unknown,False
 12,real,unknown,unknown,False
 13,fake,unknown,unknown,False
@@ -58,7 +58,7 @@ index,label,raw,jpeg75,stable
 56,fake,unknown,unknown,False
 57,real,unknown,unknown,False
 58,fake,unknown,unknown,False
-59,real,unknown,unknown,False
+59,real,unavailable,unavailable,False
 60,fake,unknown,unknown,False
 61,fake,unknown,unknown,False
 62,fake,unknown,unknown,False

@@ -24,7 +24,7 @@ index,label,raw,jpeg75,stable
 142,real,unknown,unknown,False
 143,real,unknown,unknown,False
 144,real,unknown,unknown,False
-145,real,unknown,unknown,False
+145,real,unavailable,unavailable,False
 146,real,unknown,unknown,False
 147,fake,unknown,unknown,False
 148,fake,openai,openai,True
@@ -34,7 +34,7 @@ index,label,raw,jpeg75,stable
 152,real,unknown,unknown,False
 153,fake,unknown,unknown,False
 154,real,unknown,unknown,False
-155,real,unknown,unknown,False
+155,real,unavailable,unavailable,False
 156,real,unknown,unknown,False
 157,real,unknown,unknown,False
 158,fake,flux,flux,True
@@ -50,7 +50,7 @@ index,label,raw,jpeg75,stable
 168,real,unknown,unknown,False
 169,fake,unknown,unknown,False
 170,fake,unknown,unknown,False
-171,real,unknown,unknown,False
+171,real,unavailable,unavailable,False
 172,fake,unknown,unknown,False
 173,fake,unknown,unknown,False
 174,fake,unknown,unknown,False

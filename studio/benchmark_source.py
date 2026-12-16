@@ -21,6 +21,7 @@ for name in (['blind-input'] if blind else ['openfake60','openfake_holdout60']):
             if len(rows)%20==0:print(len(rows),flush=True)
     for label in ('real','fake'):
         group=[r for r in rows[-60:] if r[1]==label]
-        print(name,label,len(group),sum(r[2]!='unknown' for r in group),sum(r[4] for r in group),flush=True)
+        missing=sum('unavailable' in r[2:4] for r in group)
+        print(name,label,'total',len(group),'unavailable',missing,'eligible',len(group)-missing,'flagged',sum(r[4] for r in group),flush=True)
 with (folder/('source-blind.csv' if blind else 'source.csv')).open('w',newline='') as f:
     w=csv.writer(f);w.writerow(['index','label','raw','jpeg75','stable']);w.writerows(rows)

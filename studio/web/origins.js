@@ -17,8 +17,8 @@ function jointCard(box,d){
   if(p.detector){
    const v=p.detector
    if(v.passes){
-    const stamp=x=>x?'发现线索':'未命中'
-    block.insertAdjacentHTML('beforeend','<details class="screenCheck" '+(v.matched?'open':'')+'><summary>生成特征双检 · '+(v.matched?'需复核':'无法判断')+'</summary><div>'+esc(v.state)+'</div><div class="readings">原样 · '+stamp(v.passes[0])+'　JPEG 75 · '+stamp(v.passes[1])+'</div><small>同一模型 RAIW v12 检查两个版本。新增测试中，29 张生成图仅提示 8 张，31 张真实图未见误报。未命中不能证明真实，命中也需核对来源。</small></details>')
+    const stamp=x=>x===null?'不可用':x?'发现线索':'未命中'
+    block.insertAdjacentHTML('beforeend','<details class="screenCheck" '+(v.matched?'open':'')+'><summary>生成特征双检 · '+(v.matched?'需复核':'无法判断')+'</summary><div>'+esc(v.state)+'</div><div class="readings">原样 · '+stamp(v.passes[0])+'　JPEG 75 · '+stamp(v.passes[1])+'</div><small>同一模型 RAIW v12 检查两个版本。新增测试中，29 张生成图仅提示 8 张，28 张可检测真实图未见误报，另有 3 张尺寸不足。未命中不能证明真实，命中也需核对来源。</small></details>')
    }else block.insertAdjacentHTML('beforeend','<details><summary>AI 生成特征 · 实验</summary><div>'+esc(v.model)+'　'+esc(v.state)+'</div><div class="readings">原样 '+v.raw.toFixed(3)+'　JPEG 75 '+v.jpeg.toFixed(3)+'</div><small>分值越高，模型给生成类别的权重越大。按 0.5 阈值，留出测试中 27 张真实图有 17 张误报，33 张生成图有 11 张漏报。仅作观察，不参与结论。</small></details>')
   }
   button(block,'查找图片来源',()=>originView(d,paint)).className='findOrigin'

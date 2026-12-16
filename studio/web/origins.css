@@ -24,3 +24,5 @@
 
 
 .resultLink{border-top:1px solid #e0e6f5;padding:10px 0;overflow-wrap:anywhere}.resultLink a{color:#304db8}
+
+#origins nav{position:sticky;top:0;background:#fff;z-index:2;box-shadow:0 5px 12px #fff}

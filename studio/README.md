@@ -72,4 +72,34 @@
 | 比较 | ResNet-50 6ch | 4/29 | 4/31 | 31/60 |
 | 留出 | PE Tiny | 22/33 | 17/27 | 32/60 |
 
-工作台仅在实验详情中显示 PE Tiny 输出。留出集加 JPEG 75 后仍为 32/60。阈值 0.5 仅用于统计，分数不能作为真伪概率。模型没有决定联合判断的标题。详见 openfake60.csv 与 openfake_holdout60.csv。
+旧版记录保留 PE Tiny 输出，新版使用以下双检。留出集加 JPEG 75 后仍为 32/60。阈值 0.5 仅用于统计，分数不能作为真伪概率。模型没有决定联合判断的标题。详见 openfake60.csv 与 openfake_holdout60.csv。
+
+## 互联网图搜图与生成特征双检 · 2026-12-16
+
+上传待核图片并发送，进入「查找图片来源」，在联网查询中选择「百炼 · 互联网图搜图」。确认后，工作台将最长边不超过 720 像素、去除元数据的 JPEG 预览发往北京地域的百炼 Responses 接口。费用按账户计。使用现有 DASHSCOPE_API_KEY 和 qwen3.6-plus，独立于默认云端复核模型。默认本地发送不上传图片。
+
+只接受已完成的 image_search_call 中的候选链接，忽略模型自由回答里的链接。部分结果是缩略图直链。能解析的 Wikimedia Commons 图片另提供文件页，便于核对历史版本。候选不代表原始出处，无法覆盖所有网站。查询为空或超时请换资料核对，避免反复计费。接口说明见 [百炼图搜图](https://help.aliyun.com/zh/model-studio/image-search)。
+
+### 双检
+
+使用 [RAIW v12 第三方模型](https://huggingface.co/wiltodelta/raiw-source-classify)。需安装对应包和权重，模型文件不进入 Git。使用本机 Python 环境运行以下命令。
+
+    python -m pip install raiw-source-classify==0.13.0
+    python studio/source_screen.py --install
+
+本机在分析副本和额外 JPEG 75 版本上分别运行同一模型。两次均返回相同且明确的类别才提示生成线索。任一轮无特征、放弃判断或类别不一致时不下结论。短边小于 256 像素跳过。两轮共用模型，结果相关，不应视为两个独立证据。此功能不推断版权归属、具体制作工具或其他编辑行为。
+
+### 独立验证
+
+在已完成前文 OpenFake 0–119 缓存的基础上运行以下命令，第三批为 120–179。程序校验输入文件哈希，数据服务若更换版本会停止复测。
+
+    python studio/evaluate_photo.py studio/runtime/bench --blind
+    python studio/benchmark_source.py studio/runtime/bench
+    python studio/benchmark_source.py studio/runtime/bench --blind
+
+| 样本 | 生成图提示 | 可检测真实图提示 | 短边不足的真实图 |
+| --- | --- | --- | --- |
+| 前两批合并 | 8 / 62 | 0 / 56 | 2 |
+| 新增留出批 | 8 / 29 | 0 / 28 | 3 |
+
+这是一项会放弃判断的筛查。新增批生成图检出率为 27.6%，另 21 张生成图未提示。未报警不计为判真。真实样本少，观察到零误报不能推断实际误报率为零。不能排除与第三方模型训练资料重复。逐项结果见 source120.csv、source_blind60.csv，样本哈希见三份 openfake CSV。模型输出中的类别仅用于复现两轮一致性，未经验证的厂商归因不在界面显示。

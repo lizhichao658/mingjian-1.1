@@ -18,10 +18,11 @@ def runtime():
 
 def predict(img):
     result=runtime().classify_source(img,weights_path=MODEL)
-    if result.reason=='feature_unavailable':raise RuntimeError('missing features')
+    if result.reason=='feature_unavailable':return 'unavailable'
     return result.label
 
 def decide(a,b):
+    if 'unavailable' in (a,b):return dict(model='RAIW v12',state='图像特征提取不完整，无法判断',matched=False,passes=[None if v=='unavailable' else v!='unknown' for v in (a,b)])
     matched=a==b and a!='unknown'
     if matched:state='两轮均出现相同生成特征，建议核对原始文件'
     elif a!=b:state='重压缩前后结果不一致，无法判断'
@@ -29,6 +30,8 @@ def decide(a,b):
     return dict(model='RAIW v12',state=state,matched=matched,passes=[a!='unknown',b!='unknown'])
 
 def detect(img,boxes):
+    if min(img.size)<256:
+        return dict(model='RAIW v12',state='短边不足 256 像素，跳过双检，请提供更清晰的图片',matched=False,passes=[None,None])
     buf=io.BytesIO()
     img.save(buf,'JPEG',quality=75)
     return decide(predict(img),predict(Image.open(buf)))

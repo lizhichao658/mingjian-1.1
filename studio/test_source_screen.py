@@ -1,12 +1,17 @@
 import csv,unittest
 from pathlib import Path
-from source_screen import decide
+from source_screen import decide,detect
+from PIL import Image
 
 class SelectiveScreen(unittest.TestCase):
     def test_abstain(self):
         for a,b in [('unknown','unknown'),('unknown','flux'),('flux','unknown'),('google','flux')]:
             self.assertFalse(decide(a,b)['matched'])
         self.assertTrue(decide('flux','flux')['matched'])
+
+    def test_missing_features(self):
+        self.assertFalse(decide('unavailable','unavailable')['matched'])
+        self.assertEqual(detect(Image.new('RGB',(256,128)),[])['passes'],[None,None])
 
     def test_saved_predictions(self):
         def rows(filename):
