@@ -28,7 +28,7 @@ function mapLaunch(node,d,n){
  const panel=document.createElement('div')
  panel.className='investLaunch'
  panel.innerHTML='<div><small>研判路径　/　'+esc(d.route.direction)+'</small><strong>'+d.investigation.claims.length+' 项核验内容　·　'+d.trace.filter(t=>t.ok).length+' 项检查完成</strong></div>'
- button(panel,'查看证据图 →',()=>openMap(n)).className='blue'
+ button(panel,'查看证据树 →',()=>openMap(n)).className='blue'
  node.prepend(panel)
 }
 function graphLink(elm,label,n,i){
@@ -62,6 +62,7 @@ function openMap(n,selected=0){
   if(!nodes.length)nodes.push({label:'证据缺口',state:'待查证',detail:'尚无直接对应这段原文的证明。可核对原始发布记录或补充材料。',round:d.origin,box:c.box})
   function selectEvidence(i){
    for(const [j,b] of Array.from(center.children).entries())b.classList.toggle('picked',i===j)
+   requestAnimationFrame(drawTree)
    const e=nodes[i]
    detail.innerHTML='<div class="eyebrow">核对依据　/　第 '+(e.round+1)+' 轮</div><h3>'+esc(e.label)+'</h3><div class="originQuote">'+esc(c.quote)+'</div><p>'+esc(e.detail)+'</p><p>'+esc(e.reason||'')+'</p>'
    if(e.url)detail.insertAdjacentHTML('beforeend','<a href="'+esc(e.url)+'" target="_blank" rel="noreferrer">查看网页原文 ↗</a>')
@@ -82,7 +83,7 @@ function openMap(n,selected=0){
    const b=button(center,'',()=>selectEvidence(i))
    b.innerHTML='<small>'+esc(e.label)+'　·　'+esc(e.state)+'</small><div>'+esc(e.detail)+'</div>'
   })
-  center.scrollTop=0
+  center.scrollLeft=center.scrollTop=0
   selectEvidence(0)
  }
  invest.claims.forEach((c,i)=>{
@@ -92,6 +93,9 @@ function openMap(n,selected=0){
  selectClaim(selected)
  el('mapHint').textContent='建议下一步 · '+d.next.join('　')
  caseDialog.showModal()
+ const active=left.querySelector('.picked')
+ if(active)active.scrollIntoView({block:'nearest',inline:'nearest'})
+ requestAnimationFrame(drawTree)
 }
 el('caseClose').onclick=()=>caseDialog.close()
 
@@ -114,3 +118,36 @@ document.addEventListener('DOMContentLoaded',()=>{
   finally{pdf.disabled=false}
  }
 })
+
+// Route edges through the column gutters, using live positions after scrolling.
+const treeGrid=caseDialog.querySelector('.caseGrid')
+const wires=document.createElementNS('http://www.w3.org/2000/svg','svg')
+wires.id='wires'
+wires.setAttribute('aria-hidden','true')
+treeGrid.append(wires)
+function drawTree(){
+ if(!caseDialog.open||innerWidth<=820)return
+ const frame=treeGrid.getBoundingClientRect()
+ const left=el('claimList'),middle=el('links')
+ const root=left.querySelector('.picked'),chosen=middle.querySelector('.picked')
+ if(!root||!chosen)return
+ function point(element,list,right){
+  const box=element.getBoundingClientRect(),clip=list.getBoundingClientRect()
+  const y=Math.max(clip.top+5,Math.min(clip.bottom-5,box.top+box.height/2))
+  return [(right?box.right:box.left)-frame.left,y-frame.top]
+ }
+ function curve([x,y],[a,b],active){
+  const mid=(x+a)/2,color=active?'#4264ed':'#afc5ed'
+  return '<path d="M'+x+' '+y+' C'+mid+' '+y+' '+mid+' '+b+' '+a+' '+b+'" fill="none" stroke="'+color+'" stroke-width="'+(active?2.5:1.5)+'"/><circle cx="'+a+'" cy="'+b+'" r="4" fill="'+color+'" stroke="white"/>'
+ }
+ const start=point(root,left,true),clip=middle.getBoundingClientRect()
+ let paths=''
+ for(const b of middle.children){
+  const r=b.getBoundingClientRect()
+  if(r.bottom>clip.top&&r.top<clip.bottom)paths+=curve(start,point(b,middle,false),b===chosen)
+ }
+ const target=el('nodeDetail').getBoundingClientRect()
+ wires.innerHTML=paths+curve(point(chosen,middle,true),[target.left-frame.left,target.top-frame.top+53],true)
+}
+for(const id of ['links','claimList'])el(id).addEventListener('scroll',()=>requestAnimationFrame(drawTree))
+new ResizeObserver(drawTree).observe(treeGrid)

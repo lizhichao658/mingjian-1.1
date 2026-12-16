@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>明鉴 AI · MingJian Studio</title><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><link rel="stylesheet" href="studio.css"><body><aside><h2><svg width="34" height="34" viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".8" y2="1"><stop stop-color="#49cfff"/><stop offset="1" stop-color="#4236ee"/></linearGradient></defs><path fill="url(#g)" fill-rule="evenodd" d="M1 18Q18 -13 35 18Q18 49 1 18M9 18Q18 1 27 18Q18 35 9 18"/><circle cx="18" cy="18" r="4" fill="#4762fa"/></svg>明鉴 <small>AI</small></h2>
+<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="tree.css"><body><aside><h2><svg width="34" height="34" viewBox="0 0 36 36"><defs><linearGradient id="g" x2=".8" y2="1"><stop stop-color="#49cfff"/><stop offset="1" stop-color="#4236ee"/></linearGradient></defs><path fill="url(#g)" fill-rule="evenodd" d="M1 18Q18 -13 35 18Q18 49 1 18M9 18Q18 1 27 18Q18 35 9 18"/><circle cx="18" cy="18" r="4" fill="#4762fa"/></svg>明鉴 <small>AI</small></h2>
 <button id="fresh" class="blue"><i i="plus"></i>新建研判</button>
 <button id="library"><i i="book"></i>知识库</button><button id="health"><i i="shield"></i>环境自检</button>
 <label><i i="search"></i><input id="filter" placeholder="搜索会话"></label>
@@ -23,10 +23,10 @@
 <h3>联网查询</h3>
 <div class="originOptions"><select id="provider" aria-label="搜图服务"><option value="commons">Commons · 文件指纹</option><option value="bailian">百炼 · 互联网图搜图</option><option value="vision" id="visionChoice" disabled>Google · 未配置密钥</option></select><button id="originGo" class="blue">确认查询</button></div>
 <p id="originNotice"></p><div id="originStatus" role="status"></div><div id="webMatches"></div>
-</dialog><dialog id="caseDialog"><div class="caseHead"><nav>证据关系图 <small id="caseTitle"></small><span></span><button id="caseClose">关闭</button></nav><div id="caseRoute"></div><div id="caseFlow"></div></div>
-<div class="caseGrid"><div><h4>01　原始主张　<small id="claimCount"></small></h4><div id="claimList"></div></div>
-<div><h4>02　相关证据与缺口</h4><div id="links"></div></div>
-<div><h4>03　核对详情</h4><div id="nodeDetail"></div></div></div><div id="mapHint"></div></dialog>
+</dialog><dialog id="caseDialog"><div class="caseHead"><nav><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#3859e6"/><path d="M8 16h4c5 0 2-8 8-8h4M12 16h12M12 16c5 0 2 8 8 8h4" fill="none" stroke="white" stroke-width="1.7"/><g fill="white"><circle cx="8" cy="16" r="3"/><circle cx="24" cy="8" r="2"/><circle cx="24" cy="16" r="2"/><circle cx="24" cy="24" r="2"/></g></svg>证据树 <small id="caseTitle"></small><span></span><button id="caseClose">关闭</button></nav><div id="caseRoute"></div><div id="caseFlow"></div></div>
+<div class="caseGrid"><div><h4>原始主张　<small id="claimCount"></small></h4><div id="claimList"></div></div>
+<div><h4>证据与缺口</h4><div id="links"></div></div>
+<div><h4>核对详情</h4><div id="nodeDetail"></div></div></div><div id="mapHint"></div></dialog>
 <dialog id="exportDialog"><nav>导出当前会话<span></span><button id="exportClose">关闭</button></nav>
 <p>包含原文、来源、附件预览和处理记录。请确认内容适合分享。</p>
 <nav><button class="blue" id="exportPDF">下载 PDF 报告</button><button id="exportText">下载文本记录</button></nav><p id="exportNote" role="status"></p></dialog><script src="app.js"></script><script src="provenance.js"></script><script src="photo.js"></script><script src="origins.js"></script><script src="case.js"></script><dialog id="pdfImport"><nav>导入 PDF<span></span>第 <input type="number" min="1" id="pdfNumber" aria-label="页码"><small id="pdfCount"></small><button id="importCancel">关闭</button></nav>
