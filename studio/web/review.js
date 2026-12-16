@@ -10,7 +10,7 @@ function review(d,n){
  }else{
   node.classList.add('review')
   let rows=d.coverage, issues=d.flags.slice(rows.length)
-  let headline=rows.length?(d.kind==='补证'?'已更新证据范围，排名仍需核实':'排名主张缺少可核对的依据'):d.flags.length||d.rules.length?'发现需要核对的内容':d.models?.复核?'材料核验结果':'暂未发现明确的规则疑点'
+  let headline=rows.length?(d.kind==='补证'?'已更新证据范围，排名仍需核实':'排名主张缺少可核对的依据'):d.flags.length||d.rules.length?'发现需要核对的内容':d.models?.复核?'材料核验结果':d.photo?.joint?'文字规则检查':'暂未发现明确的规则疑点'
   node.innerHTML='<h3>'+headline+'</h3>'
   if(rows.length){
    let matrix=document.createElement('div');matrix.className='matrix'
@@ -22,7 +22,7 @@ function review(d,n){
    node.append(matrix)
    node.insertAdjacentHTML('beforeend','<div class="next">'+rows.map(r=>esc(r.tip)).join(' ')+'</div>')
   }
-  if(!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend','<div>真实性仍需查验原始来源。</div>')
+  if(!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend',d.photo?.joint?'<div>没有额外的文字规则提示。图片与时间线索请见上方核验记录。</div>':'<div>真实性仍需查验原始来源。</div>')
   for(let line of [...issues,...d.rules.slice(0,6).map(r=>'措辞建议｜'+r.matchedText+' · '+r.suggestion)]){
    let [title,...detail]=line.split('｜')
    let div=document.createElement('div');div.className='point'

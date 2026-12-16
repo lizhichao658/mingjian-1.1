@@ -41,6 +41,7 @@ document.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])}
 document.onpaste=e=>{if(e.clipboardData.files.length)load(e.clipboardData.files[0])}
 el('fold').onclick=()=>document.body.classList.toggle('hide')
 if(innerWidth<=950)el('fold').click()
+matchMedia('(max-width:950px)').addEventListener('change',e=>document.body.classList.toggle('hide',e.matches))
 function historyView(){
  let r=el('recent');r.replaceChildren()
  for(let [id,t] of list){

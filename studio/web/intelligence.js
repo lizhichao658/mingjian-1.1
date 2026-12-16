@@ -59,7 +59,7 @@ function confirmCloud(){
  if(busy||loadingFile||(!input.value.trim()&&!image)){input.focus();return}
  const question=kind.value==='追问'
  el('disclosure').textContent=question?
- '本轮将把问题、图片识别文字、当前分析的原文与补证、最近两轮回答摘要、相关联网摘录和知识库片段发给 DeepSeek。不会发送图片文件。':
+ '本轮将把问题、图片识别文字、当前分析的原文与补证、最近两轮回答摘要、相关联网摘录、图片核对记录和知识库片段发给 DeepSeek。不会发送图片文件。':
  '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮待核图的去元数据预览另发给豆包，参考图仅在本机比对。':'')+'千问将收到模型意见和本地检查结果。'
  el('consent').showModal()
 }

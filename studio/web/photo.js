@@ -44,6 +44,7 @@ function photoCard(node,d){
   if(!f.same)tag.className='warnField'
  }
  button(box,p.pair?'查看两图对照 →':'打开图像核验 →',()=>openPhoto(d))
+ jointCard(box,d)
  node.prepend(box)
 }
 function openPhoto(d,first='',index=-1){
@@ -102,7 +103,7 @@ function openPhoto(d,first='',index=-1){
 el('photoClose').onclick=()=>el('photoView').close()
 function photoReport(d){
  if(!d.photo)return ''
- return [d.photoSummary,d.photo.info.previewOnly?'当前使用历史预览副本':'本机上传文件','SHA-256 '+d.photo.info.sha,d.photo.pair?'参考图 SHA-256 '+d.photo.pair.info.sha:''].join('\n')
+ return [d.photoSummary,jointReport(d.photo),d.photo.info.previewOnly?'当前使用历史预览副本':'本机上传文件','SHA-256 '+d.photo.info.sha,d.photo.pair?'参考图 SHA-256 '+d.photo.pair.info.sha:''].join('\n')
 }
 
 

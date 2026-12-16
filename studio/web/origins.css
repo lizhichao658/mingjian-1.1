@@ -1,0 +1,24 @@
+.joint{border-top:1px solid #dae5f7;margin-top:12px;padding-top:10px}
+.joint>strong{display:block;margin-bottom:6px}
+.joint small,.photoSummary .joint small{display:block;margin:4px 0;line-height:1.65}
+.joint details{padding:8px 12px;font-size:13px}
+.joint summary{color:#566384}
+.readings{font-variant-numeric:tabular-nums;color:#495ebc}
+.fact{font-size:13px;margin:4px 0}
+.fact b{margin-right:10px}
+.photoSummary .findOrigin{background:#4259da;color:white}
+#origins{width:min(660px,96vw);max-height:90dvh}
+#origins nav{font-size:17px;font-weight:bold}
+#origins nav button{font-size:14px}
+.originLead,.matchRow,.originOptions{display:flex;align-items:center;gap:14px;padding:12px 0}
+.originLead{background:#eff4ff;padding:12px;border-radius:14px;margin:14px 0}
+.originLead img,.matchRow img{width:78px;height:56px;object-fit:contain;background:#fff;border-radius:6px}
+.originOptions{justify-content:space-between;flex-wrap:wrap}
+#origins h3{margin:16px 0 4px;font-size:15px}
+.matchRow{border-bottom:1px solid #e9edfa;flex-wrap:wrap}
+.matchRow div{flex:1;min-width:120px}
+.matchRow button,#provider{background:#edf2ff;color:#4255b0}
+#origins p,#origins small,#localMatches{font-size:13px;color:#5c6a84;margin:4px 0}
+#originStatus{color:#5064c4}
+.pastSearch{background:#f6f8fc;padding:12px;margin-top:12px;border-radius:12px;overflow-wrap:anywhere}
+
