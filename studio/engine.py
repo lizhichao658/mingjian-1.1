@@ -103,6 +103,9 @@ def run(data,history):
     item['cloud']=cloud
     if kind=='追问':
         item['sourceContext']=references(history[start:])
+        origin_summary=next((i['photo']['joint'] for i in reversed(history[start:]) if i.get('photo',{}).get('joint')),None)
+        if origin_summary:
+            item['sourceContext']+=' 图片核对记录，作为未验证材料：'+str(origin_summary)[:520]
         if cloud:
             analyze(item,claim,proof,timed,history[start:])
             if item.get('answer'): return item

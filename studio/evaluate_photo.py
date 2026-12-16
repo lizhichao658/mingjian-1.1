@@ -6,9 +6,10 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parent
 cache=Path(sys.argv[1])
 cache.mkdir(exist_ok=True,parents=True)
-manifest=cache/'rows.json'
+offset=60 if '--holdout' in sys.argv else 0
+manifest=cache/('rows60.json' if offset else 'rows.json')
 if not manifest.exists():
-    manifest.write_bytes(u.urlopen('https://datasets-server.huggingface.co/rows?dataset=ComplexDataLab%2FOpenFake&config=core&split=test&offset=0&length=60',timeout=45).read())
+    manifest.write_bytes(u.urlopen('https://datasets-server.huggingface.co/rows?dataset=ComplexDataLab%2FOpenFake&config=core&split=test&offset='+str(offset)+'&length=60',timeout=45).read())
 rows=json.loads(manifest.read_bytes())['rows']
 def fetch(x):
     file=cache/(str(x['row_idx'])+'.img')
@@ -35,7 +36,7 @@ for x,file in zip(rows,files):
     buf=io.BytesIO()
     img.save(buf,'JPEG',quality=75)
     out.append([x['row_idx'],x['row']['label'],hashlib.sha256(file.read_bytes()).hexdigest(),s,score(Image.open(buf))])
-with (cache/('resnet.csv' if '--resnet' in sys.argv else 'pe.csv')).open('w',newline='',encoding='utf8') as f:
+with (cache/('resnet.csv' if '--resnet' in sys.argv else ('holdout.csv' if offset else 'pe.csv'))).open('w',newline='',encoding='utf8') as f:
     w=csv.writer(f);w.writerow(['index','label','sha256','raw','jpeg75']);w.writerows(out)
 for k in (3,4):
     for label in ['fake','real']:

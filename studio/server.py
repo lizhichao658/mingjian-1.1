@@ -28,11 +28,13 @@ def api(p):
         if type(idx) is not int or not 0<=idx<len(items) or p['version']!=len(items):raise ValueError()
         item=items[idx]
         if p['provider']=='history':
-            return dict(matches=historical(db,item),vision=bool(os.getenv('GOOGLE_CLOUD_VISION_API_KEY')))
+            seq=db.execute('select seq from rounds where chat=? order by seq limit 1 offset ?',(chat,idx)).fetchone()[0]
+            return dict(matches=historical(db,item,seq),vision=bool(os.getenv('GOOGLE_CLOUD_VISION_API_KEY')))
         if p.get('confirmed') is not True:raise ValueError()
         try:
             result=reverse(item,p['provider'])
-        except LookupError:
+        except LookupError as err:
+            if isinstance(err,(KeyError,IndexError)):return {'error':'未收到有效匹配响应，请重试。'}
             return {'error':'需要配置 GOOGLE_CLOUD_VISION_API_KEY 并启用 Web Detection。你仍可使用公共图库指纹查询。'}
         except Exception:
             return {'error':'图片来源服务暂不可用，请检查网络和接口配置。'}
