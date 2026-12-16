@@ -63,7 +63,7 @@ el('lookupForm').onsubmit=async e=>{
  form.inert=true
  el('lookupError').textContent='正在检索网页并核对引文…'
  try{
-  const result=await api('lookup',{index:n,count:d.lookups?.length||0,version:items.length,query,official:el('range').value==='gov',counter:el('counterQuery').checked})
+  const result=await api('lookup',{index:n,count:d.lookups?.length||0,version:items.length,query,official:el('range').value==='gov',adaptive:el('counterQuery').checked})
   if(result.error)throw Error(result.error)
   ;(d.lookups??=[]).push(result.result)
   const replies=document.querySelectorAll('#feed>.reply')

@@ -1,14 +1,14 @@
 function drawBrand(){
  const canvas=el('art'),ctx=canvas.getContext('2d')
  canvas.width=1100;canvas.height=400
- ctx.translate(550,200)
+ ctx.translate(550,200);ctx.scale(1,.84)
  ctx.lineWidth=1.75
  for(let band=0;band<2;band++){
   const gradient=ctx.createLinearGradient(-320,0,320,40)
   const colors=band?['#5cdcf9','#386fff','#504afa','#9f7af9']:['#8dcaff','#6e6bfc','#344eee','#25ccff']
   colors.forEach((c,i)=>gradient.addColorStop(i/3,c))
   ctx.strokeStyle=gradient
-  ctx.globalAlpha=band?.32:.24
+  ctx.globalAlpha=band ? .32 : .24
   for(let j=0;j<=92;j++){
    const u=j/92
    ctx.beginPath()

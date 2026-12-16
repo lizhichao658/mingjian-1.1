@@ -69,7 +69,7 @@ def api(p):
         item=items[idx]
         logs=item.setdefault('lookups',[])
         if len(logs)!=p['count']:raise ValueError()
-        try: result=trace(p['query'],p.get('official') is True,p.get('counter') is True)
+        try: result=trace(p['query'],p.get('official') is True,p.get('counter') is True,p.get('adaptive') is True)
         except Exception:
             return {'error':'联网检索未完成，请检查 DeepSeek 密钥、额度及网络。原研判已保留。'}
         logs.append(result)

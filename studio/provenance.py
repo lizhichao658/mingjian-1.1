@@ -82,7 +82,25 @@ def dedupe(rows):
         signatures.append(sig)
     return kept
 
-def trace(query,official=False,counter=False):
+def evaluate(query,rows,messages):
+    pages=[dict(id=i,body=r['body']) for i,r in enumerate(rows) if r['body']]
+    checks=[]
+    if pages:
+        try: checks=judge(query,pages)
+        except Exception:messages.append('模型比对未完成，仅展示检索线索。')
+    for i,r in enumerate(rows):
+        body=r['body']
+        r.update(quote='',state='线索',reason='未取得可核对的原句' if body else '仅有搜索摘要')
+        for c in checks:
+            if not isinstance(c,dict) or type(c.get('id')) is not int or c['id']!=i:continue
+            quote=c.get('quote')
+            if not isinstance(quote,str) or not 10<=len(quote)<=100 or quote not in body:continue
+            if c.get('state') not in ('支持','冲突','不足') or not isinstance(c.get('reason'),str):continue
+            r.update(quote=quote,state=c['state'],reason=c['reason'][:100])
+            limit_claim(query,r)
+            break
+
+def trace(query,official=False,counter=False,adaptive=False):
     query=query.strip()
     if not 2<=len(query)<=180: raise ValueError()
     suffix=' site:gov.cn' if official else ''
@@ -97,22 +115,23 @@ def trace(query,official=False,counter=False):
     rows=dedupe(normal+extra)
     if len(rows)<len(normal)+len(extra):messages.append('已合并 '+str(len(normal)+len(extra)-len(rows))+' 条重复网址或高度相似正文。')
     if counter and not any(t.get('counter') for t in rows):messages.append('未取得额外的独立候选，不能据此排除反证。')
-    pages=[dict(id=i,body=r['body']) for i,r in enumerate(rows) if r['body']]
-    checks=[]
-    if pages:
-        try: checks=judge(query,pages)
-        except Exception:messages.append('模型比对未完成，仅展示检索线索。')
-    for i,r in enumerate(rows):
-        body=r.pop('body')
-        r.update(quote='',state='线索',reason='未取得可核对的原句' if body else '仅有搜索摘要')
-        for c in checks:
-            if not isinstance(c,dict) or type(c.get('id')) is not int or c['id']!=i:continue
-            quote=c.get('quote')
-            if not isinstance(quote,str) or not 10<=len(quote)<=100 or quote not in body:continue
-            if c.get('state') not in ('支持','冲突','不足') or not isinstance(c.get('reason'),str):continue
-            r.update(quote=quote,state=c['state'],reason=c['reason'][:100])
-            limit_claim(query,r)
-            break
+    evaluate(query,rows,messages)
+    if adaptive and not counter:
+        states={r['state'] for r in rows}
+        if {'支持','冲突'}<=states:
+            messages.append('首轮已有相反原句，停止补查。请对照双方的日期、统计范围和原始出处。')
+        else:
+            counter=True
+            messages.append('首轮证据单向或不足，已尝试一次澄清检索。')
+            try:
+                candidates=extract(search_web(query+' 更正 澄清 辟谣'+suffix),official)
+                fresh=dedupe(rows+candidates)[len(rows):]
+                if not fresh:messages.append('没有新增独立来源，不能排除反证。')
+                for r in fresh:r['counter']=True
+                evaluate(query,fresh,messages)
+                rows.extend(fresh)
+            except Exception:messages.append('补查失败，保留首轮结果。')
+    for row in rows:row.pop('body',None)
     rows.sort(key=lambda r:r['state'] not in ('支持','冲突'))
     states={r['state'] for r in rows}
     if not rows:summary='未找到符合范围的网页'
