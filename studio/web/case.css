@@ -33,3 +33,11 @@
 #mapHint{padding:8px 26px 20px}
 @media(max-width:820px){.caseGrid{grid-template-columns:1fr;gap:15px;padding:15px}.caseGrid>div+div:before{display:none}#claimList,#links{display:flex;gap:8px;max-height:none}#claimList button,#links button{flex:0 0 78%;padding:10px;margin:0}#nodeDetail{max-height:none}.caseHead{padding:12px}.caseHead nav{font-size:16px}.investLaunch{padding:9px;flex-wrap:wrap}#caseFlow{max-height:80px;overflow:auto}}
 
+
+#pdfImport{width:min(900px,96vw)}#pdfNumber{width:70px;border:1px solid #dbe3f6;padding:6px}
+.pdfColumns{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:12px 0}
+#pagePreview{max-width:100%;max-height:52dvh;margin:auto;box-shadow:0 2px 18px #12205819}
+#pageText{height:52dvh;background:#f4f7fd;border-radius:12px;font-size:14px;padding:12px}
+#importHint,#exportDialog p{margin:14px 0;color:#55678b}
+#maskText[hidden]{display:none}#maskText{background:#fff1db;color:#995315;font-size:12px}
+@media(max-width:650px){.pdfColumns{grid-template-columns:1fr}#pagePreview,#pageText{max-height:27dvh}}

@@ -103,7 +103,16 @@ class Handler(SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(data)
                 return
-            if p.get('action')=='progress':
+            if p.get('action')=='pdfpage':
+                import base64,subprocess
+                try:
+                    payload=base64.b64decode(p['content'],validate=True)
+                    if not 0<len(payload)<=12*1024*1024:raise ValueError()
+                    cmd=[sys.executable,'-X','utf8',str(ROOT/'pdf_page.py'),str(int(p['number']))]
+                    result=json.loads(subprocess.run(cmd,input=payload,capture_output=True,timeout=20,check=True).stdout)
+                except Exception:
+                    result={'error':'无法读取此页，请检查页码、文件完整性和加密状态。'}
+            elif p.get('action')=='progress':
                 with progress_lock:result=dict(running.get(p.get('job'),{}))
             else:
                 with lock: result=api(p)

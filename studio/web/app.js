@@ -35,9 +35,9 @@ examples.forEach(([m,t,f,color,path],i)=>{
 })
 el('remove').onclick=()=>attach()
 el('upload').onclick=()=>el('file').click()
-el('file').onchange=e=>{load(e.target.files[0]);e.target.value=''}
+el('file').onchange=e=>{receive(e.target.files[0]);e.target.value=''}
 document.ondragover=e=>e.preventDefault()
-document.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])}
+document.ondrop=e=>{e.preventDefault();receive(e.dataTransfer.files[0])}
 document.onpaste=e=>{if(e.clipboardData.files.length)load(e.clipboardData.files[0])}
 el('fold').onclick=()=>document.body.classList.toggle('hide')
 if(innerWidth<=950)el('fold').click()
@@ -101,7 +101,7 @@ function inspect(n,latest=n,focus='',manual=true){
 }
 function ask(t){kind.value='追问';kind.onchange();input.value=t;input.focus()}
 function show(v){
- chat=v?.chat||'';items=v?.items||[];attach();input.value=''
+ el('maskText').hidden=true;chat=v?.chat||'';items=v?.items||[];attach();input.value=''
  document.body.classList.toggle('chat',!!items.length)
  if(innerWidth<=950)document.body.classList.add('hide')
  kind.value=items.length?'追问':'分析';mode.value=items.at(-1)?.mode||'综合研判'
@@ -124,7 +124,7 @@ function show(v){
  if(items.length){inspect(items.length-1,items.length-1,'',false);feed.scrollTop=Math.max(0,feed.scrollTop+feed.lastElementChild.previousElementSibling.previousElementSibling.getBoundingClientRect().top-feed.getBoundingClientRect().top-12);if(innerWidth<=720)$('section').scrollTop=0}
  historyView()
 }
-kind.onchange=()=>{resetRevision();mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
+kind.onchange=()=>{resetRevision();mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片、PDF…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
 async function send(cloud=false){
  if(busy||loadingFile||(!input.value.trim()&&!image))return
  busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
