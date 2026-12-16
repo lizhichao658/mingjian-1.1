@@ -1,6 +1,6 @@
 import json,sqlite3,unittest
 from unittest.mock import patch
-from origins import assessment,historical,reverse
+from origins import image_hits,assessment,historical,reverse
 
 def fixture():
     return dict(text='画面拍摄于2026年12月10日',image='data:image/jpeg;base64,ZmFrZQ==',
@@ -13,6 +13,17 @@ class Origins(unittest.TestCase):
         self.assertIn('更早',assessment(d)['headline'])
         for d['text'] in ['发布于2026年12月10日，拍摄日期未知','拍摄于2026年12月10日还是2010年3月14日','拍摄于2026年13月31日']:
             self.assertNotIn('更早',assessment(d)['headline'])
+
+    def test_only_tool_results(self):
+        message=dict(type='message',text='已找到 https://example.com/invented')
+        tool=dict(type='image_search_call',status='completed',output='[]')
+        self.assertEqual(image_hits(dict(output=[message,tool])),[])
+        with self.assertRaises(ValueError):image_hits(dict(output=[message]))
+        hit=dict(title='Example',url='https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Example.jpg/320px-Example.jpg')
+        tool['output']=json.dumps([hit,hit,dict(url='javascript:bad')])
+        rows=image_hits(dict(output=[message,tool]))
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]['filePage'],'https://commons.wikimedia.org/wiki/File:Example.jpg')
 
     def test_models_do_not_decide(self):
         d=fixture()

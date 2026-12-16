@@ -1,9 +1,9 @@
 """Explicit web lookups and local, per-device reverse image search."""
 import json,os,re,urllib.request as http
 from datetime import datetime,timezone
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit,quote,unquote
 import cv2,numpy as np
-from council import NoRedirect
+from council import NoRedirect,credential
 from provenance import category
 
 def phash(image):
@@ -30,6 +30,48 @@ def historical(db,item,until):
 def read(req):
     with http.build_opener(NoRedirect()).open(req,timeout=20) as r:return json.load(r)
 
+def image_hits(response):
+    # Text messages may invent URLs even when the image tool explicitly returned [].
+    rows=[]
+    seen=set()
+    completed=False
+    for part in response.get('output',[]):
+        if part.get('type')!='image_search_call' or part.get('status')!='completed':continue
+        raw=part.get('output')
+        hits=json.loads(raw) if isinstance(raw,str) else raw
+        if not isinstance(hits,list):continue
+        completed=True
+        for hit in hits:
+            if not isinstance(hit,dict):continue
+            url=hit.get('url')
+            if not isinstance(url,str) or not category(url) or url in seen:continue
+            seen.add(url)
+            title=str(hit.get('title') or urlsplit(url).hostname)[:150]
+            row=dict(title=title,url=url,at='',kind='视觉相似候选')
+            u=urlsplit(url)
+            if u.hostname in ('upload.wikimedia.org','thumb.wikimedia.org'):
+                path=re.match(r'^/wikipedia/commons/(?:thumb/)?[0-9a-f]/[0-9a-f]{2}/([^/]+)',u.path)
+                if path:
+                    row['filePage']='https://commons.wikimedia.org/wiki/File:'+quote(unquote(path[1]),safe='()_-.,')
+            rows.append(row)
+    if not completed:raise ValueError('no completed search')
+    return rows[:10]
+
+def search_bailian(image):
+    from PIL import Image
+    from photo import preview
+    import base64,io
+    img=Image.open(io.BytesIO(base64.b64decode(image.split(',',1)[1])))
+    img.thumbnail((720,720))
+    parts=[dict(type='input_text',text='调用一次图搜图查找相同的图片，结束后只回答完成。'),
+           dict(type='input_image',image_url=preview(img.convert('RGB')))]
+    payload=dict(model='qwen3.6-plus',input=[dict(role='user',content=parts)],
+        tools=[dict(type='image_search')],max_output_tokens=400,enable_thinking=False)
+    req=http.Request('https://dashscope.aliyuncs.com/compatible-mode/v1/responses',json.dumps(payload).encode(),
+        {'Authorization':'Bearer '+credential('DASHSCOPE_API_KEY'),'Content-Type':'application/json'})
+    with http.build_opener(NoRedirect()).open(req,timeout=45) as response:
+        return image_hits(json.load(response))
+
 def reverse(item,provider):
     if provider=='commons':
         digest=item['photo']['info']['sha1']
@@ -38,6 +80,8 @@ def reverse(item,provider):
         req=http.Request(url,headers={'User-Agent':'MingJianStudio/0.1 (educational image provenance; Python urllib)'})
         rows=[dict(title=r['name'],url=r['descriptionurl'],at=r['timestamp'],kind='文件指纹匹配')
               for r in read(req)['query']['allimages'] if r.get('sha1')==digest and r.get('descriptionurl','').startswith('https://commons.wikimedia.org/')]
+    elif provider=='bailian':
+        rows=search_bailian(item['image'])
     elif provider=='vision':
         key=os.getenv('GOOGLE_CLOUD_VISION_API_KEY','')
         if not key:raise LookupError()
@@ -87,7 +131,7 @@ def assessment(item):
     elif claimed and info['date'] and info['date'][:10].replace(':','-')!=str(claimed):headline='拍摄日期有出入，需核对文件记录'
     elif conflict:headline='文字与图片识别存在差异，优先核对原图'
     elif p.get('pair',{}).get('regions'):headline='两图存在局部差异，请核实各版本来源'
-    elif any(log['rows'] for log in p.get('web',[])):headline='找到匹配线索，请核对发布者、时间和上下文'
+    elif any(log['rows'] for log in p.get('web',[])):headline='找到候选来源，需核对是否同图及其发布上下文'
     else:headline='现有证据不足以判定真伪，建议追查来源'
     return dict(headline=headline,facts=facts)
 

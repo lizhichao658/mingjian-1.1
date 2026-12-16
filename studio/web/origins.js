@@ -1,7 +1,7 @@
 function jointReport(p){
  if(!p.joint)return ''
  return [p.joint.headline,...p.joint.facts.map(f=>f.join(' · ')),
-  ...(p.web||[]).flatMap(log=>[log.provider+' · 查询时间 '+log.checked,...log.rows.map(r=>r.title+' '+r.url+' '+r.at)]),
+  ...(p.web||[]).flatMap(log=>[log.provider+' · 查询时间 '+log.checked,...log.rows.map(r=>r.title+' '+r.url+' '+r.at+' '+(r.filePage||''))]),
   p.detector?'实验分数 '+p.detector.model+' · 原样 '+p.detector.raw+' · 重压缩 '+p.detector.jpeg+'，不计入真伪判断。':''].join('\n')
 }
 function jointCard(box,d){
@@ -30,10 +30,10 @@ function originHistory(p){
  for(const log of [...(p.web||[])].reverse()){
   const entry=document.createElement('div')
   entry.className='pastSearch'
-  entry.innerHTML='<b>'+(log.provider==='commons'?'Wikimedia Commons':'Google Cloud Vision')+'</b>　<small>'+esc(new Date(log.checked).toLocaleString('zh-CN'))+'</small>'
+  entry.innerHTML='<b>'+(log.provider==='bailian'?'百炼 · 视觉相似候选':log.provider==='commons'?'Wikimedia Commons':'Google Cloud Vision')+'</b>　<small>'+esc(new Date(log.checked).toLocaleString('zh-CN'))+'</small>'
   if(!log.rows.length)entry.insertAdjacentHTML('beforeend','<div>没有找到匹配。仍需核对其他渠道。</div>')
   for(const r of log.rows){
-   entry.insertAdjacentHTML('beforeend','<div>'+esc(r.kind)+' · <a href="'+esc(r.url)+'" rel="noopener noreferrer" target="_blank">'+esc(r.title)+' ↗</a>'+(r.at?'<br>该文件版本日期 '+esc(r.at.slice(0,10)):'')+'</div>')
+   entry.insertAdjacentHTML('beforeend','<div class="resultLink">'+esc(r.kind)+' · <a href="'+esc(r.url)+'" rel="noopener noreferrer" target="_blank">'+esc(r.title)+' ↗</a>'+(r.filePage?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(r.filePage)+'">查看文件版本</a>':'')+(r.at?'<br>该文件版本日期 '+esc(r.at.slice(0,10)):'')+'</div>')
   }
   root.append(entry)
  }
@@ -54,7 +54,8 @@ async function originView(d,paint,past=false){
  dlg.scrollTop=0
  if(past)el('webMatches').scrollIntoView({block:'nearest'})
  function describe(){
-  el('originNotice').textContent=choice.value==='vision'?
+  el('originNotice').textContent=choice.value==='bailian'?
+   '向阿里云百炼发送去除元数据的待核图预览，按账户计费。只列出搜图工具返回的候选链接。视觉相似不能证明原始出处。':choice.value==='vision'?
    '向 Google Cloud Vision 发送去除元数据的待核图预览，查找包含整图或局部图片的网页。可能产生费用。':
    '仅向 Wikimedia Commons 发送 SHA-1 文件指纹。只匹配相同文件，压缩、截图后通常无法命中。文件版本日期不能证明首发或拍摄时间。'
  }
