@@ -1,30 +1,35 @@
 function drawBrand(){
  const canvas=el('art'),ctx=canvas.getContext('2d')
  canvas.width=1100;canvas.height=400
- ctx.translate(550,200);ctx.scale(1,.84)
- ctx.lineWidth=1.75
- for(let band=0;band<2;band++){
-  const gradient=ctx.createLinearGradient(-320,0,320,40)
-  const colors=band?['#5cdcf9','#386fff','#504afa','#9f7af9']:['#8dcaff','#6e6bfc','#344eee','#25ccff']
-  colors.forEach((c,i)=>gradient.addColorStop(i/3,c))
-  ctx.strokeStyle=gradient
-  ctx.globalAlpha=band ? .32 : .24
-  for(let j=0;j<=92;j++){
-   const u=j/92
-   ctx.beginPath()
-   for(let i=0;i<=190;i++){
-    const t=i/190, a=Math.PI*t
-    const x=(t-.5)*(625-110*u)
-    const y=(band?1:-1)*Math.sin(a)*(112+54*Math.cos(2*a+u*3.3))-Math.sin(2*a)*(40+u*54)
-    ctx.lineTo(x,y)
-   }
-   ctx.stroke()
-  }
+ canvas.setAttribute('aria-hidden','true')
+ ctx.translate(550,358)
+ const palette=['#15b7cb','#3089ef','#4358ec','#7357ea','#a17af7']
+ const line=(x,y,a,b,c,d,u,v,color,width)=>{
+  ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(a,b,c,d,u,v)
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
  }
- ctx.globalAlpha=1
- const light=ctx.createRadialGradient(-17,-21,4,0,0,52)
- light.addColorStop(0,'#bff9ff');light.addColorStop(.4,'#52baff');light.addColorStop(1,'#4146df')
- ctx.fillStyle=light;ctx.beginPath();ctx.arc(0,0,44,0,2*Math.PI);ctx.fill()
+ function dot(x,y,r,color){
+  ctx.fillStyle=color+'22';ctx.beginPath();ctx.arc(x,y,r*1.9,0,7);ctx.fill()
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()
+  ctx.fillStyle='white';ctx.beginPath();ctx.arc(x,y,r*.42,0,7);ctx.fill()
+ }
+ for(let i=0;i<5;i++){
+  ctx.strokeStyle='#5471ed25';ctx.lineWidth=2
+  ctx.beginPath();ctx.ellipse(0,0,46+i*38,5+i*4,0,0,7);ctx.stroke()
+ }
+ for(let i=-4;i<=4;i++){
+  const t=i/4,x=t*265,y=-246+120*t*t,color=palette[Math.round((i+4)/2)]
+  for(let j=-5;j<=5;j++){
+   line(j*2,0,t*22+j*4,-142,x*.86+j*6,y+90,x,y,color+'85',2.4)
+  }
+  for(let j=-1;j<=1;j++){
+   const a=x+j*30+t*38,b=y-54+(j?15:0)+12*Math.sin(i*7+j*3)
+   line(x,y,x,y-27,a,b+25,a,b,color,3)
+   dot(a,b,j?6:10,color)
+  }
+  dot(x,y,7,color)
+ }
+ dot(0,-65,20,'#365bea')
 }
 drawBrand()
 el('cloud').insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 18a4.5 4.5 0 0 1-.3-9A7 7 0 0 1 19 10a4.1 4.1 0 0 1-1 8z"/></svg>')

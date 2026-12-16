@@ -40,6 +40,9 @@ function openMap(n,selected=0){
  title.textContent='第 '+(n+1)+' 轮 · '+d.mode
  el('caseRoute').textContent=d.route.reason+'　·　'+d.route.direction
  const flow=el('caseFlow');flow.replaceChildren()
+ const steps=el('caseSteps')
+ steps.open=innerWidth>820
+ steps.querySelector('summary').textContent='检查记录 · '+d.trace.filter(t=>t.ok).length+' / '+d.trace.length+' 项完成'
  for(const t of d.trace){
   const tag=document.createElement('span')
   tag.className=t.ok?'':'failed'
