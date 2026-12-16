@@ -65,6 +65,7 @@ function openMap(n,selected=0){
    const ops=document.createElement('div')
    ops.className='nodeOps';detail.append(ops)
    button(ops,'逐句溯源',()=>{caseDialog.close();startLookup(n);el('lookupText').value=c.quote.slice(0,180)}).className='blue'
+   button(ops,'查找反证',()=>{caseDialog.close();startLookup(n);el('lookupText').value=c.quote.slice(0,180);el('counterQuery').checked=true})
    if(!items.slice(n+1).some(t=>t.kind==='分析')){
     button(ops,'追问依据',()=>{caseDialog.close();ask('关于“'+c.quote+'”，'+c.challenge)})
     button(ops,'补充证明',()=>{caseDialog.close();kind.value='补证';kind.onchange();input.focus()})

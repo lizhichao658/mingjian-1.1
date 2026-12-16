@@ -68,16 +68,40 @@ def limit_claim(query,r):
         if not re.search(year+'年0?'+str(int(month))+'月0?'+str(int(day))+'日',compact):
             r.update(state='不足',reason='引文没有完整写明待核实的年月日，需结合原文上下文确认。')
 
-def trace(query,official=False):
+def dedupe(rows):
+    kept=[]
+    signatures=[]
+    for r in rows:
+        body=re.sub(r'\W','',r['body'])
+        sig={body[j:j+8] for j in range(len(body)-7)}
+        if any(r['url']==other['url'] or (len(sig)>=60 and len(other_sig)>=60 and
+                  len(sig & other_sig)/min(len(sig),len(other_sig))>=.82)
+                  for other,other_sig in zip(kept,signatures)):
+            continue
+        kept.append(r)
+        signatures.append(sig)
+    return kept
+
+def trace(query,official=False,counter=False):
     query=query.strip()
     if not 2<=len(query)<=180: raise ValueError()
-    rows=extract(search_web(query+(' site:gov.cn' if official else '')),official)
+    suffix=' site:gov.cn' if official else ''
+    normal=extract(search_web(query+suffix),official)
+    extra=[]
+    messages=[]
+    if counter:
+        try:
+            extra=extract(search_web(query+' 更正 澄清 辟谣'+suffix),official)
+            for r in extra:r['counter']=True
+        except Exception:messages.append('补充检索失败，保留原查询结果。')
+    rows=dedupe(normal+extra)
+    if len(rows)<len(normal)+len(extra):messages.append('已合并 '+str(len(normal)+len(extra)-len(rows))+' 条重复网址或高度相似正文。')
+    if counter and not any(t.get('counter') for t in rows):messages.append('未取得额外的独立候选，不能据此排除反证。')
     pages=[dict(id=i,body=r['body']) for i,r in enumerate(rows) if r['body']]
     checks=[]
-    note=''
     if pages:
         try: checks=judge(query,pages)
-        except Exception:note='模型比对未完成，仅展示检索线索。'
+        except Exception:messages.append('模型比对未完成，仅展示检索线索。')
     for i,r in enumerate(rows):
         body=r.pop('body')
         r.update(quote='',state='线索',reason='未取得可核对的原句' if body else '仅有搜索摘要')
@@ -96,7 +120,7 @@ def trace(query,official=False):
     elif '冲突' in states:summary='发现与说法冲突的材料'
     elif '支持' in states:summary='找到支持该说法的材料'
     else:summary='现有材料不足以作出判断'
-    return dict(query=query,official=official,summary=summary,note=note,rows=rows,
+    return dict(query=query,official=official,summary=summary,note=' '.join(messages),counter=counter,rows=rows,
                 at=datetime.now(timezone.utc).isoformat(timespec='seconds'))
 
 

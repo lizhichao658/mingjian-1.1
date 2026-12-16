@@ -2,6 +2,7 @@ let lookupIndex=0
 function startLookup(n){
  const d=items[n]
  lookupIndex=n
+ el('counterQuery').checked=false
  const field=el('lookupText')
  field.value=(d.models?.拆解?.quote||d.lookups?.at(-1)?.query||d.raw.trim()).slice(0,180)
  el('lookupError').textContent=''
@@ -33,7 +34,7 @@ function drawLookup(box,d,n,pos=d.lookups.length-1){
   const det=document.createElement('details')
   det.open=i===0
   const tag=({支持:'support',冲突:'oppose'})[r.state]||'pending'
-  det.innerHTML='<summary><em class="'+tag+'">'+esc(r.state)+'</em>'+esc(r.title)+'</summary><small>'+esc([r.tag,r.host,r.date].filter(Boolean).join(' · '))+'</small>'+
+  det.innerHTML='<summary><em class="'+tag+'">'+esc(r.state)+'</em>'+esc(r.title)+'</summary><small>'+esc([r.counter?'澄清检索':'原句检索',r.tag,r.host,r.date].filter(Boolean).join(' · '))+'</small>'+
    (r.quote?'<blockquote>'+esc(r.quote)+'</blockquote>':'<div>搜索摘要 · '+esc(r.snippet||'暂无摘要')+'</div>')+
    '<div>'+esc(r.reason)+'</div><a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">查看原网页 ↗</a>'
   box.append(det)
@@ -62,7 +63,7 @@ el('lookupForm').onsubmit=async e=>{
  form.inert=true
  el('lookupError').textContent='正在检索网页并核对引文…'
  try{
-  const result=await api('lookup',{index:n,count:d.lookups?.length||0,version:items.length,query,official:el('range').value==='gov'})
+  const result=await api('lookup',{index:n,count:d.lookups?.length||0,version:items.length,query,official:el('range').value==='gov',counter:el('counterQuery').checked})
   if(result.error)throw Error(result.error)
   ;(d.lookups??=[]).push(result.result)
   const replies=document.querySelectorAll('#feed>.reply')
@@ -79,7 +80,7 @@ function sourceSide(d,n,log){
  const side=el('side')
  side.innerHTML='<h3>来源核对 · 第 '+(n+1)+' 轮</h3>'
  button(side,'返回原始材料',()=>inspect(n))
- side.insertAdjacentHTML('beforeend','<h5>本次核对的说法</h5><div class="excerpt">'+esc(log.query)+'</div><h5>网页来源 · '+log.rows.length+' 个站点</h5>')
+ side.insertAdjacentHTML('beforeend','<h5>本次核对的说法</h5><div class="excerpt">'+esc(log.query)+'</div><h5>网页来源 · '+log.rows.length+' 个页面</h5>')
  for(const r of log.rows){
   const row=document.createElement('div')
   row.className='siteCard'

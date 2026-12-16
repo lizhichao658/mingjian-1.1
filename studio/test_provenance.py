@@ -9,6 +9,19 @@ class TestSources(unittest.TestCase):
             limit_claim('大会于2024年2月3日举行',row)
             self.assertEqual(row['state'],want)
 
+    @patch('provenance.judge',return_value=[])
+    @patch('provenance.search_web')
+    def test_counter(self,search,judge):
+        body=''.join(str(i) for i in range(200))
+        first=dict(url='https://a.example.org',content=body)
+        search.side_effect=[[first],[dict(url='https://b.example.org',content='转载'+body)]]
+        d=trace('新闻摘要',counter=True)
+        self.assertEqual(len(d['rows']),1)
+        self.assertIn('合并',d['note'])
+        self.assertEqual(search.call_count,2)
+        self.assertIn('澄清',search.call_args.args[0])
+        self.assertEqual(judge.call_args.args[0],'新闻摘要')
+
     def test_hosts(self):
         rows=[dict(url='https://'+host,content=host) for host in ('gov.cn.example.com','www.gov.cn','big5.www.gov.cn')]
         self.assertEqual(len(extract(rows,True)),1)

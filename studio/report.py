@@ -69,7 +69,7 @@ def markup(items):
             for k,label in [('removed','不再命中'),('kept','仍然命中'),('added','新增')]:
                 content.append('<p>'+label+'　'+e('、'.join(d['diff'][k]) or '无')+'</p>')
         for log in d.get('lookups',[]):
-            content.append('<h3>联网核查 · '+e(log['query'])+'</h3><p>'+e(log['summary'])+'　'+e(log['at'])+'</p>')
+            content.append('<h3>'+('原句与澄清核查' if log.get('counter') else '联网核查')+' · '+e(log['query'])+'</h3><p>'+e(log['summary'])+'　'+e(log.get('note'))+'　'+e(log['at'])+'</p>')
             for r in log['rows']:
                 content.append('<div class="card">'+link(r['title'],r['url'])+'　'+e(r['state'])+'<p>'+e(r['quote'] or '仅摘要，未验证引文')+'</p>'+e(r['reason'])+'</div>')
         content.append('<h3>知识库检索线索</h3>')
