@@ -3,7 +3,10 @@ function activity(job){
  const bar=el('activity'),begin=Date.now()
  let done=false,requesting=false
  bar.hidden=false
- bar.textContent='正在提交本轮材料…'
+ bar.innerHTML='<div class="grow"><img alt="" src="mark.svg"></div><div class="stageLog">正在提交本轮材料…</div>'
+ const log=bar.lastElementChild
+ const branch=bar.firstElementChild
+ let seen=''
  async function tick(){
   if(done||requesting)return
   requesting=true
@@ -14,7 +17,13 @@ function activity(job){
    const finished=names.filter(([,state])=>state==='done')
    const pending=names.filter(([,state])=>state!=='done')
    const tasks=[...finished.slice(-2),...pending]
-   bar.innerHTML=tasks.map(([name,state])=>{
+   const signature=JSON.stringify(names)
+   if(signature!==seen){
+    seen=signature
+    branch.innerHTML=taskTree(names)
+    branch.title=names.map(([name,state])=>name+' · '+({running:'进行中',done:'已完成',failed:'未完成'}[state]||state)).join('\n')
+   }
+   log.innerHTML=tasks.map(([name,state])=>{
     const label=state==='done'?'✓ ':state==='failed'?'未完成 · ':'进行中 · '
     return '<span class="runTask '+esc(state)+'">'+label+esc(name)+'</span>'
    }).join(' ')+' '+(pending.some(([,s])=>s==='running')?'':'整理中 · ')+finished.length+' 项完成 · '+((Date.now()-begin)/1000).toFixed(1)+' 秒'

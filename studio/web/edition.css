@@ -1,0 +1,47 @@
+#theme{border-radius:50%;padding:9px;color:#465880}
+#theme:hover{background:#e9efff}
+#activity:not([hidden]){display:flex;gap:10px;align-items:center;line-height:2.2}
+.grow{flex:0 0 78px;line-height:0}.grow img{width:35px}.grow svg{width:100%}
+@media(prefers-reduced-motion:no-preference){
+ #art{animation:bloom .85s ease-out;transform-origin:50% 90%}
+ @keyframes bloom{from{opacity:0;transform:scale(.76) translateY(10px)}}
+ .grow path{stroke-dasharray:95;animation:draw .45s ease-out}
+ @keyframes draw{from{stroke-dashoffset:95}}
+}
+#photoTools{padding:5px;background:#edf2fa;border-radius:14px;width:fit-content}
+#photoTools button{border-radius:10px;font-weight:500}
+#photoTools .chosen{box-shadow:0 3px 8px #15298f22}
+.photoSurface{background:radial-gradient(#32425c 1px,transparent 1px) 0 0/15px 15px,#101b2e}
+#photoStage[data-mode="滑动对照"]{cursor:ew-resize;touch-action:none;user-select:none}
+#photoStage img{pointer-events:none}
+.edge{border-color:white}
+.edge:before{content:"↔";position:absolute;top:50%;left:-1px;transform:translate(-50%,-50%);background:#3759e5;color:white;border:2px solid white;border-radius:50%;font:22px/32px Arial;text-align:center;width:32px}
+#divider{accent-color:#4264ed}
+#photoMeta{background:#f3f6fc;border-radius:14px;padding:16px}
+.night{color-scheme:dark;--bg:#101727;--panel:#172236;--raised:#21304a;--line:#30415e;--muted:#acbdd8;--text:#edf3ff}
+.night body,.night .chat main{color:var(--text);background:var(--bg)}
+.night main{background:radial-gradient(ellipse 67% 50% at 50% 18%,#1c3159,transparent),var(--bg)}
+.night :is(aside,#side,dialog,#caseDialog,.caseHead,#mapHint,#composer,details,#nodeDetail,#photoMeta,#photoTools,#attach button,header small,#cloud,#healthList,.photoSummary,.investLaunch,.joint,.judgment,.follow,.compare,.sources,.pastSearch,.checkBack,#caseClose,.bubble,#claimList button,#links button,#photoTools button:not(.chosen),#activity:not([hidden]),#activity .runTask){
+ background:var(--panel);color:var(--text);border-color:var(--line)
+}
+.night :is(#grid button,aside label,#upload,select,form input,.originQuote,.bubble,.checkBack,.joint,.investLaunch,#photoTools button:not(.chosen),#claimList .picked,#links .picked,button:not(.blue):hover){background:var(--raised);border-color:#3f5576;color:var(--text)}
+.night #grid button{background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 19%,var(--panel)),var(--panel) 85%)}
+.night :is(#theme,#home h1,#grid button>div,.caseGrid h4,#recent button,aside h2,header,textarea,input,#nodeDetail p,#side h3){color:var(--text)}
+.night :is(#home p,#samples h5,#grid small,footer,.hint,small,#caseTitle,#caseRoute,#caseSteps summary,#photoHelp,#photoMeta p,.eyebrow,#claimList button small,#links button small,aside h5,.investLaunch small,.photoSummary small){color:var(--muted)}
+.night :is(a,b,.actions button,#side button,#cloud,.photoSummary button,.nodeOps button:not(.blue),#nodeDetail>button){color:#a8beff;border-color:var(--line)}
+.night .photoSummary button,.night .actions button,.night #side button{background:var(--raised)}
+.night #caseFlow span{background:#163c3d;color:#95e9dc}
+.night #caseFlow .failed,.night #claimList em{background:#4a362c;color:#ffcd91}
+.night .caseGrid{background:radial-gradient(#2a3952 1px,transparent 1px) 0 0/17px 17px,var(--bg)}
+.night #claimList button.picked,.night #links button.picked{background:#253b64;border-color:#7898fd}
+.night #activity .runTask.done{color:#6de3c8!important}
+.night #activity .runTask.failed{color:#ffba87!important}
+.night #grid button:hover{border-color:#8eaaff}
+.night #art{filter:brightness(1.4)}
+.night :is(.active,#feed .bubble,#side .selected,#side .excerpt,.matrix>div:first-child,.note,.draft,.originLead,.matchRow button,#provider,.sourceBox blockquote,.sourceBox button,.siteCard,.agents span,.follow button,.draft button,.actions .online,.actions button:first-child){background:#253858;color:#dce9ff;border-color:#405781}
+.night :is(.healthRow b,.matrix em){background:#163e40;color:#98ebda}
+.night :is(.healthRow b.warn,.photoSummary .warnField,#side .focusWord){background:#553621;color:#ffd69e}
+.night #recent .active,.night #recent div:hover{background:#263b5e}
+.night #feed .reply,.night #feed h3,.night #side .excerpt p{color:var(--text)}
+.night :is(#side,footer,header,.healthRow){border-color:var(--line)}
+@media(max-width:720px){.grow{flex-basis:48px}#theme{padding:6px}#activity:not([hidden]){line-height:1.7}}

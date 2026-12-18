@@ -63,6 +63,8 @@ function openPhoto(d,first='',index=-1){
  function draw(mode){
   for(const b of tools.children)b.classList.toggle('chosen',b.textContent===mode)
   stage.replaceChildren()
+  stage.dataset.mode=mode
+  stage.onpointerdown=stage.onpointermove=stage.onpointerup=null
   const base=new Image()
   base.src=mode==='残差'?p.residual:d.image
   base.alt='待核图'
@@ -74,7 +76,16 @@ function openPhoto(d,first='',index=-1){
    stage.append(ref)
    const edge=document.createElement('div');edge.className='edge';stage.append(edge)
    slider.oninput=()=>{ref.style.clipPath='inset(0 '+(100-slider.value)+'% 0 0)';edge.style.left=slider.value+'%'}
+   slider.setAttribute('aria-label','参考图覆盖百分比')
    slider.value=50;slider.oninput()
+   const slide=e=>{
+    const rect=stage.getBoundingClientRect()
+    slider.value=Math.round(100*(e.clientX-rect.left)/rect.width)
+    slider.oninput()
+   }
+   stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);slide(e)}
+   stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))slide(e)}
+   stage.onpointerup=e=>{if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId)}
   }
   let regions=mode==='差异区域'?p.pair.regions:mode==='重复区域'?p.copies:[]
   if(mode==='文字')regions=d.boxes.flatMap(([,pts],i)=>{
