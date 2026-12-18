@@ -15,3 +15,5 @@ cf7d89b 以第 6、11、29 组实测，三组正反例共六条，16 次调用�
     python evaluation/image_models.py ../../work/evalimg ../../work/dev.jsonl
     python evaluation/image_models.py ../../work/evalimg ../../work/validation.jsonl --fresh
     python evaluation/compare_models.py ../../work/dev.jsonl ../../work/validation.jsonl ../comparison.json
+
+另外单列 RAIW 原生 synthetic_detected，要求两次均为真，比较该信号与既有方案的并集，切换条件相同。使用 python evaluation/binary_check.py ../../work/evalimg ../../work/binary240.jsonl。该分支独立评估，不能把来源分类与二分类当作两个独立模型。
