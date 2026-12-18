@@ -76,6 +76,23 @@ def call(role,instruction,materials,images=()):
 def compact(s):
     return re.sub(r'\s','',s)
 
+def rewrite_guard(claim,draft):
+    """Reject unverified sales promises even if the reviewer repeats the original."""
+    if not draft:return ''
+    import unicodedata
+    src,out=(compact(unicodedata.normalize('NFKC',v)) for v in (claim,draft))
+    if re.search(r'销量第[一1]|排名第[一1]|销量冠军|全国第一|销量领先|销冠',out):
+        return '改写仍含未核实的排名承诺'
+    price=r'(?:券后|到手|实付|折后|优惠后|用券后)[^。，；;]{0,9}?(\d+(?:\.\d+)?)'
+    if re.search(price,out):return '改写仍含未核实的优惠价格'
+    for amount in re.findall(price,src):
+        if re.search(r'(?<![\d.])'+re.escape(amount)+r'(?:\.0+)?(?![\d.])',out):
+            return '改写仍含未核实的优惠金额'
+    amounts=lambda text:set(re.findall(r'(?:[¥￥](\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)元)',text))
+    money=lambda text:{a or b for a,b in amounts(text)}
+    if money(out)-money(src):return '改写含原文未提供的金额'
+    return ''
+
 def analyze(item,claim,proof,timed,history):
     result=item['models']={}
     def request(role,prompt,data,images=()):
@@ -115,6 +132,10 @@ def analyze(item,claim,proof,timed,history):
     materials['本轮图片角色']=item['kind'] if item['image'] else '无图'
     verdict=request('复核','若有质疑，明确说明采纳、驳回或待定及原文依据，不按票数判断。先独立判断，再检查意见与原始材料有无矛盾。有图片观察时，明确指出文字主张与可见场景是否吻合或无法判断。看不到的内容不能视为矛盾。补证仅按其实际范围采信。返回 JSON 字符串字段 assessment 简述证据能说明和不能说明什么，指出分歧。凑单条件不明确时仅说明单件未达门槛，不推断价格必然矛盾，限130字；question 向用户索取一项关键材料的具体问题；rewrite 仅提供可直接替换的保守文案，删除无依据的承诺，不得把未验证的券后价或排名写成已核实事实，不补造事实，信息不足填空字符串。',materials)
     if verdict:
+        reason=rewrite_guard(claim,verdict.get('rewrite',''))
+        if reason:
+            verdict=dict(verdict,rewrite='')
+            item['notes'].append(reason+'，已停用该草稿。请先核对材料或使用本地文案整改。')
         result['复核']=verdict
         if verdict['question']:
             item['question']=verdict['question']
