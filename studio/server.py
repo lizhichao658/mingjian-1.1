@@ -80,9 +80,19 @@ def api(p):
         item=items[idx]
         logs=item.setdefault('lookups',[])
         if len(logs)!=p['count']:raise ValueError()
+        claim=p.get('claim')
+        if claim is not None:
+            prefix=p.get('subject','')
+            if not isinstance(prefix,str) or len(prefix)>48 or not isinstance(claim,str):raise ValueError()
+            if claim not in [c['quote'].strip() for c in item.get('investigation',{}).get('claims',[])]:raise ValueError()
+            if not claim or p['query']!=' '.join(filter(None,[prefix.strip(),claim])):raise ValueError()
+            if any(log['query']==p['query'] and bool(log.get('official'))==(p.get('official') is True)
+                   for turn in items[item.get('origin',idx):idx+1] for log in turn.get('lookups',[])):
+                return {'error':'相同条件已有记录，已跳过。请刷新后查看。'}
         try: result=trace(p['query'],p.get('official') is True,p.get('counter') is True,p.get('adaptive') is True)
         except Exception:
             return {'error':'联网检索未完成，请检查 DeepSeek 密钥、额度及网络。原研判已保留。'}
+        if claim is not None:result['claim']=claim
         logs.append(result)
         with db:
             db.execute('update rounds set payload=? where seq=(select seq from rounds where chat=? order by seq limit 1 offset ?)',(json.dumps(item,ensure_ascii=False),chat,idx))
