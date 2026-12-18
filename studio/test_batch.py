@@ -1,0 +1,79 @@
+from unittest import TestCase
+from unittest.mock import patch
+from engine import run
+from triage import candidates,parse_rows
+
+QUOTES=['面试考试培训保过','这款食品抗癌','三款手机都能用，全系列都能用']
+TEXT='。'.join(QUOTES)+'。'
+SOURCES=[dict(quote=q,signal=s,gap=g) for q,s,g in zip(QUOTES,
+    ['隐含承诺','因果跳跃','样本外推'],['缺少考试结果的依据','缺少产品与功效之间的证据','未覆盖其他型号'])]
+
+def simulate(role,prompt,data,images):
+    if role=='拆解':return dict(SOURCES[0],findings=SOURCES)
+    pieces=data['片段列表']
+    if role=='质疑':
+        assert '拆解列表' not in data and '待复核意见' not in data
+        return dict(reviews=[dict(c,objection='现有材料不足以消除疑问',request='请补充原始记录') for c in reversed(pieces)])
+    return dict(reviews=[dict(c,assessment='需要进一步查验'+c['id'],question='有相关原件吗？',decision='需要核查',
+        refs=[x['id'] for x in data['类比资料'][c['id']]]) for c in reversed(pieces)])
+
+class Batch(TestCase):
+    def analyze(self,api=simulate):
+        with patch('council.call',side_effect=api) as call:
+            item=run(dict(kind='分析',mode='营销自检',text=TEXT,cloud=True),[])
+        self.assertEqual(call.call_count,3)
+        return item
+
+    def test_sources(self):
+        item=self.analyze()
+        rows=item['reviews']
+        self.assertEqual(len(rows),3)
+        self.assertIn('ad-24',[c['id'] for c in rows[0]['cards']])
+        self.assertIn('ad-17',[c['id'] for c in rows[1]['cards']])
+        self.assertFalse(rows[2]['cards'])
+        for r in rows:
+            self.assertIn(r['source']['id'],r['judge']['assessment'])
+            a=r['signal']
+            claim=item['investigation']['claims'][a['index']]
+            self.assertIn(a['quote'],claim['links'][a['link']]['detail'])
+            self.assertTrue(all(c['used'] for c in r['cards']))
+
+    def test_invalid(self):
+        def broken(role,*args):
+            r=simulate(role,*args)
+            if role=='复核':
+                r['reviews'][2]['refs']=['ad-17']
+                r['reviews'][1]['quote']='并非原文'
+            return r
+        rows=self.analyze(broken)['reviews']
+        self.assertEqual([r['signal']['state'] for r in rows],['意见待定','复核未完成','待核实'])
+        self.assertFalse(any(c['used'] for c in rows[0]['cards']))
+
+    def test_fallback(self):
+        with patch('triage.search_many',side_effect=RuntimeError):
+            item=self.analyze()
+        self.assertTrue(all(not r['cards'] for r in item['reviews']))
+        self.assertTrue(any('检索未完成' in s for s in item['notes']))
+
+    def test_validation(self):
+        bad=dict(SOURCES[0],quote='不存在的引语')
+        self.assertEqual(candidates(dict(findings=[bad,None,SOURCES[0],*SOURCES]),TEXT),SOURCES)
+        claim=dict(id='Q1',quote='同一句')
+        row=dict(claim,objection='理由',request='资料')
+        self.assertEqual(parse_rows(dict(reviews=[row,row]),[claim],'质疑'),{})
+
+    def test_wire_format(self):
+        import json,io
+        roles=iter(['拆解','质疑','复核'])
+        def respond(req,timeout):
+            payload=json.loads(req.data)
+            prompt,data=payload['messages'][1]['content'].split('\n待分析数据如下\n',1)
+            role=next(roles)
+            value=simulate(role,prompt,json.loads(data),[])
+            if role=='拆解':value={'findings':value['findings']}
+            return io.StringIO(json.dumps({'choices':[{'message':{'content':json.dumps(value)}}]}))
+        with patch('council.credential',return_value='fake'),patch('council.http.build_opener') as transport:
+            transport.return_value.open.side_effect=respond
+            item=run(dict(kind='分析',mode='营销自检',text=TEXT,cloud=True),[])
+            self.assertEqual(transport.return_value.open.call_count,3)
+            self.assertEqual([r['signal']['state'] for r in item['reviews']],['待核实']*3)
