@@ -36,3 +36,9 @@ class RiskRules(unittest.TestCase):
         self.assertFalse(screen('本品不能用于治疗鼻炎。不承诺7天美白。'))
         self.assertEqual([r['matchedText'] for r in screen('治疗鼻炎')],['治疗鼻炎'])
         self.assertTrue(screen('从410分提高到570分'))
+
+    def test_external_regression(self):
+        from external_eval import CASES
+        for topic,text in CASES:
+            self.assertTrue(screen(text),topic)
+        self.assertFalse(screen('年级前十名名单已公示。学员分享学习笔记。教师招聘需持证。'))
