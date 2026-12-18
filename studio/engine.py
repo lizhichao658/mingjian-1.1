@@ -160,7 +160,10 @@ def run(data,history,progress=None):
     item['flags']=flags
     lines=[('已纳入补证，仍需核对以下内容。' if proof.strip() else '以下内容需要进一步核对。') if flags or rules else '现有检查未定位到明确的规则疑点，真实性仍需原始来源确认。']
     lines.extend(flags)
-    lines.extend('“'+r['matchedText']+'”｜'+r['suggestion'] for r in rules[:6])
+    grouped={}
+    for r in rules:
+        grouped.setdefault(r['suggestion'],[]).append(r['matchedText'])
+    lines.extend('“'+'、'.join(terms)+'”｜'+tip for tip,terms in grouped.items())
     if proof.strip(): lines.append('补证摘录｜'+proof.strip()[-240:]+'。材料来源和真伪尚未验证。')
     item['answer']='\n\n'.join(lines)
     item['question']=('能提供注明地域、年度及商品类目的原始榜单吗？' if item['coverage'] else
@@ -175,7 +178,7 @@ def run(data,history,progress=None):
             scope(item['diff'],old,item)
     item['investigation']=timed('拆解主张与关联证据',build,item,history)
     claims=item['investigation']['claims']
-    if cards and any(c['types'][0]!='陈述' and c['types'][0]!='图像' for c in claims):
+    if cards and (rules or any(c['types'][0] not in ('陈述','图像') for c in claims)):
         try:timed('按主题查找核验资料',retrieve,claims,search_many)
         except Exception:notes.append('部分主题资料未能检索。')
     item['next']=recommendation(item)

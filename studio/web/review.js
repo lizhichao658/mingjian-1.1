@@ -23,10 +23,32 @@ function review(d,n){
    node.insertAdjacentHTML('beforeend','<div class="next">'+rows.map(r=>esc(r.tip)).join(' ')+'</div>')
   }
   if(!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend',d.photo?.joint?'<div>没有额外的文字规则提示。请结合图片与时间线索核对。</div>':'<div>真实性仍需查验原始来源。</div>')
-  for(let line of [...issues,...d.rules.slice(0,6).map(r=>'措辞建议｜'+r.matchedText+' · '+r.suggestion)]){
+  for(let line of issues){
    let [title,...detail]=line.split('｜')
    let div=document.createElement('div');div.className='point'
    div.innerHTML='<strong>'+esc(title)+'</strong><span>'+esc(detail.join('｜')).replace(/还差 [\d.]+ 元/g,'<mark>$&</mark>')+'</span>'
+   node.append(div)
+  }
+  const groups=new Map()
+  for(const r of d.rules){
+   const key=r.categoryName+' · '+r.suggestion
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(r)
+  }
+  for(const group of groups.values()){
+   const div=document.createElement('div'),r=group[0]
+   div.className='point riskGroup'
+   div.innerHTML='<strong>'+esc(r.categoryName||'措辞建议')+'</strong><div><div class="riskWords"></div>'+esc(r.suggestion)+'</div>'
+   const words=div.querySelector('.riskWords')
+   for(const row of group){
+    const idx=d.investigation?.claims.findIndex(c=>c.quote.includes(row.matchedText))
+    if(idx>=0)button(words,row.matchedText+' ↗',()=>openMap(n,idx,row.entryId))
+    else{
+     const term=document.createElement('span')
+     term.textContent=row.matchedText
+     words.append(term)
+    }
+   }
    node.append(div)
   }
   if(d.kind==='补证')node.insertAdjacentHTML('beforeend','<small>仅提取材料中的字面信息，来源及真实性仍需确认。</small>')

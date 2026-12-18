@@ -46,7 +46,7 @@ function cards(arr){
 }
 el('library').onclick=()=>$('dialog').showModal()
 el('closeKB').onclick=()=>$('dialog').close()
-$('form').onsubmit=async e=>{e.preventDefault();el('hits').textContent='检索中…';el('hits').innerHTML=cards(await api('search',{text:$('form input').value}))}
+$('form').onsubmit=async e=>{e.preventDefault();el('hits').textContent='检索中…';try{el('hits').innerHTML=cards(await api('search',{text:$('form input').value}))}catch{el('hits').textContent='暂时无法检索，请检查本机知识库和向量模型。'}}
 function inspect(n,latest=n,focus='',manual=true){
  let d=items[n],side=el('side')
  side.innerHTML='<h3>证据详情 · 第 '+(n+1)+' 轮</h3>'

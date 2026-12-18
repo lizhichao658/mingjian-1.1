@@ -14,14 +14,14 @@ def ranking_claim(text):
     return re.search(r'销量|排名|冠军|第一(?!次|步|天|轮|阶段|个月|季度|份|条|章|节|期|批|件|年|课|页|位顾客)',stripped)
 
 def plan(raw,mode,kind):
-    sales=bool(re.search(SALE+'|'+RANK,raw))
+    sales=bool(re.search(SALE+r'|保过|包过|提分|优惠|促销|保本|日赚|疗效|推荐|抗癌|降三高|直播带货',raw) or ranking_claim(raw))
     events=bool(re.search(EVENT,raw))
     news=mode=='新闻核验' or (mode=='综合研判' and events)
     rules=mode=='营销自检' or (mode=='综合研判' and (sales or not events))
     return dict(news=news and kind=='分析',rules=rules,
                 direction='图文与交易条件' if rules and news else '事件与时间线' if news else '宣传主张与条件' if sales or mode=='营销自检' else '综合检查',
                 reason=('按指定方向执行' if mode!='综合研判' else '同时发现事件与营销线索' if news and rules else
-                        '发现事件或拍摄表述' if news else '发现价格或排名表述' if sales else '未发现明确事件线索，执行基础检查'))
+                        '发现事件或拍摄表述' if news else '发现营销或交易表述' if sales else '未发现明确事件线索，执行基础检查'))
 
 def split_claims(base):
     chunks=[(s.strip(),None) for s in re.split(r'[。！？；\n!?;]+',base['text']) if s.strip()]
@@ -71,7 +71,9 @@ def build(item,history):
             if (title=='时间线' and '时间' in c['types']) or (title=='优惠条件' and '价格' in c['types']) or (title=='统计口径' and '排名' in c['types']):
                 link(title,'待核对',detail,start,c['box'])
         for r in item.get('rules',[]):
-            if r['matchedText'] in c['quote']:link('措辞检查','规则提示',r['suggestion'],start,c['box'])
+            if r['matchedText'] in c['quote']:
+                link(r.get('categoryName','措辞检查'),'规则提示','“'+r['matchedText']+'” · '+r['suggestion'],start,c['box'])
+                c['links'][-1]['ruleId']=r.get('entryId')
         for f in base.get('photo',{}).get('fields',[]):
             if c['box']==f['index'] or (c['box'] is None and f['text'] in c['quote']):
                 link(f['name'],'一致' if f['same'] else '有差异','文字 '+f['text']+' / 识别 '+f['ocr'],start,f['index'])
@@ -81,6 +83,8 @@ def build(item,history):
         c['challenge']=('榜单是否只覆盖部分渠道、地区或年份？' if '排名' in c['types'] else
             '单件购买、凑单和不同优惠券的条件是否相同？' if '价格' in c['types'] else
             '较早版本、原始公告或更正说明能否改变这项判断？')
+        if not {'价格','排名'}.intersection(c['types']) and any(e['state']=='规则提示' for e in c['links']):
+            c['challenge']='宣传对象和适用范围与原始证明一致吗？'
     parts.sort(key=lambda c: {'有差异':0,'范围不足':1,'待补充':2,'规则提示':3}.get(c['status'],4))
     return dict(claims=parts[:24],total=len(parts),created=datetime.now(timezone.utc).isoformat(timespec='seconds'),
                 digest=sha256((base['raw']+base.get('photo',{}).get('info',{}).get('sha','')).encode()).hexdigest())
@@ -98,7 +102,7 @@ def recommendation(item):
 def retrieve(claims,search_many):
     grouped={}
     for c in claims:
-        if c['types'][0] in ('排名','价格','事件','时间'):
+        if c['types'][0] in ('排名','价格','事件','时间','措辞') or any(e.get('state')=='规则提示' for e in c.get('links',[])):
             grouped.setdefault(c['quote'][:220],[]).append(c)
     for group,rows in zip(grouped.values(),search_many(list(grouped)),strict=True):
         for c in group:
