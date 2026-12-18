@@ -13,6 +13,11 @@ class Routing(unittest.TestCase):
         self.assertTrue(a['coverage'])
         b=run(dict(p,cloud=True),[])
         self.assertEqual(call.call_count,2)
+        for task in b['trace']:
+            self.assertGreaterEqual(task['startMs'],0)
+            self.assertGreaterEqual(task['endMs'],task['startMs'])
+            self.assertLessEqual(abs(task['endMs']-task['startMs']-task['ms']),1)
+        self.assertEqual(len([t for t in b['trace'] if not t['ok']]),2)
         self.assertEqual(a['flags'],b['flags'])
         self.assertEqual(len(b['notes']),2)
         with patch('engine.local.ask',return_value='本地回答'):

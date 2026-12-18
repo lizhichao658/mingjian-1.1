@@ -97,7 +97,16 @@ def markup(items):
                 content.append('<div class="card">['+str(number)+'] '+link(r['title'],r['url'])+'　'+e(r['state'])+'<p>'+e(r['quote'] or '仅摘要，未验证引文')+'</p>'+e(r['reason'])+'</div>')
         content.append('<h3>知识库检索线索</h3>')
         for c in d['cards']:content.append('<div>'+e(c['id'])+'　'+link(c['title'],c['url'])+'</div>')
-        content.append('<h3>执行记录</h3><small>'+e(d.get('route',{}).get('reason',''))+'　'+e(' / '.join(t['name']+' '+(str(t['ms'])+' ms' if t['ok'] else '未完成') for t in d['trace']))+'</small><p>'+e('；'.join(d['notes']))+'</p></div>')
+        content.append('<h3>执行记录</h3><small>'+e(d.get('route',{}).get('reason',''))+'</small>')
+        tasks=d.get('trace',[])
+        if tasks and all('startMs' in t and 'endMs' in t for t in tasks):
+            content.append('<table><thead><tr><th style="width:49%">本轮步骤</th><th>开始 / ms</th><th>结束 / ms</th><th>状态</th></tr></thead><tbody>')
+            for t in sorted(tasks,key=lambda x:x['startMs']):
+                content.append('<tr><td>'+e(t['name'])+'</td><td>'+str(int(t['startMs']))+'</td><td>'+str(int(t['endMs']))+'</td><td>'+('完成' if t['ok'] else '未完成')+'</td></tr>')
+            content.append('</tbody></table><small>相对本轮开始计时，重叠区间按并行处理展示。后续联网查询另记。</small>')
+        else:
+            content.append('<p>'+e(' / '.join(t['name']+' '+(str(t['ms'])+' ms' if t['ok'] else '未完成') for t in tasks))+'</p>')
+        content.append('<p>'+e('；'.join(d['notes']))+'</p></div>')
     return ''.join(content)+'</body></html>',code
 
 def pdf(items):

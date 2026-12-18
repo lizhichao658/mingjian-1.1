@@ -63,6 +63,7 @@ def gaps(claim,proof):
 def run(data,history,progress=None):
     from time import perf_counter
     trace=[]
+    started=perf_counter()
     def timed(name,fn,*args):
         if progress:progress(name,"running")
         start=perf_counter()
@@ -73,7 +74,9 @@ def run(data,history,progress=None):
             return result
         finally:
             if progress:progress(name,"done" if ok else "failed")
-            trace.append(dict(name=name,ms=round((perf_counter()-start)*1000),ok=ok))
+            end=perf_counter()
+            trace.append(dict(name=name,ms=round((end-start)*1000),ok=ok,
+                              startMs=round((start-started)*1000),endMs=round((end-started)*1000)))
     text=data['text'].strip()
     kind=data['kind']
     image=data.get('image','')
