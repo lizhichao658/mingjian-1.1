@@ -105,6 +105,7 @@ function openPhoto(d,first='',index=-1){
  el('photoMeta').innerHTML='<h3>文件信息</h3><b>'+esc(m.format)+' · '+m.width+' × '+m.height+'</b><p>'+
  esc(m.previewOnly?'本轮使用上次保存的预览副本，非原文件。':'')+(m.animated?'多帧文件，仅检查首帧。':'')+
  '拍摄时间　'+esc(m.date||'未读取到')+'<br>软件标签　'+(m.editor?'存在':'未读取到')+'<br>元数据可修改或被平台移除。</p>'+
+ (m.declarations?'<h3>生成内容声明</h3><p>'+esc(m.declarations.join('、')||'未在已支持字段中读到声明。')+'<br>标签可被移除或改写，未验证来源签名。</p>':'')+
  (p.pair?'<h3>参考图比对</h3><p>'+esc(p.pair.status)+'<br>'+p.pair.info.width+' × '+p.pair.info.height+' · '+esc(p.pair.info.format)+'</p>':'')+
  '<h3>重复纹理</h3><p>'+(p.copies.length?'发现至少一对重复区域。':'未匹配到网格对齐的重复块。')+'</p>'+
  '<details><summary>SHA-256 文件指纹</summary><code>'+esc(m.sha)+'</code>'+(p.pair?'<br>参考图<code>'+esc(p.pair.info.sha)+'</code>':'')+'</details>'

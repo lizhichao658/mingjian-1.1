@@ -1,3 +1,4 @@
+from declarations import declarations
 from origins import phash
 """Local image evidence. No authenticity probability or vendor attribution."""
 import base64
@@ -21,6 +22,7 @@ def read(src):
         info['editor']=bool(tags.get(305))
     except Exception:
         pass
+    info['declarations']=declarations(im)
     if im.format=='JPEG':im.draft('RGB',(1800,1800))
     im=ImageOps.exif_transpose(im).convert('RGBA')
     flat=Image.new('RGB',im.size,'white')
@@ -131,6 +133,11 @@ def scan(img,info,text,boxes,reference):
 def describe(report):
     info=report['info']
     lines=['图片核验 · '+info['format']+' '+str(info['width'])+'×'+str(info['height'])]
+    if info.get('declarations'):
+        lines.append('文件自述 · '+'、'.join(info['declarations'])+'。标签可修改，未验证签名。')
+    if report.get('peer'):
+        peer=report['peer']
+        lines.append('PE Tiny 辅助筛查 · '+('双版本达到实验阈值' if peer['high'] else '未达到双版本阈值')+'，分数不是生成概率，不能确定真伪。')
     if info['date']:lines.append('文件记录的拍摄时间 '+info['date']+'，可被修改。')
     if report['copies']:lines.append('发现像素完全相同的重复纹理，也可能是重复设计。')
     for f in report['fields']:

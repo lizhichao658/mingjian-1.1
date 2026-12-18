@@ -24,6 +24,11 @@ function jointCard(box,d){
     block.insertAdjacentHTML('beforeend','<details class="screenCheck" '+(v.matched||v.level==='compression'?'open':'')+'><summary>生成特征筛查 · '+label+'</summary><div class="passGrid">'+cells+'</div><div>'+esc(v.state)+'</div><small>'+note+' 重复命中不是独立证据，未命中不能证明真实。</small></details>')
    }else block.insertAdjacentHTML('beforeend','<details><summary>AI 生成特征 · 实验</summary><div>'+esc(v.model)+'　'+esc(v.state)+'</div><div class="readings">原样 '+v.raw.toFixed(3)+'　JPEG 75 '+v.jpeg.toFixed(3)+'</div><small>分值越高，模型给生成类别的权重越大。按 0.5 阈值，留出测试中 27 张真实图有 17 张误报，33 张生成图有 11 张漏报。仅作观察，不参与结论。</small></details>')
   }
+  if(p.peer){
+   const peer=p.peer
+   const label=peer.high?'两次达到实验阈值':'未达到双版本阈值'
+   block.insertAdjacentHTML('beforeend','<details class="peerCheck" '+(peer.high?'open':'')+'><summary>PE Tiny 辅助筛查 · '+label+'</summary><div class="passGrid"><div><small>中心裁剪</small><b>'+peer.raw.toFixed(5)+'</b></div><div><small>JPEG 75</small><b>'+peer.jpeg.toFixed(5)+'</b></div></div><small>两次输出均 ≥ 0.95 才提示。实验分数不是生成概率。模型只看中心区域，未提示不能证明真实。</small></details>')
+  }
   button(block,'查找图片来源',()=>originView(d,paint)).className='findOrigin'
   if(p.web?.length)button(block,'查看来源记录',()=>originView(d,paint,true))
   if(p.web?.length&&items.at(-1)===d)button(block,'追问依据',()=>ask('请对照拍摄时间和来源记录，说明哪些判断有依据，哪些仍需补证。'))

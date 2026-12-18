@@ -141,6 +141,10 @@ def assessment(item):
     for f in p['fields']:
         facts.append(['图文',f['name']+' · 文字 '+f['text']+' / 图中 '+f['ocr']+('，一致' if f['same'] else '，数值不符，请复核 OCR')])
     if info['date']:facts.append(['时间','文件自述拍摄时间 '+info['date']+'，标签可修改。'])
+    if info.get('declarations'):
+        facts.insert(0,['声明','、'.join(info['declarations'])+'。文件标签可被修改，未验证签名。'])
+    if p.get('peer',{}).get('high'):
+        facts.append(['模型','PE Tiny 两个版本均达到实验阈值，需结合来源复查。'])
     if p.get('detector'):facts.append(['模型',p['detector'].get('state','未判读')+'。不可单独认定真伪。'])
     dates=re.findall(r'((?:19|20)\d\d)年(\d{1,2})月(\d{1,2})日',item['text'])
     claimed=None

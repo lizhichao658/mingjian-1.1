@@ -63,6 +63,8 @@ def markup(items):
         content.append('</div>')
         if p:
             content.append('<h3>图像核验</h3><p>'+e(d.get('photoSummary'))+'</p><code>'+e(p['info']['sha'])+'</code>')
+            if peer:=p.get('peer'):
+                content.append('<p>PE Tiny 中心裁剪 · '+e(str(peer['raw']))+'　JPEG 75 · '+e(str(peer['jpeg']))+'　双版本实验阈值 0.95</p>')
             detector=p.get('detector') or {}
             if detector.get('passes'):
                 labels=['历史预览' if p['info'].get('previewOnly') else '分析副本','JPEG 75','JPEG 65']
