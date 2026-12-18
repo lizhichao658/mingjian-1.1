@@ -7,3 +7,11 @@
 首次基线两条触发，其中冠军入住误触销量提醒。新增上下句关系检查后类别命中 41/50，对照提示 0/50。隐含承诺仍漏 5 条。旧营销集仍命中 105/118。
 
 cf7d89b 以第 6、11、29 组实测，三组正反例共六条，16 次调用。正例两条保留，只有手机兼容一条分类完全一致。面试营隐含承诺被归为因果跳跃，书桌归因被复核驳回。对照句中手机试用说明误报。使用 d35b5fa 运行 python evaluation/replay.py ../语义六条实测.json ../新回放.json 可复查旧响应在该版的处理。后续版本加入了本地语句关系检查，回放结果可能改变。离线回放无法验证新提示词，真实调用需重新授权。
+## 图片鉴伪候选评测
+沿用 OpenFake core test 0–179 的开发样本，新增 180–239 共 60 张只用于验证。各图统一缩至长边最多 1800，短边小于 256 跳过，仍计入总样本。RAIW 要求原样和 JPEG75 稳定一致。PE Tiny 和 ResNet-50 均以原样、JPEG75 较低的生成类分值为准。压缩相关提示单独记录。使用现有阈值 0.95，另验证开发样本上的 PE Tiny 0.94 候选。若新增验证组没有提高检出数量，或任一组新增真实图误报，则不切换。第三模型增加耗时和包体，单独评估。分值不可作为真伪概率。
+
+从仓库根目录执行，参数为图像缓存目录及新的结果路径。验证目录需有 fresh180.csv，列为 index、label、sha256。评测使用本机开发环境及已校验的三份权重，便携版不要求携带候选权重。
+    
+    python evaluation/image_models.py ../../work/evalimg ../../work/dev.jsonl
+    python evaluation/image_models.py ../../work/evalimg ../../work/validation.jsonl --fresh
+    python evaluation/compare_models.py ../../work/dev.jsonl ../../work/validation.jsonl ../comparison.json
