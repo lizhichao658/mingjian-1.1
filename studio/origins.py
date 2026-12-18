@@ -106,37 +106,21 @@ def verify_candidate(item,src):
     if info['sha']==item['photo']['info']['sha']:
         return result('与提交文件 SHA-256 相同')
     original,_=decode(item['image'])
-    def features(im):
-        im.thumbnail((900,900))
-        gray=np.asarray(im.convert('L'))
-        keys,desc=cv2.SIFT_create(nfeatures=1200).detectAndCompute(gray,None)
-        return np.float32([k.pt for k in keys]),desc,gray.size
-    a,x,size_a=features(original)
-    b,y,size_b=features(candidate)
-    unknown=result('未找到稳定对应区域，不能排除同源')
-    if min(len(a),len(b))<16:return unknown
-    matcher=cv2.BFMatcher()
-    def pairs(x,y):
-        return {m.queryIdx:m.trainIdx for m,n in matcher.knnMatch(x,y,k=2) if m.distance<.72*n.distance}
-    reverse_map=pairs(y,x)
-    matches=[(i,j) for i,j in pairs(x,y).items() if reverse_map.get(j)==i]
-    if len(matches)<16:return unknown
-    i,j=np.array(matches).T
-    u,v=a[i],b[j]
-    matrix,mask=cv2.estimateAffinePartial2D(u,v,ransacReprojThreshold=3)
-    if matrix is None:return unknown
-    keep=mask.ravel().astype(bool)
-    count=int(keep.sum())
-    if count<16 or count<.6*len(matches):return unknown
-    area=lambda pts:cv2.contourArea(cv2.convexHull(pts[keep]))
-    if max(area(u)/size_a,area(v)/size_b)<.16:return unknown
-    return result(f'发现局部几何对应（{count}/{len(matches)} 对特征点符合变换），可能含共用素材，需核对上下文')
+    from registration import match
+    fit=match(original,candidate)
+    if not fit:return result('未找到稳定对应区域，不能排除同源')
+    _,stats=fit
+    count,total=stats['inliers'],stats['matches']
+    return dict(result(f'发现局部几何对应（{count}/{total} 对特征点符合变换），可能含共用素材，需核对上下文'),geometry=stats)
 
 def assessment(item):
     p=item['photo']
     info=p['info']
     facts=[]
     if p.get('pair'):facts.append(['像素',p['pair']['status']])
+    for f in p['fields']:
+        if f.get('changedArea'):
+            facts.append(['交叉核对',f['name']+'的识别框内存在版本差异，可能来自文字或背景，请对照原件。'])
     if p['copies']:facts.append(['纹理','存在完全重复区域，排版或复制均有可能。'])
     for f in p['fields']:
         facts.append(['图文',f['name']+' · 文字 '+f['text']+' / 图中 '+f['ocr']+('，一致' if f['same'] else '，数值不符，请复核 OCR')])
@@ -146,6 +130,15 @@ def assessment(item):
     if p.get('peer',{}).get('high'):
         facts.append(['模型','PE Tiny 两个版本均达到实验阈值，需结合来源复查。'])
     if p.get('detector'):facts.append(['模型',p['detector'].get('state','未判读')+'。不可单独认定真伪。'])
+    main,peer=p.get('detector') or {},p.get('peer') or {}
+    if main.get('model')=='RAIW v12' and main.get('level')!='unavailable' and peer:
+        if main.get('matched') and peer.get('high'):
+            summary='两个模型均有线索，仍需检查生成声明和来源。'
+        elif main.get('matched') or peer.get('high'):
+            summary='只有一个模型达到稳定提示条件，另一模型未提供印证。'
+        else:
+            summary='两模型均无稳定提示，仍可能漏检生成图。'
+        facts.append(['双模型',summary])
     dates=re.findall(r'((?:19|20)\d\d)年(\d{1,2})月(\d{1,2})日',item['text'])
     claimed=None
     tied=r'(?:(?:拍摄于|摄于|拍摄时间[为是：:]?|实拍于)\s*(?:19|20)\d\d年\d{1,2}月\d{1,2}日|(?:19|20)\d\d年\d{1,2}月\d{1,2}日\s*(?:拍摄|实拍|的现场照片))'
@@ -173,6 +166,8 @@ def assessment(item):
     conflict=any(not f['same'] for f in p['fields'])
     if earlier:headline='发现更早的同文件记录，优先核对拍摄日期'
     elif claimed and info['date'] and info['date'][:10].replace(':','-')!=str(claimed):headline='拍摄日期有出入，需核对文件记录'
+    elif any(not f['same'] and f.get('changedArea') for f in p['fields']):
+        headline='图文数值不符，且识别框内存在版本差异，请优先核对原件'
     elif conflict:headline='文字与图片识别存在差异，优先核对原图'
     elif p.get('pair',{}).get('regions'):headline='两图存在局部差异，请核实各版本来源'
     elif any(log['rows'] for log in p.get('web',[])):headline='找到候选来源，需核对是否同图及其发布上下文'

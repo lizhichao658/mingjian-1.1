@@ -72,19 +72,33 @@ def duplicates(img):
                 return [[a/w,b/h,2*n/w,2*n/h] for a,b in [(x,y),(x+dx,y+dy)]]
     return []
 
-def compare(img,ref):
-    # Only aligned, similarly framed images qualify. Do not extrapolate to crops.
+def compare(img,ref,boxes=()):
+    from registration import align
     w,h=img.size
-    if min(w,h,*ref.size)<64 or abs((w/h)/(ref.width/ref.height)-1)>.015:
-        return dict(status='尺寸或比例不适合对照，请选择同构图图片。',regions=[])
+    if min(w,h,*ref.size)<64:return dict(status='图片过小，无法可靠对照。',regions=[])
     a=np.asarray(img)
-    b=np.asarray(ref.resize(img.size,Image.Resampling.LANCZOS))
-    if np.array_equal(a,b):return dict(status='分析尺寸下像素一致。',regions=[])
     blur=lambda m:cv2.GaussianBlur(m,(5,5),1.1)
-    delta=cv2.absdiff(blur(a),blur(b)).max(axis=2)
-    mask=(delta>=38).astype('uint8')
-    fraction=float(mask.mean())
-    if fraction>.12 or float(delta.mean())>13:
+    base=blur(a)
+    delta=None
+    extra={}
+    valid=np.ones((h,w),bool)
+    if abs((w/h)/(ref.width/ref.height)-1)<=.015:
+        b=np.asarray(ref.resize(img.size,Image.Resampling.LANCZOS))
+        if np.array_equal(a,b):return dict(status='分析尺寸下像素一致。',regions=[])
+        delta=cv2.absdiff(base,blur(b)).max(axis=2)
+    if delta is None or delta.mean()>2 or (delta>=38).mean()>.001:
+        try:aligned=align(img,ref)
+        except cv2.error:aligned=None
+        if aligned:
+            warped,overlap,stats=aligned
+            change=cv2.absdiff(base,blur(warped)).max(axis=2)
+            if delta is None or change[overlap].mean()<delta[overlap].mean()*.72:
+                delta,valid,b=change,overlap,warped
+                extra['alignment']=stats
+    if delta is None:return dict(status='比例不同且未找到可靠重叠区域，暂不标框。',regions=[])
+    mask=((delta>=38)&valid).astype('uint8')
+    fraction=float(mask.sum()/valid.sum())
+    if fraction>.12 or float(delta[valid].mean())>13:
         return dict(status='整体差异较大，无法可靠定位。请核对构图、缩放和光照。',regions=[])
     kernel=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11))
     count,labels,stats,_=cv2.connectedComponentsWithStats(cv2.dilate(mask,kernel))
@@ -95,8 +109,25 @@ def compare(img,ref):
         x,y,r,t=map(int,stats[i,:4])
         regions.append([x/w,y/h,r/w,t/h])
     if len(regions)>18:return dict(status='差异分散，可能存在错位或压缩影响，暂不标框。',regions=[])
-    return dict(status=('检出 '+str(len(regions))+' 处局部差异。' if regions else '未发现超过阈值的集中差异。'),
-                regions=regions,percent=round(fraction*100,3))
+    # Require changed pixels inside the OCR box, not just bounding-box contact.
+    affected=[]
+    for i,(_,pts) in enumerate(boxes):
+        if len(pts)<2:continue
+        x,y=np.min(pts,axis=0)
+        r,t=np.max(pts,axis=0)
+        roi=mask[max(0,int(y*h)):int(t*h),max(0,int(x*w)):int(r*w)]
+        if roi.size and roi.sum()>=max(8,.008*roi.size):affected.append(i)
+    if extra:
+        b[~valid]=[95,103,114]
+        extra['aligned']=preview(Image.fromarray(b))
+    color=cv2.cvtColor(cv2.applyColorMap(cv2.convertScaleAbs(delta,alpha=3),cv2.COLORMAP_INFERNO),cv2.COLOR_BGR2RGB)
+    heat=cv2.addWeighted(a,.35,color,.65,0)
+    heat[~valid]=[95,103,114]
+    out=Image.fromarray(heat)
+    out.thumbnail((1000,1000))
+    prefix=('自动对齐，覆盖待核图 '+str(extra['alignment']['overlap'])+'%。') if extra else ''
+    return dict(status=prefix+('检出 '+str(len(regions))+' 处局部差异。' if regions else '未发现超过阈值的集中差异。'),
+                regions=regions,affected=affected,percent=round(fraction*100,3),heat=preview(out),**extra)
 
 def semantics(text,boxes):
     patterns={'券后价':r'券后(?:价)?(?:为|是|[：:])?[¥￥]?(\d+(?:\.\d+)?)元','标价':r'标价(?:为|是|[：:])?[¥￥]?(\d+(?:\.\d+)?)元',
@@ -127,7 +158,9 @@ def scan(img,info,text,boxes,reference):
     report=dict(info=info,residual=residual(img),copies=duplicates(img),fields=semantics(text,boxes))
     if reference:
         ref,metadata=read(reference)
-        report['pair']=dict(compare(img,ref),image=preview(ref),info=metadata)
+        report['pair']=dict(compare(img,ref,boxes),image=preview(ref),info=metadata)
+        for f in report['fields']:
+            f['changedArea']=f['index'] in report['pair'].get('affected',[])
     return report
 
 def describe(report):
@@ -142,6 +175,8 @@ def describe(report):
     if report['copies']:lines.append('发现像素完全相同的重复纹理，也可能是重复设计。')
     for f in report['fields']:
         lines.append(f['name']+' · 文本 '+f['text']+' / 图中识别 '+f['ocr']+('，一致' if f['same'] else '，请核对差异'))
+    if 'pair' in report and any(f.get('changedArea') for f in report['fields']):
+        lines.append('版本差异落在文字框内，请放大核对字符和背景。')
     if 'pair' in report:lines.append('参考图对比 · '+report['pair']['status'])
     return '\n'.join(lines)+'\n像素差异与重压缩残差不能单独证明篡改。'
 
