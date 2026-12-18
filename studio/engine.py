@@ -6,7 +6,7 @@ from council import analyze,compare
 import base64,io,json,os,re,subprocess,tempfile
 from pathlib import Path
 from PIL import Image, ImageOps
-from kb import search,local,ROOT
+from kb import search,search_many,local,ROOT
 
 def news(text,img):
     default=Path.home()/'Documents/Codex/2026-12-04/vibe-coding-ai-vibe-coding-vibe/work/mingjian/.venv/Scripts/python.exe'
@@ -29,9 +29,13 @@ def coverage(claim,proof):
     def add(label,target,seen,review,tip):
         rows.append(dict(label=label,target=target,seen=seen,state='待核实' if review else ('范围不足' if seen else '待补充'),tip=tip))
     if '全国' in a:
-        places=list(dict.fromkeys(re.findall(r'全国|[\u4e00-\u9fff]{2,3}省|北京|上海|天津|重庆|新疆|广西|西藏|宁夏|内蒙古',b)))
-        add('地域范围','全国','、'.join(places[:6]),'全国' in places,
-            '请核验全国统计的抽样范围与发布方。' if '全国' in places else '需提供覆盖全国的统计说明。')
+        places=list(dict.fromkeys(re.findall(r'全国|(?:河北|山西|辽宁|吉林|黑龙江|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|海南|四川|贵州|云南|陕西|甘肃|青海|台湾)省|北京|上海|天津|重庆|新疆|广西|西藏|宁夏|内蒙古',b)))
+        denied=re.search(r'(?:(?:不|未|无法|不能|并非|非)(?:足以|能)?(?:代表|覆盖|证明|涉及|包含|属于|是|适用于|达到)?(?:了)?全国|全国(?:数据|排名|榜单)(?:未提供|缺失|不适用))',b)
+        relevant='全国' in re.sub(r'全国(?:配送|包邮|发货|送达|免邮|联保)','',b)
+        review=relevant and not denied
+        tip=('材料含否定或缺失表述，请核对全国榜单及适用范围。' if denied else
+             '请核验全国统计的抽样范围与发布方。' if review else '需提供覆盖全国的统计说明。')
+        add('地域范围','全国','、'.join(places[:6]),review,tip)
     if re.search('连续[三3]年',a):
         years=sorted(set(int(y) for y in re.findall(r'(20\d\d)年',b)))
         consecutive=any(y+1 in years and y+2 in years for y in years)
@@ -108,7 +112,11 @@ def run(data,history,progress=None):
                 item['photo']['peer']=timed('PE Tiny 辅助筛查',probe,img)
             except Exception:notes.append('PE Tiny 辅助筛查不可用，其他证据保留。')
         item['photoSummary']=photo.describe(item['photo'])
-    cards=timed('知识库检索',search,(claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])
+    try:
+        cards=timed('知识库检索',search,(claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])
+    except Exception:
+        cards=[]
+        notes.append('知识库暂不可用，未提供资料引用。本轮保留其他检查。')
     item['cards']=[dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in cards]
     cloud=data.get('cloud') is True
     item['cloud']=cloud
@@ -167,8 +175,8 @@ def run(data,history,progress=None):
             scope(item['diff'],old,item)
     item['investigation']=timed('拆解主张与关联证据',build,item,history)
     claims=item['investigation']['claims']
-    if any(c['types'][0]!='陈述' and c['types'][0]!='图像' for c in claims):
-        try:timed('按主题查找核验资料',retrieve,claims,search)
+    if cards and any(c['types'][0]!='陈述' and c['types'][0]!='图像' for c in claims):
+        try:timed('按主题查找核验资料',retrieve,claims,search_many)
         except Exception:notes.append('部分主题资料未能检索。')
     item['next']=recommendation(item)
     if cloud: analyze(item,claim,proof,timed,history[start:])

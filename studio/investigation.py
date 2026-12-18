@@ -87,12 +87,11 @@ def recommendation(item):
 
 
 
-def retrieve(claims,search):
-    cache={}
+def retrieve(claims,search_many):
+    grouped={}
     for c in claims:
-        key=c['types'][0]
-        if key not in ('排名','价格','事件','时间'):continue
-        if key not in cache:
-            rows=search(c['quote'][:220])
-            cache[key]=[dict(id=i,title=t,body=b,url=u,status=s) for _,i,s,t,b,u,_ in rows[:2]]
-        c['guides']=cache[key]
+        if c['types'][0] in ('排名','价格','事件','时间'):
+            grouped.setdefault(c['quote'][:220],[]).append(c)
+    for group,rows in zip(grouped.values(),search_many(list(grouped)),strict=True):
+        for c in group:
+            c['guides']=[dict(id=i,title=t,body=b,url=u,status=s) for _,i,s,t,b,u,_ in rows[:2]]
