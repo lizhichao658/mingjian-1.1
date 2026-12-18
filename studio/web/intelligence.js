@@ -42,6 +42,15 @@ function intelligence(node,d,n){
    (source?'<details><summary>原句　“'+esc(source.quote)+'”</summary>'+esc(source.gap)+'</details>':'')+
    (models.质疑?'<details open><summary>独立质疑</summary>'+esc(models.质疑.objection)+'<br>建议补充 · '+esc(models.质疑.request)+'</details>':'')+
    (visual?'<details><summary>查看独立读图结果</summary>'+esc(visual.observation)+'</details>':'')
+  if(d.dismissed)box.prepend('语义线索已被复核驳回 · ')
+  if(d.semantic){
+   const a=d.semantic
+   const line=document.createElement('div')
+   line.className='point'
+   line.innerHTML='<strong>'+esc(a.category)+' · '+esc(a.state)+'</strong><span>“'+esc(a.quote)+'”</span>'
+   button(line,'查看推理依据 ↗',()=>openMap(n,a.index,null,a.link))
+   box.prepend(line)
+  }
   node.querySelector('h3').after(box)
  }
  if(d.question){
@@ -62,7 +71,7 @@ function confirmCloud(){
  const question=kind.value==='追问'
  el('disclosure').textContent=question?
  '本轮将把问题、图片识别文字、当前分析的原文与补证、最近两轮回答摘要、相关联网摘录、图片核对记录和知识库片段发给 DeepSeek。不会发送图片文件。':
- '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮待核图的去元数据预览另发给豆包，参考图仅在本机比对。':'')+'存在本地风险提示或补证且拆解成功时，会增加一次 DeepSeek Flash 质疑调用，按量计费。千问将收到模型意见和本地检查结果。'
+ '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮待核图的去元数据预览另发给豆包，参考图仅在本机比对。':'')+'发现新的语义线索、存在本地风险提示或补证且拆解成功时，会增加一次 DeepSeek Flash 质疑调用，按量计费。千问将收到模型意见和本地检查结果。'
  el('consent').showModal()
 }
 

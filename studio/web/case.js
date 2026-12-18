@@ -43,7 +43,7 @@ function mapLaunch(node,d,n){
 function graphLink(elm,label,n,i){
  button(elm,label,()=>{caseDialog.close();inspect(i.round,n,Number.isInteger(i.box)?i.box:'')})
 }
-function openMap(n,selected=0,ruleId=null){
+function openMap(n,selected=0,ruleId=null,linkIndex=-1){
  const d=items[n],invest=d.investigation
  const title=el('caseTitle'),left=el('claimList'),center=el('links'),detail=el('nodeDetail')
  title.textContent='第 '+(n+1)+' 轮 · '+d.mode
@@ -96,7 +96,7 @@ function openMap(n,selected=0,ruleId=null){
    b.innerHTML='<small>'+esc(e.label)+'　·　'+esc(e.state)+'</small><div>'+esc(e.detail)+'</div>'
   })
   center.scrollLeft=center.scrollTop=0
-  const target=ruleId&&k===selected?nodes.findIndex(e=>e.ruleId===ruleId):-1
+  const target=k===selected&&linkIndex>=0&&linkIndex<nodes.length?linkIndex:ruleId&&k===selected?nodes.findIndex(e=>e.ruleId===ruleId):-1
   selectEvidence(Math.max(0,target))
   if(target>=0)center.scrollTop=center.children[target].offsetTop-center.children[0].offsetTop
  }
