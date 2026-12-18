@@ -160,6 +160,8 @@ def run(data,history,progress=None):
         old=history[index]
         if old['kind']=='分析' and old['mode']==mode and 'flags' in old:
             compare(item,old,index)
+            from repair import scope
+            scope(item['diff'],old,item)
     item['investigation']=timed('拆解主张与关联证据',build,item,history)
     claims=item['investigation']['claims']
     if any(c['types'][0]!='陈述' and c['types'][0]!='图像' for c in claims):

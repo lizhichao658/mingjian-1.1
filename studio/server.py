@@ -40,6 +40,18 @@ def api(p):
     if action=='search':
         return [dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in search(p['text'][:500])]
     items=[json.loads(r[0]) for r in db.execute('select payload from rounds where chat=? order by seq',(chat,))]
+    if action=='repair':
+        from repair import propose
+        idx=p['index']
+        if type(idx)!=int or not 0<=idx<len(items) or p['version']!=len(items):raise ValueError()
+        base=items[idx]
+        if base['kind']!='分析' or base['mode']!='营销自检':raise ValueError()
+        plan=propose(base)
+        text=p.get('text',plan['draft'])
+        if not isinstance(text,str):raise ValueError()
+        if not 1<=len(text.strip())<=3000 or len(text)>3000:return dict(plan=plan)
+        trial=run(dict(kind='分析',mode=base['mode'],revision=idx,text=text),items)
+        return dict(plan=plan,diff=trial['diff'],flags=trial['flags'],rules=trial['rules'],notes=trial['notes'])
     if action=='reassess':
         idx,pos=p['index'],p['pos']
         if type(idx)!=int or not 0<=idx<len(items) or p['version']!=len(items):raise ValueError()
