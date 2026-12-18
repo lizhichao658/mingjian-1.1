@@ -1,4 +1,4 @@
-"""Selective local screening; only emit a clue for two consistent, accepted predictions."""
+"""Separate stable signals from compression-dependent signals. Never certify authenticity."""
 import hashlib,io,os
 from functools import lru_cache
 from pathlib import Path
@@ -29,12 +29,33 @@ def decide(a,b):
     else:state='未获得稳定生成线索，无法判断'
     return dict(model='RAIW v12',state=state,matched=matched,passes=[a!='unknown',b!='unknown'])
 
+def compressed(img,quality):
+    buf=io.BytesIO()
+    img.save(buf,'JPEG',quality=quality)
+    with Image.open(buf) as variant:
+        return predict(variant)
+
+def refine(img,a,b):
+    result=decide(a,b)
+    result.update(level='stable' if result['matched'] else 'unknown',strategy='conditional65')
+    if 'unavailable' in (a,b):
+        result['level']='unavailable'
+    elif a=='unknown' and b!='unknown':
+        try:third=compressed(img,65)
+        except Exception:third='unavailable'
+        result['passes'].append(None if third=='unavailable' else third!='unknown')
+        if third==b:
+            result.update(level='compression',state='仅 JPEG 75 与 65 出现相同生成特征，原样未命中。压缩可能引入伪影，请索取原文件核对。')
+        elif third=='unavailable':
+            result['state']='追加检测未完成，原样与 JPEG 75 结果不一致。'
+        else:
+            result['state']='三个版本未形成一致线索，无法判断。'
+    return result
+
 def detect(img,boxes):
     if min(img.size)<256:
-        return dict(model='RAIW v12',state='短边不足 256 像素，跳过双检，请提供更清晰的图片',matched=False,passes=[None,None])
-    buf=io.BytesIO()
-    img.save(buf,'JPEG',quality=75)
-    return decide(predict(img),predict(Image.open(buf)))
+        return dict(model='RAIW v12',state='短边不足 256 像素，跳过检测，请提供更清晰的图片',matched=False,passes=[None,None],level='unavailable',strategy='conditional65')
+    return refine(img,predict(img),compressed(img,75))
 
 if __name__=='__main__':
     import urllib.request as u,sys

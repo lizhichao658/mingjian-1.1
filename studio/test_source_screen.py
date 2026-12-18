@@ -1,4 +1,6 @@
 import csv,unittest
+from unittest.mock import patch
+from source_screen import refine
 from pathlib import Path
 from source_screen import decide,detect
 from PIL import Image
@@ -12,6 +14,24 @@ class SelectiveScreen(unittest.TestCase):
     def test_missing_features(self):
         self.assertFalse(decide('unavailable','unavailable')['matched'])
         self.assertEqual(detect(Image.new('RGB',(256,128)),[])['passes'],[None,None])
+
+    @patch('source_screen.compressed',return_value='flux')
+    def test_conditional(self,predict):
+        for pair in [('flux','flux'),('unknown','unknown'),('flux','unknown'),('unavailable','flux')]:
+            refine(None,*pair)
+        predict.assert_not_called()
+        out=refine(None,'unknown','flux')
+        predict.assert_called_once_with(None,65)
+        self.assertEqual(out['level'],'compression')
+        self.assertFalse(out['matched'])
+        self.assertEqual(out['passes'],[False,True,True])
+        self.assertEqual(refine(None,'unknown','google')['level'],'unknown')
+
+    @patch('source_screen.compressed',side_effect=RuntimeError)
+    def test_partial_failure(self,predict):
+        out=refine(None,'unknown','flux')
+        self.assertEqual(out['passes'],[False,True,None])
+        self.assertFalse(out['matched'])
 
     def test_saved_predictions(self):
         def rows(filename):

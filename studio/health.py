@@ -24,7 +24,7 @@ def checks(deep=False):
     check('知识库 · '+str(count)+' 条可检索资料',count>0,'恢复 resources/knowledge.db')
     check('营销规则',shutil.which('node') and (BASE/'rules/dictionary.json').exists(),'检查 Node.js 和规则词典')
     check('本地对话',(HOME/'cpu/llama-completion.exe').is_file() and (HOME/'models/qwen.gguf').is_file(),'检查 Qwen 权重和 llama.cpp')
-    check('生成特征双检',installed('raiw_source_classify') and (HOME/'models/multi-provider-source-v12.npz').is_file(),'检查 RAIW 运行库及 v12 权重')
+    check('生成特征分级筛查',installed('raiw_source_classify') and (HOME/'models/multi-provider-source-v12.npz').is_file(),'检查 RAIW 运行库及 v12 权重')
     check('新闻核验',NEWS.is_file() and (BASE/'resources/model.pt').is_file(),'配置 MJ_NEWS_PYTHON 和新闻模型')
     edge=any((Path(os.getenv(k,'.'))/'Microsoft/Edge/Application/msedge.exe').is_file() for k in ('ProgramFiles(x86)','ProgramFiles','LOCALAPPDATA'))
     check('PDF 导入与导出',installed('playwright','pypdfium2') and edge,'检查 Edge、Playwright 和 pypdfium2')

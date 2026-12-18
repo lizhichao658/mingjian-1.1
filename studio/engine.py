@@ -97,7 +97,7 @@ def run(data,history,progress=None):
     if img:
         info['previewOnly']=bool(data.get('previewOnly'))
         item['photo']=timed('图片核验',photo.scan,img,info,text,boxes,data.get('reference'))
-        try:item['photo']['detector']=timed('本地生成特征双检',detect,img,boxes)
+        try:item['photo']['detector']=timed('本地生成特征分级筛查',detect,img,boxes)
         except Exception:notes.append('鉴伪模型未就绪，继续使用其他图像证据。')
         item['photoSummary']=photo.describe(item['photo'])
     cards=timed('知识库检索',search,(claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])
