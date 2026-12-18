@@ -1,6 +1,7 @@
 """Local, conservative marketing drafts. Never invent a replacement amount or claim."""
 import re
 from difflib import SequenceMatcher
+from investigation import ranking_claim
 
 def propose(base):
     lines=[]
@@ -15,7 +16,7 @@ def propose(base):
         if base.get('image') and line.endswith(('？','?')) and line in base['text']:
             reason='排除提问文字'
             draft=''
-        elif re.search(r'销量|排名|冠军|第一',line):
+        elif ranking_claim(line):
             draft=''
             reason='移出排名表述，待核实榜单、时间与范围'
         elif any(term in line for term in terms):

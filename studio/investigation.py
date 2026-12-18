@@ -9,6 +9,10 @@ EVENT=r'据报道|网传|通报|开幕|闭幕|实拍|拍摄|事故|新闻|官方
 DATE=r'(?:19|20)\d\d年|\d{1,2}月\d{1,2}日|发布日期'
 KINDS=[('排名',RANK),('价格',SALE),('事件',EVENT),('时间',DATE)]
 
+def ranking_claim(text):
+    stripped=re.sub(r'(?:不代表|并非|未获|从未获得|不保证|不承诺|未达到|不是)[^，,。；;！？\n]{0,15}(?:销量第一|排名第一|冠军|全国第一)', '',text)
+    return re.search(r'销量|排名|冠军|第一(?!次|步|天|轮|阶段|个月|季度|份|条|章|节|期|批|件|年|课|页|位顾客)',stripped)
+
 def plan(raw,mode,kind):
     sales=bool(re.search(SALE+'|'+RANK,raw))
     events=bool(re.search(EVENT,raw))
@@ -26,7 +30,7 @@ def split_claims(base):
     for quote,box in chunks:
         for part in re.split(r'[，,](?=[^，,]{3,}(?:宣布|开幕|销量|券后|元|发生|发布|拍摄))',quote):
             if len(part)<2:continue
-            kinds=[name for name,pattern in KINDS if re.search(pattern,part)]
+            kinds=[name for name,pattern in KINDS if re.search(pattern,part) and (name!='排名' or ranking_claim(part) or re.search('领先|第1(?!次|步)',part))]
             if not kinds and (box is not None or re.search('帮我|请核|核验一下|有风险吗|有问题吗',part)):continue
             if any(r['quote']==part for r in result):continue
             result.append(dict(quote=part,box=box,types=kinds or ['陈述']))
@@ -39,6 +43,10 @@ def build(item,history):
     start=item.get('origin',n)
     base=item if start==n else history[start]
     parts=split_claims(base)
+    # OCR lines without a price or rank still need to appear in the evidence map.
+    for j,(word,_) in enumerate(base.get('boxes',[])):
+        if any(r['matchedText'] in word for r in item.get('rules',[])) and not any(c['box']==j for c in parts):
+            parts.append(dict(quote=word,box=j,types=['措辞']))
     previous=next((r for r in reversed(history[start:]) if r.get('investigation')),None)
     prior={c['quote']:c for c in previous['investigation']['claims']} if previous else {}
     for c in parts:

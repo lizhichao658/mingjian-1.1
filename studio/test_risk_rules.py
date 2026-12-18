@@ -1,0 +1,33 @@
+import json,subprocess,unittest
+from pathlib import Path
+from engine import gaps
+from repair import propose
+
+def screen(text):
+    result=subprocess.run(['node',str(Path(__file__).parent/'rules/check.mjs')],input=text.encode(),capture_output=True,check=True,timeout=10)
+    return json.loads(result.stdout)
+
+class RiskRules(unittest.TestCase):
+    def test_spelling_and_origin(self):
+        text='🍵新茶，提 分 ３５ 分，保过班；降三高，防癌。'
+        results=screen(text)
+        utf=text.encode('utf-16le')
+        for row in results:
+            self.assertEqual(utf[2*row['start']:2*row['end']].decode('utf-16le'),row['matchedText'])
+        self.assertTrue({'提 分 ３５ 分','保过班','降三高','防癌'}<={r['matchedText'] for r in results})
+
+    def test_warning(self):
+        text='第一步，请勿相信“包治百病”。本店未获得国家认证。不承诺保过。'
+        self.assertFalse(screen(text))
+        self.assertFalse(gaps(text,''))
+        self.assertIn('第一步',propose(dict(raw=text,rules=[]))['draft'])
+        self.assertTrue(screen(text+'但我们保证录取。'))
+
+    def test_overlap(self):
+        text='甲'*2890+'不保证收益，保本保息。'+'乙'*500+'日赚500元'
+        rows=screen(text)
+        self.assertEqual([text[r['start']:r['end']] for r in rows],['保本保息','日赚500元'])
+
+    def test_different_sectors(self):
+        for text in ('限量８套，买贵三倍赔','保底收入8000元','百分百下款','七天见效','年化收益率达30%'):
+            self.assertTrue(screen(text),text)

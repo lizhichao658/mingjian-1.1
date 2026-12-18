@@ -1,10 +1,37 @@
 import {createEngine} from './rule-engine.js'
+import {supplemental} from './supplement.mjs'
 import fs from 'node:fs'
-const engine=createEngine(JSON.parse(fs.readFileSync(new URL('./dictionary.json',import.meta.url))))
-const text=fs.readFileSync(0,'utf8')
-const found=[]
-for(let start=0;start<text.length;start+=2800){
- const a=engine.analyze(text.slice(start,start+3000),{scene:'other'})
- for(const v of a.violations||[]) if(!found.some(z=>z.entryId===v.entryId))found.push(v)
+const dict=JSON.parse(fs.readFileSync(new URL('./dictionary.json',import.meta.url)))
+const engine=createEngine({...dict,entries:[...dict.entries,...supplemental]})
+
+// Keep original UTF-16 positions while folding full-width characters and inline OCR spaces.
+function normalized(source){
+ let text='',at=[]
+ for(let i=0;i<source.length;i++){
+  let c=source[i]
+  if(/[\t \u3000\u200b]/u.test(c))continue
+  if(/[！-～]/u.test(c))c=String.fromCharCode(c.charCodeAt(0)-65248)
+  at.push(i);text+=c
+ }
+ return {text,at}
+}
+function disclaimed(text,start){
+ const prefix=text.slice(Math.max(0,start-36),start).split(/[，,。；;！!?？\n]/).pop()
+ return /(?:不存在|不能代替药物|不能替代药物|不可代替药物|不能用于|不用于|没有|并未|并非|从未|未曾|未|不|不作|不可|不能|不得|禁止|切勿|请勿|并不)(?:全国|全网|行业|保证|承诺|宣传|声称|宣称|属于|代表|意味着|获得|相信|轻信|具有|具备|提供|所谓的|能够|可以|使用|达到|任何|是|为){0,3}[“‘「"']?$/.test(prefix)
+}
+const source=fs.readFileSync(0,'utf8')
+const {text,at}=normalized(source)
+const found=[],seen=new Set()
+for(let offset=0;offset<text.length;offset+=2800){
+ const a=engine.analyze(text.slice(offset,offset+3000),{scene:'other'})
+ for(const v of a.violations){
+  const pos=offset+v.start
+  if((offset&&v.end<=200)||disclaimed(text,pos))continue
+  const key=v.entryId+'@'+v.matchedText
+  if(seen.has(key))continue
+  seen.add(key)
+  const start=at[pos],end=at[offset+v.end-1]+1
+  found.push({...v,start,end,violationId:v.entryId+'@'+start+'-'+end,matchedText:source.slice(start,end)})
+ }
 }
 console.log(JSON.stringify(found))

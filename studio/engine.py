@@ -1,4 +1,4 @@
-from investigation import plan,build,recommendation,retrieve
+from investigation import plan,build,recommendation,retrieve,ranking_claim
 from source_screen import detect
 import photo
 from provenance import references
@@ -25,7 +25,7 @@ def coverage(claim,proof):
     """Report literal scope mentions, never infer authenticity from keyword overlap."""
     a,b=[re.sub(r'\s','',x) for x in (claim,proof)]
     rows=[]
-    if not re.search('销量|排名|第一|冠军',a): return rows
+    if not ranking_claim(a): return rows
     def add(label,target,seen,review,tip):
         rows.append(dict(label=label,target=target,seen=seen,state='待核实' if review else ('范围不足' if seen else '待补充'),tip=tip))
     if '全国' in a:
@@ -46,7 +46,7 @@ def coverage(claim,proof):
 def gaps(claim,proof):
     a,b=[re.sub(r'\s','',x) for x in (claim,proof)]
     out=[]
-    if re.search('销量|排名|第一|冠军',a):
+    if ranking_claim(a):
         for r in coverage(claim,proof):
             out.append(r['label']+'｜'+('材料提及'+r['seen']+'。' if r['seen'] else '')+r['tip'])
         out.append('统计口径｜请核对发布机构、平台、商品类目、销量单位和原始榜单。')
