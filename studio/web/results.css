@@ -99,3 +99,10 @@
 .riskWords{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .riskWords button,.riskWords span{font-size:13px;background:var(--soft);color:var(--primary);border:1px solid var(--rule);padding:3px 8px;border-radius:7px;text-align:left;overflow-wrap:anywhere}
 .riskWords button:hover{border-color:var(--primary)}
+
+.batchReview>details{padding:10px 0;border-bottom:1px solid #dae5e2}
+.batchReview>details>summary{font-weight:600;cursor:pointer}
+.batchReview blockquote{margin:10px 0;padding:6px 12px;border-left:3px solid #55988b;background:#f3f8f6;color:#234540}
+.batchReview p{margin:8px 0}
+.batchReview small{display:block;color:#536c67}
+.batchReview button{margin-top:8px}

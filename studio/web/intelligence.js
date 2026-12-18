@@ -34,7 +34,25 @@ function intelligence(node,d,n){
   header.innerHTML=Object.keys(models).map(k=>'<span>'+({质疑:'Flash · 质疑',读图:'豆包 · 读图',拆解:'DeepSeek · 拆解',复核:'千问 · 复核',追问:'DeepSeek · 问答'})[k]+'</span>').join('')||'<span>已回退本地</span>'
   node.prepend(header)
  }
- if(result||source||visual){
+ if(d.reviews?.length){
+  const box=document.createElement('div')
+  box.className='judgment batchReview'
+  box.innerHTML='<strong>逐项复核 · '+d.reviews.length+' 条</strong>'
+  for(const row of d.reviews){
+   const a=row.signal,c=row.source
+   const section=document.createElement('details')
+   section.open=!!a
+   section.innerHTML='<summary>'+esc(c.id+'　'+c.signal+' · '+(a?.state||'已驳回'))+'</summary>'+
+    '<blockquote>“'+esc(c.quote)+'”</blockquote><div>'+esc(c.gap)+'</div>'+
+    (row.critic?'<p><b>独立质疑</b>　'+esc(row.critic.objection)+'<br>建议补充 · '+esc(row.critic.request)+'</p>':'<p>独立质疑未完成</p>')+
+    (row.judge?'<p><b>复核意见</b>　'+esc(row.judge.assessment)+(a?'<br>'+esc(row.judge.question):'')+'</p>':'<p>复核未完成</p>')+
+    (row.cards.length?'<small>类比资料不能证明本条事实</small>'+cards(row.cards.map(x=>({...x,status:x.type,title:(x.used?'复核参考 · ':'检索候选 · ')+x.title}))):'<small>没有可用的匹配条文或案例</small>')
+   if(a)button(section,'查看推理依据 ↗',()=>openMap(n,a.index,null,a.link))
+   box.append(section)
+  }
+  if(visual){const p=document.createElement('p');p.textContent='独立读图 · '+visual.observation;box.append(p)}
+  node.querySelector('h3').after(box)
+ }else if(result||source||visual){
   let box=document.createElement('div')
   box.className='judgment'
   box.innerHTML='<strong>'+(result?'交叉复核意见':'模型观察')+'</strong>'+
@@ -71,7 +89,7 @@ function confirmCloud(){
  const question=kind.value==='追问'
  el('disclosure').textContent=question?
  '本轮将把问题、图片识别文字、当前分析的原文与补证、最近两轮回答摘要、相关联网摘录、图片核对记录和知识库片段发给 DeepSeek。不会发送图片文件。':
- '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮待核图的去元数据预览另发给豆包，参考图仅在本机比对。':'')+'发现新的语义线索、存在本地风险提示或补证且拆解成功时，会增加一次 DeepSeek Flash 质疑调用，按量计费。千问将收到模型意见和本地检查结果。'
+ '本轮将把原文、图片识别文字及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮待核图的去元数据预览另发给豆包，参考图仅在本机比对。':'')+'发现新的语义线索、存在本地风险提示或补证且拆解成功时，会增加一次 DeepSeek Flash 质疑调用，按量计费。营销核查最多同时复核三条疑点，千问会收到模型意见、本地检查结果及匹配的公开法规和案例摘要。按实际用量计费。'
  el('consent').showModal()
 }
 
