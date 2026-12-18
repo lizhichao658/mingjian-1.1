@@ -1,6 +1,7 @@
 function jointReport(p){
  if(!p.joint)return ''
  return [p.joint.headline,...p.joint.facts.map(f=>f.join(' · ')),
+  ...(p.joint.timeline||[]).map(r=>r.day+' · '+r.kind+' · '+r.title+' '+r.url),
   ...(p.web||[]).flatMap(log=>[log.provider+' · 查询时间 '+log.checked,...log.rows.map(r=>r.title+' '+r.url+' '+r.at+' '+(r.filePage||'')+' '+(r.verification?.label||''))]),
   p.detector?.passes?'生成特征筛查 · '+p.detector.model+' · '+p.detector.state+'。无法排除误报或漏检。':p.detector?'实验分数 '+p.detector.model+' · 原样 '+p.detector.raw+' · 重压缩 '+p.detector.jpeg+'，不计入真伪判断。':''].join('\n')
 }
@@ -41,10 +42,32 @@ function jointCard(box,d){
  }
  paint()
 }
-function originHistory(p,verify){
+function versionList(root,p){
+ const rows=p.joint?.timeline||[]
+ if(!rows.length)return
+ const box=document.createElement('div')
+ box.className='versionList'
+ box.innerHTML='<h3>图片时间线</h3><p>上传日期按 UTC 显示。上传、首发和拍摄可能发生在不同时间。</p>'
+ const more=document.createElement('details')
+ const other=rows.filter(r=>r.kind.startsWith('同名版本'))
+ more.innerHTML='<summary>同名文件的其他版本 · '+other.length+' 条</summary>'
+ for(const r of rows){
+  const row=document.createElement('div')
+  row.className='versionRow'
+  const title=r.url?.startsWith('https://')?'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title)+' ↗</a>':esc(r.title)
+  row.innerHTML='<time>'+esc(r.day)+(r.utc?'<br><small>'+esc(r.utc)+'</small>':'')+'</time><div><b>'+esc(r.kind)+'</b><br>'+title+'</div>'
+  if(r.kind==='同指纹上传')row.classList.add('exactFile')
+  ;(other.includes(r)?more:box).append(row)
+ }
+ if(other.length)box.append(more)
+ if(!rows.some(r=>r.kind==='同指纹上传'))box.insertAdjacentHTML('beforeend','<p>尚无同指纹上传记录，不能据此判断旧图新用。</p>')
+ root.append(box)
+}
+function originHistory(p,verify,prepare){
  const root=el('webMatches')
  root.replaceChildren()
- if(p.web?.some(l=>l.rows.length)){
+ versionList(root,p)
+ if(p.web?.some(l=>l.provider!=='versions'&&l.rows.length)){
   const help=document.createElement('p')
   help.textContent='可选择从候选页保存的图片，在本机核对裁剪或缩放。保存最近一次比对结果与文件指纹，不保存候选图片。文件与网页的关联需自行确认。'
   root.append(help)
@@ -52,11 +75,19 @@ function originHistory(p,verify){
  for(const log of [...(p.web||[])].reverse()){
   const entry=document.createElement('div')
   entry.className='pastSearch'
-  entry.innerHTML='<b>'+(log.provider==='bailian'?'百炼 · 视觉相似候选':log.provider==='commons'?'Wikimedia Commons':'Google Cloud Vision')+'</b>　<small>'+esc(new Date(log.checked).toLocaleString('zh-CN'))+'</small>'
+  entry.innerHTML='<b>'+(log.provider==='bailian'?'百炼 · 视觉相似候选':log.provider==='versions'?'Commons · 版本追踪':log.provider==='commons'?'Wikimedia Commons':'Google Cloud Vision')+'</b>　<small>'+esc(new Date(log.checked).toLocaleString('zh-CN'))+'</small>'
   if(!log.rows.length)entry.insertAdjacentHTML('beforeend','<div>没有找到匹配。仍需核对其他渠道。</div>')
+  if(log.provider==='versions'){
+   const first=log.rows[0]
+   entry.insertAdjacentHTML('beforeend','<p><a href="'+esc(first.url)+'" target="_blank" rel="noopener noreferrer">'+esc(first.title)+' ↗</a> · '+log.rows.length+' 个版本 · 同指纹 '+log.rows.filter(r=>r.kind==='文件指纹匹配').length+' 条'+(log.truncated?' · 仅查最近 50 条':'')+'</p>')
+   const detail=document.createElement('details')
+   detail.innerHTML='<summary>逐条核对 SHA-1 指纹</summary>'+log.rows.map(r=>'<p>'+esc(r.at)+' · '+esc(r.kind)+'<br><code>'+esc(r.sha1||'未公开')+'</code></p>').join('')
+   entry.append(detail);root.append(entry);continue
+  }
   for(const r of log.rows){
    entry.insertAdjacentHTML('beforeend','<div class="resultLink">'+esc(r.kind)+' · <a href="'+esc(r.url)+'" rel="noopener noreferrer" target="_blank">'+esc(r.title)+' ↗</a>'+(r.filePage?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(r.filePage)+'">查看文件版本</a>':'')+(r.at?'<br>该文件版本日期 '+esc(r.at.slice(0,10)):'')+'</div>')
    const target=entry.lastElementChild
+   if(r.filePage||log.provider==='commons')button(target,'追踪历史版本',()=>prepare(r.filePage||r.url))
    const note=document.createElement('small')
    note.textContent=r.verification?.label||''
    note.style.display='block'
@@ -77,6 +108,11 @@ async function originView(d,paint,past=false){
  el('originThumb').src=d.image
  el('originTitle').textContent=p.joint.headline
  status.textContent=''
+ const name=el('publicFilename')
+ name.value=''
+ function prepare(file){
+  choice.value='versions';describe();name.value=file;name.focus();name.scrollIntoView({block:'center'})
+ }
  choice.value='commons'
  el('visionChoice').disabled=true
  go.disabled=true
@@ -98,12 +134,13 @@ async function originView(d,paint,past=false){
   }catch{note.textContent='比对未完成，请检查文件格式和尺寸。'}
   finally{busy=false;go.disabled=false;el('originClose').disabled=false}
  }
- originHistory(p,verify)
+ originHistory(p,verify,prepare)
  dlg.showModal()
  dlg.scrollTop=0
  if(past)el('webMatches').scrollIntoView({block:'nearest'})
  function describe(){
-  el('originNotice').textContent=choice.value==='bailian'?
+  name.hidden=choice.value!=='versions'
+  el('originNotice').textContent=choice.value==='versions'?'仅向 Wikimedia Commons 发送公开文件名，查询最近 50 条上传记录。文件指纹在本机比对，不发送图片。':choice.value==='bailian'?
    '向阿里云百炼发送去除元数据的待核图预览，按账户计费。只列出搜图工具返回的候选链接。视觉相似不能证明原始出处。':choice.value==='vision'?
    '向 Google Cloud Vision 发送去除元数据的待核图预览，查找包含整图或局部图片的网页。可能产生费用。':
    '仅向 Wikimedia Commons 发送 SHA-1 文件指纹。只匹配相同文件，压缩、截图后通常无法命中。文件版本日期不能证明首发或拍摄时间。'
@@ -137,17 +174,18 @@ async function originView(d,paint,past=false){
  }catch(e){local.textContent=e.message}
  go.onclick=async()=>{
   if(go.disabled||busy)return
+  if(choice.value==='versions'&&!name.value.trim()){name.focus();status.textContent='请先填写公开文件名或文件页链接。';return}
   busy=true;go.disabled=true;choice.disabled=true;el('originClose').disabled=true
   status.textContent='正在查询匹配记录…'
   try{
-   const r=await api('origin',{...payload,provider:choice.value,confirmed:true})
+   const r=await api('origin',{...payload,provider:choice.value,filename:choice.value==='versions'?name.value.trim():undefined,confirmed:true})
    if(r.error)throw Error(r.error)
    ;(p.web??=[]).push(r.result)
    p.joint=r.joint
-   paint();originHistory(p,verify)
+   paint();originHistory(p,verify,prepare)
    el('originTitle').textContent=p.joint.headline
    status.textContent='已保存本次结果'
-   el('webMatches').firstElementChild.scrollIntoView({block:'nearest'})
+   el('webMatches').firstElementChild?.scrollIntoView({block:'nearest'})
   }catch(e){status.textContent=e.message}
   finally{busy=false;go.disabled=false;choice.disabled=false;el('originClose').disabled=false}
  }

@@ -21,8 +21,8 @@
 <div class="originLead"><img id="originThumb" alt="待核图"><strong id="originTitle"></strong></div>
 <h3>本机历史</h3><div id="localMatches"></div>
 <h3>联网查询</h3>
-<div class="originOptions"><select id="provider" aria-label="搜图服务"><option value="commons">Commons · 文件指纹</option><option value="bailian">百炼 · 互联网图搜图</option><option value="vision" id="visionChoice" disabled>Google · 未配置密钥</option></select><button id="originGo" class="blue">确认查询</button></div>
-<p id="originNotice"></p><div id="originStatus" role="status"></div><div id="webMatches"></div>
+<div class="originOptions"><select id="provider" aria-label="搜图服务"><option value="commons">Commons · 文件指纹</option><option value="versions">Commons · 版本追踪</option><option value="bailian">百炼 · 互联网图搜图</option><option value="vision" id="visionChoice" disabled>Google · 未配置密钥</option></select><button id="originGo" class="blue">确认查询</button></div>
+<input id="publicFilename" hidden aria-label="Commons 公开文件名" placeholder="粘贴 Commons 文件页网址或输入 File:Example.jpg" maxlength="1400"><p id="originNotice"></p><div id="originStatus" role="status"></div><div id="webMatches"></div>
 </dialog><dialog id="caseDialog"><div class="caseHead"><nav><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#3859e6"/><path d="M8 16h4c5 0 2-8 8-8h4M12 16h12M12 16c5 0 2 8 8 8h4" fill="none" stroke="white" stroke-width="1.7"/><g fill="white"><circle cx="8" cy="16" r="3"/><circle cx="24" cy="8" r="2"/><circle cx="24" cy="16" r="2"/><circle cx="24" cy="24" r="2"/></g></svg>证据树 <small id="caseTitle"></small><span></span><button id="caseClose">关闭</button></nav><div id="caseRoute"></div><details id="caseSteps"><summary></summary><div id="caseFlow"></div></details></div>
 <div class="caseGrid"><div><h4>原始主张　<small id="claimCount"></small></h4><div id="claimList"></div></div>
 <div><h4>证据与缺口</h4><div id="links"></div></div>

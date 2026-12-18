@@ -75,7 +75,16 @@ def markup(items):
                 for tag,msg in p['joint']['facts']:
                     if tag=='模型' and detector.get('passes'):continue
                     content.append('<p>'+e(tag)+'　'+e(msg)+'</p>')
+            if p.get('joint',{}).get('timeline'):
+                content.append('<h3>图片时间线</h3><p>上传时间按 UTC 记录。上传记录不能单独证明拍摄时间或首次发布。</p>')
+                for event in p['joint']['timeline']:
+                    content.append('<p>'+e(event['day'])+' '+e(event.get('utc'))+' · '+e(event['kind'])+' · '+link(event['title'],event.get('url'))+'</p>')
             for log in p.get('web',[]):
+                if log['provider']=='versions':
+                    content.append('<p>Commons 版本追踪 · '+e(log['checked'])+(' · 仅查最近 50 条' if log.get('truncated') else '')+'</p>')
+                    for r in log['rows']:
+                        content.append('<p>'+link(r['title'],r['url'])+' · '+e(r['at'])+' · '+e(r['kind'])+' · SHA-1 '+e(r.get('sha1'))+'</p>')
+                    continue
                 content.append('<h3>'+e(log['provider'])+'　'+e(log['checked'])+'</h3>')
                 for r in log['rows']:content.append('<p>'+link(r['title'],r['url'])+'　'+e(r['kind'])+'　'+e(r.get('at'))+(' · 用户选取文件 '+e(r['verification']['label'])+' · SHA-256 '+e(r['verification']['sha256']) if r.get('verification') else '')+'</p>')
         content.append('<h2>研判记录</h2><p>'+e(d['answer'].split('补证摘录｜')[0].strip()).replace('\n\n','\n')+'</p>')
@@ -120,4 +129,3 @@ def pdf(items):
             return page.pdf(format='A4',print_background=True,display_header_footer=True,
                 header_template='<span></span>',footer_template='<div style="font:9px Arial;color:#667799;margin:0 16mm;width:100%">'+code+'　 /　 <span class="pageNumber"></span> · <span class="totalPages"></span></div>'),code
         finally:browser.close()
-

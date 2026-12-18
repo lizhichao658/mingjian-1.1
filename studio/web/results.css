@@ -106,3 +106,11 @@
 .batchReview p{margin:8px 0}
 .batchReview small{display:block;color:#536c67}
 .batchReview button{margin-top:8px}
+
+#publicFilename{width:100%;box-sizing:border-box;padding:10px;margin-top:10px;border-radius:9px;border:1px solid #aab9d3;background:transparent;color:inherit}
+.versionList{margin:14px 0;padding:0 14px 12px;border:1px solid #aab9d370;border-radius:14px;overflow-wrap:anywhere}
+.versionRow{display:grid;grid-template-columns:106px 1fr;gap:10px;font-size:13px;padding:10px 0}
+.versionRow time{font-variant-numeric:tabular-nums}
+.versionRow>div{padding-left:12px;border-left:3px solid #b8c4db}
+.versionRow.exactFile>div{border-color:#269983}
+.versionList summary,.pastSearch summary{cursor:pointer;font-size:13px;margin:8px 0}
