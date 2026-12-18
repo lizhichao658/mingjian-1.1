@@ -11,6 +11,7 @@ KINDS=[('排名',RANK),('价格',SALE),('事件',EVENT),('时间',DATE)]
 
 def ranking_claim(text):
     stripped=re.sub(r'(?:不代表|并非|未获|从未获得|不保证|不承诺|未达到|不是)[^，,。；;！？\n]{0,15}(?:销量第一|排名第一|冠军|全国第一)', '',text)
+    stripped=re.sub(r'(?<!销量)(?<!销售)(?<!人气)(?<!排名)冠军(?=在|曾|来|住|入住|参加|出席|推荐|代言|同款|选手|运动员)', '',stripped)
     return re.search(r'销量|排名|冠军|第一(?!次|步|天|轮|阶段|个月|季度|份|条|章|节|期|批|件|年|课|页|位顾客)',stripped)
 
 def plan(raw,mode,kind):

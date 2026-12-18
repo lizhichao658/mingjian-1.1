@@ -55,3 +55,11 @@ class Semantic(TestCase):
         self.assertNotIn('signal',decode(dict(sample,signal='伪造类别')))
         with self.assertRaises(ValueError):
             decode(dict(sample,quote='虚构的原文'))
+
+    def test_scope_limits(self):
+        from council import limited_scope
+        self.assertTrue(limited_scope('样本外推','这次仅测试两款，其他型号尚未验证。'))
+        self.assertFalse(limited_scope('样本外推','其他型号尚未验证，但一定都能用。'))
+        from investigation import ranking_claim
+        self.assertFalse(ranking_claim('冠军曾到店参加活动'))
+        self.assertTrue(ranking_claim('销量冠军在此展示'))
