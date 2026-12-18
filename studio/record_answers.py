@@ -1,0 +1,58 @@
+"""Answer narrow record lookups from saved evidence, preserving sources and turn boundaries."""
+import re
+from scene import LABELS,extract
+
+def differences(photo):
+    for f in photo.get('fields',[]):
+        if not f['same']:yield f
+    for f in photo.get('scene',[]):
+        if f['status']=='文字差异':yield f
+
+def carried(base,prior,proof):
+    rows=[]
+    for f in differences(base.get('photo',{})):
+        label=f['name']
+        detail=f'第 {prior+1} 轮{label}，输入“{f["text"]}”，图中识别“{f["ocr"]}”。'
+        mentioned=list(dict.fromkeys(v for k,v in extract(proof) if k==label))
+        if mentioned:detail+='补证提及“'+'、'.join(mentioned[:3])+'”，需核对来源及版本。'
+        else:detail+='原始差异仍需核对。'
+        rows.append(dict(name=label,detail=detail,index=f['index'],round=prior))
+    return rows
+
+def photo_answer(question,base,start):
+    if not re.search('谁|什么|哪|多少|一样|相同|一致|对得上|有差|区别|不同|比对|核对',question):return
+    if not re.search('图|海报|照片|画面|识别|原文|最初|一致|相同|一样|对得上',question):return
+    if re.search('为什么|原因|如何|怎么|改写|整理|生成|建议|翻译|通知|哪个对|真假|真伪|真实吗|补证|最新|后来|第二张|第[0-9一二三四五六七八九十]+轮',question):return
+    photo=base.get('photo',{})
+    answers=[]
+    refs=[]
+    for f in photo.get('scene',[])+photo.get('fields',[]):
+        name=f['name']
+        if not re.search(LABELS.get(name,name),question):continue
+        if name=='活动地点' and '拍摄地点' in question and '活动地点' not in question:continue
+        seen=f['ocr']
+        line='第 '+str(start+1)+' 轮'+name+'，'
+        line+=('图中识别为“'+seen+'”' if seen else '图中未识别到对应信息')+'，你输入的是“'+f['text']+'”。'
+        status=f.get('status') or ('文字一致' if f.get('same') else '文字差异')
+        line+=dict(文字差异='两处文字不一致。',文字一致='两处文字一致。',署名一致='两处署名一致。',多项待核='有多项记录，请逐项核对。',范围待核='可能存在简称或范围差异。',缺少图证='暂时无法比对。')[status]
+        if f.get('tip'):line+=f['tip']
+        if isinstance(f.get('index'),int):refs.append(dict(round=start,index=f['index'],name=name))
+        answers.append(line)
+    if answers:return dict(answer='\n'.join(answers),anchors=refs)
+
+def answer(question,base,start,history,proof):
+    direct=photo_answer(question,base,start)
+    if direct:return direct
+    last=next((d for d in reversed(history[start:]) if d['kind']!='追问'),None)
+    if not last or not last.get('coverage'):return
+    q=re.sub(r'\s','',question)
+    if not (re.fullmatch(r'(?:这|这些|这份|现在|目前|那|那现在|材料|证据|还|补证|我|我们|请问)*(?:需要补充什么|还差什么|缺什么|缺哪些材料|缺少什么|需要哪些材料)[？?。！!，,]*(?:请)?(?:简短|简单|简要)?(?:列出|说明)?[。！!？?]*',q)
+            or re.fullmatch(r'(?:这|这些|这份|现在|材料|证据|能|可以|否|足以|支持|证明|说明|覆盖|我的|已经|是否|目前|补证|了)+(?:连续[三3]年)?(?:全国)?(?:销量|销售额|排名)(?:第一|冠军|第1)?[了吗呢？?。]*',q)):
+        return
+    for metric in ('销量','销售额','全国'):
+        if metric in q and metric not in base['raw']:return
+    lines=['目前不能仅凭这些材料确认排名。']
+    for r in last['coverage']:
+        lines.append(r['label']+' · '+('提及'+r['seen']+'。' if r['seen'] else '')+r['tip'])
+    lines.append('统计口径 · '+next((s.split('｜',1)[1] for s in last.get('flags',[]) if s.startswith('统计口径｜')),'请核对榜单发布方和统计单位。'))
+    return dict(answer='\n'.join(lines),anchors=[],scopeRound=next(i for i in range(len(history)-1,start-1,-1) if history[i] is last))

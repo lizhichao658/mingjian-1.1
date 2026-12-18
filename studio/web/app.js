@@ -86,6 +86,10 @@ function inspect(n,latest=n,focus='',manual=true){
  if(manual&&innerWidth<=720)side.scrollIntoView()
 }
 function ask(t){kind.value='追问';kind.onchange();input.value=t;input.focus()}
+function inspectEvidence(n,manual=true){
+ const d=items[n],ref=d.anchors?.[0]
+ inspect(ref?.round??d.scopeRound??n,n,ref?.index??'',manual)
+}
 function show(v){
  el('maskText').hidden=true;chat=v?.chat||'';items=v?.items||[];attach();input.value=''
  document.body.classList.toggle('chat',!!items.length)
@@ -100,7 +104,7 @@ function show(v){
  let row=document.createElement('div');row.className='actions';feed.append(row)
  if(d.mode==='营销自检'&&d.kind==='分析'&&!reply.querySelector('.investLaunch'))button(row,'文案整改',()=>openRepair(n))
  button(row,'联网溯源',()=>startLookup(n)).className='online'
- button(row,'查看依据',()=>inspect(n))
+ button(row,'查看依据',()=>inspectEvidence(n))
  if(d.coverage?.length)button(row,'定位主张',()=>inspect(d.origin,n,d.coverage[0].target==='全国'?'全国':'连续'))
  if(d.flags?.some(f=>f.startsWith('优惠条件')))button(row,'定位门槛',()=>inspect(d.origin,n,'满'))
  if(n!==items.length-1){if(d.kind==='分析')button(row,'修改复检',()=>revise(d.origin??n));return}
@@ -109,7 +113,7 @@ function show(v){
  if(d.kind==='分析'&&d.mode==='营销自检'&&d.image&&!d.diff&&d.raw.includes('青岚茶社'))button(row,'载入示例证明',()=>{kind.value='补证';kind.onchange();demo('proof.png')})
  if(d.kind==='分析'||Number.isInteger(d.origin))button(row,'修改复检',()=>revise(d.origin??n))
  })
- if(items.length){inspect(items.length-1,items.length-1,'',false);feed.scrollTop=Math.max(0,feed.scrollTop+feed.lastElementChild.previousElementSibling.previousElementSibling.getBoundingClientRect().top-feed.getBoundingClientRect().top-12);if(innerWidth<=720)$('section').scrollTop=0}
+ if(items.length){inspectEvidence(items.length-1,false);feed.scrollTop=Math.max(0,feed.scrollTop+feed.lastElementChild.previousElementSibling.previousElementSibling.getBoundingClientRect().top-feed.getBoundingClientRect().top-12);if(innerWidth<=720)$('section').scrollTop=0}
  historyView()
 }
 kind.onchange=()=>{resetRevision();mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片、PDF…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}

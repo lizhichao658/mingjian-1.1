@@ -125,3 +125,6 @@
 .photoSummary .sceneRows button{margin:0;padding:0;border:0;background:transparent;color:#375aca;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .evidenceLimits>div{padding-top:8px}
 @media(max-width:550px){.sceneRows>div{padding:8px 6px;gap:5px;font-size:12px}.photoSummary .sceneRows button{font-size:12px}}
+
+.recordRefs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;margin-top:12px;color:var(--muted)}
+.recordRefs button{border:1px solid #839ce666;color:var(--tone,#395cca);background:transparent;padding:6px 10px;border-radius:8px;cursor:pointer}

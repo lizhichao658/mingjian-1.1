@@ -53,6 +53,20 @@ function review(d,n){
   }
   if(d.kind==='补证')node.insertAdjacentHTML('beforeend','<small>仅提取材料中的字面信息，来源及真实性仍需确认。</small>')
  }
+ if(d.recordAnswer){
+  const ref=document.createElement('div')
+  ref.className='recordRefs'
+  ref.textContent='依据本次会话的已保存记录'
+  for(const a of d.anchors||[])button(ref,'定位'+a.name+' ↗',()=>openPhoto(items[a.round],'文字',a.index))
+  if(Number.isInteger(d.scopeRound))button(ref,'查看第 '+(d.scopeRound+1)+' 轮证据 ↗',()=>openMap(d.scopeRound))
+  node.append(ref)
+ }
+ if(d.carried?.length){
+  const ref=document.createElement('div')
+  ref.className='recordRefs'
+  for(const a of d.carried)button(ref,'复查原图 · '+a.name,()=>openPhoto(items[a.round],'文字',a.index))
+  node.append(ref)
+ }
  intelligence(node,d,n)
  if(d.notes.length)node.insertAdjacentHTML('beforeend','<div class="note">'+esc(d.notes.join(' '))+'</div>')
  return node
