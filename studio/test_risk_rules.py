@@ -31,3 +31,8 @@ class RiskRules(unittest.TestCase):
     def test_different_sectors(self):
         for text in ('限量８套，买贵三倍赔','保底收入8000元','百分百下款','七天见效','年化收益率达30%'):
             self.assertTrue(screen(text),text)
+
+    def test_scope(self):
+        self.assertFalse(screen('本品不能用于治疗鼻炎。不承诺7天美白。'))
+        self.assertEqual([r['matchedText'] for r in screen('治疗鼻炎')],['治疗鼻炎'])
+        self.assertTrue(screen('从410分提高到570分'))

@@ -21,12 +21,13 @@ function disclaimed(text,start){
 }
 const source=fs.readFileSync(0,'utf8')
 const {text,at}=normalized(source)
-const found=[],seen=new Set()
+const found=[],seen=new Set(),excluded=[]
 for(let offset=0;offset<text.length;offset+=2800){
  const a=engine.analyze(text.slice(offset,offset+3000),{scene:'other'})
  for(const v of a.violations){
   const pos=offset+v.start
-  if((offset&&v.end<=200)||disclaimed(text,pos))continue
+  if(offset&&v.end<=200)continue
+  if(disclaimed(text,pos)){excluded.push([at[pos],at[offset+v.end-1]+1]);continue}
   const key=v.entryId+'@'+v.matchedText
   if(seen.has(key))continue
   seen.add(key)
@@ -34,4 +35,8 @@ for(let offset=0;offset<text.length;offset+=2800){
   found.push({...v,start,end,violationId:v.entryId+'@'+start+'-'+end,matchedText:source.slice(start,end)})
  }
 }
-console.log(JSON.stringify(found))
+// A short generic match inside a longer claim must respect the same negation.
+const results=found.filter(v=>!excluded.some(([a,b])=>a<=v.start&&v.end<=b)&&
+ !found.some(w=>w.start<=v.start&&v.end<=w.end&&w.end-w.start>v.end-v.start&&
+ (w.category===v.category||/^(治疗|原价|最安全|国家级|官方认证|国家认证|有机产品|非遗|顶级|美白)$/.test(v.matchedText))))
+console.log(JSON.stringify(results))
