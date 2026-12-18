@@ -1,9 +1,39 @@
 function jointReport(p){
  if(!p.joint)return ''
  return [p.joint.headline,...p.joint.facts.map(f=>f.join(' · ')),
+  ...(p.joint.basis||[]).map(r=>r.level+' · '+r.source+' · '+r.limit),
   ...(p.joint.timeline||[]).map(r=>r.day+' · '+r.kind+' · '+r.title+' '+r.url),
   ...(p.web||[]).flatMap(log=>[log.provider+' · 查询时间 '+log.checked,...log.rows.map(r=>r.title+' '+r.url+' '+r.at+' '+(r.filePage||'')+' '+(r.verification?.label||''))]),
   p.detector?.passes?'生成特征筛查 · '+p.detector.model+' · '+p.detector.state+'。无法排除误报或漏检。':p.detector?'实验分数 '+p.detector.model+' · 原样 '+p.detector.raw+' · 重压缩 '+p.detector.jpeg+'，不计入真伪判断。':''].join('\n')
+}
+function renderEvidence(block,d){
+ const p=d.photo
+ if(p.scene?.length){
+  const table=document.createElement('div')
+  table.className='sceneRows'
+  table.innerHTML='<div class="sceneHead"><b>核对项</b><b>输入文字</b><b>画面识别</b><b>核对结果</b></div>'
+  for(const r of p.scene){
+   const row=document.createElement('div')
+   row.className=r.status==='文字差异'?'sceneMismatch':''
+   row.innerHTML='<strong>'+esc(r.name)+'</strong><div>'+esc(r.text)+'</div><div></div><b>'+esc(r.status)+'</b>'
+   const cell=row.children[2]
+   if(Number.isInteger(r.index)){
+    const btn=button(cell,r.ocr+' ↗',()=>openPhoto(d,'文字',r.index))
+    btn.setAttribute('aria-label','定位'+r.name+' · '+r.ocr)
+   }else cell.textContent=r.ocr||'未识别'
+   table.append(row)
+  }
+  block.append(table)
+  const tips=document.createElement('details')
+  tips.innerHTML='<summary>怎样核对这些标注？</summary>'+[...new Set(p.scene.map(r=>r.tip))].map(s=>'<p>'+esc(s)+'</p>').join('')
+  block.append(tips)
+ }
+ if(p.joint.basis?.length){
+  const panel=document.createElement('details')
+  panel.className='evidenceLimits'
+  panel.innerHTML='<summary>证据类型与局限 · '+p.joint.basis.length+' 项</summary>'+p.joint.basis.map(r=>'<div><b>'+esc(r.level)+'　'+esc(r.source)+'</b><small>'+esc(r.limit)+'</small></div>').join('')
+  block.append(panel)
+ }
 }
 function jointCard(box,d){
  const p=d.photo
@@ -13,6 +43,7 @@ function jointCard(box,d){
  box.append(block)
  function paint(){
   block.innerHTML='<strong>'+esc(p.joint.headline)+'</strong>'
+  renderEvidence(block,d)
   const facts=p.joint.facts.filter(([key])=>!['图文','纹理','模型','像素'].includes(key))
   for(const [key,msg] of facts.slice(0,5))block.insertAdjacentHTML('beforeend','<div class="fact"><b>'+esc(key)+'</b>'+esc(msg)+'</div>')
   if(p.detector){

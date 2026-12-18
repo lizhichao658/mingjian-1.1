@@ -114,3 +114,14 @@
 .versionRow>div{padding-left:12px;border-left:3px solid #b8c4db}
 .versionRow.exactFile>div{border-color:#269983}
 .versionList summary,.pastSearch summary{cursor:pointer;font-size:13px;margin:8px 0}
+
+.sceneRows{border:1px solid #9bacc94d;border-radius:12px;overflow:hidden;margin:12px 0;font-size:13px}
+.sceneRows>div{display:grid;align-items:center;grid-template-columns:1fr 1.4fr 1.5fr 1fr;gap:8px;padding:11px 12px;overflow-wrap:anywhere}
+.sceneRows>div+div,.evidenceLimits>div+div{border-top:1px solid #9bacc93b}
+.sceneHead{background:#869acf16;font-size:12px}
+.sceneMismatch{background:#f7a33413}
+.sceneMismatch>b{color:#a24913}
+.night .sceneMismatch>b{color:#ffc18e}
+.photoSummary .sceneRows button{margin:0;padding:0;border:0;background:transparent;color:#375aca;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.evidenceLimits>div{padding-top:8px}
+@media(max-width:550px){.sceneRows>div{padding:8px 6px;gap:5px;font-size:12px}.photoSummary .sceneRows button{font-size:12px}}

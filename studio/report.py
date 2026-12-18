@@ -75,6 +75,14 @@ def markup(items):
                 for tag,msg in p['joint']['facts']:
                     if tag=='模型' and detector.get('passes'):continue
                     content.append('<p>'+e(tag)+'　'+e(msg)+'</p>')
+            if p.get('scene'):
+                content.append('<h3>图文标注核对</h3>')
+                for r in p['scene']:
+                    content.append('<p>'+e(r['name'])+' · '+e(r['status'])+'　文字 '+e(r['text'])+' / 图中 '+e(r['ocr'] or '未识别到同项')+'<br>'+e(r['tip'])+'</p>')
+            if p.get('joint',{}).get('basis'):
+                content.append('<h3>证据类型与局限</h3>')
+                for r in p['joint']['basis']:
+                    content.append('<p>'+e(r['level'])+' · '+e(r['source'])+'　'+e(r['limit'])+'</p>')
             if p.get('joint',{}).get('timeline'):
                 content.append('<h3>图片时间线</h3><p>上传时间按 UTC 记录。上传记录不能单独证明拍摄时间或首次发布。</p>')
                 for event in p['joint']['timeline']:
