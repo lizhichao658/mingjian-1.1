@@ -4,6 +4,7 @@ from datetime import datetime,timezone
 from urllib.parse import urlsplit,quote,unquote
 import cv2,numpy as np
 from version_history import timeline
+from scene import basis
 from council import NoRedirect,credential
 from provenance import category
 
@@ -173,10 +174,12 @@ def assessment(item):
     elif any(not f['same'] and f.get('changedArea') for f in p['fields']):
         headline='图文数值不符，且识别框内存在版本差异，请优先核对原件'
     elif conflict:headline='文字与图片识别存在差异，优先核对原图'
+    elif any(r['status']=='文字差异' for r in p.get('scene',[])):
+        headline='图文标注存在差异，请核对'+ '、'.join(r['name'] for r in p['scene'] if r['status']=='文字差异')
     elif p.get('pair',{}).get('regions'):headline='两图存在局部差异，请核实各版本来源'
     elif any(e['kind']=='同指纹上传' for e in events):headline='找到同指纹上传记录，请核对发布背景与拍摄时间'
     elif p.get('web') and all(log.get('provider')=='versions' for log in p['web']):headline='同名版本未匹配待核指纹，无法确认图片出处'
     elif any(log['rows'] for log in p.get('web',[])):headline='找到候选来源，需核对是否同图及其发布上下文'
     else:headline='现有证据不足以判定真伪，建议追查来源'
-    return dict(headline=headline,facts=facts,timeline=events)
+    return dict(headline=headline,facts=facts,timeline=events,basis=basis(item,events))
 

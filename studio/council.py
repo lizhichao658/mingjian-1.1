@@ -141,6 +141,8 @@ def analyze(item,claim,proof,timed,history):
             item['answer']=out['answer']
         return
 
+    if item.get('photo',{}).get('scene'):
+        materials['图文标注核对']=item['photo']['scene']
     discover=item.get('route',{}).get('rules',False)
     prompt='提取最值得查证的主张。JSON 字符串字段 quote 逐字摘录原文中一个连续片段，不加引号，gap 指出推理缺口，限80字。'
     if discover:
@@ -148,7 +150,7 @@ def analyze(item,claim,proof,timed,history):
     with ThreadPoolExecutor(max_workers=2) as pool:
         task=pool.submit(request,'拆解',prompt,dict(materials))
         if item['image']:
-            vision=request('读图','独立描述图片主体、场景及可见文字，特别注意小字、日期及限制。不要推测真伪、拍摄地点或时间。JSON 字符串字段 observation，限100字。',{},[item['image']])
+            vision=request('读图','独立描述图片主体、场景及可见文字，特别注意小字、日期及限制。可见的活动名称、地点、主办方和人物署名逐字摘录，不能通过外貌识别身份或从背景推断拍摄地点、时间及真伪。JSON 字符串字段 observation，限100字。',{},[item['image']])
             if vision:
                 result['读图']=vision
         if extracted:=task.result():

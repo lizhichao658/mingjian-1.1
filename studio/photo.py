@@ -1,5 +1,6 @@
 from declarations import declarations
 from origins import phash
+import scene
 """Local image evidence. No authenticity probability or vendor attribution."""
 import base64
 import hashlib
@@ -155,7 +156,7 @@ def semantics(text,boxes):
     return found
 
 def scan(img,info,text,boxes,reference):
-    report=dict(info=info,residual=residual(img),copies=duplicates(img),fields=semantics(text,boxes))
+    report=dict(info=info,residual=residual(img),copies=duplicates(img),fields=semantics(text,boxes),scene=scene.fields(text,boxes))
     if reference:
         ref,metadata=read(reference)
         report['pair']=dict(compare(img,ref,boxes),image=preview(ref),info=metadata)
@@ -175,6 +176,8 @@ def describe(report):
     if report['copies']:lines.append('发现像素完全相同的重复纹理，也可能是重复设计。')
     for f in report['fields']:
         lines.append(f['name']+' · 文本 '+f['text']+' / 图中识别 '+f['ocr']+('，一致' if f['same'] else '，请核对差异'))
+    for row in report.get('scene',[]):
+        lines.append(row['name']+' · '+row['status']+' · 文字 '+row['text']+' / 图中 '+(row['ocr'] or '未识别到同项'))
     if 'pair' in report and any(f.get('changedArea') for f in report['fields']):
         lines.append('版本差异落在文字框内，请放大核对字符和背景。')
     if 'pair' in report:lines.append('参考图对比 · '+report['pair']['status'])

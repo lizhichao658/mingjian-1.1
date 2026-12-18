@@ -1,5 +1,6 @@
 """Deterministic routing and evidence links. No implicit paid calls."""
 import re
+from scene import extract
 from datetime import datetime, timezone
 from hashlib import sha256
 
@@ -78,6 +79,12 @@ def build(item,history):
         for f in base.get('photo',{}).get('fields',[]):
             if c['box']==f['index'] or (c['box'] is None and f['text'] in c['quote']):
                 link(f['name'],'一致' if f['same'] else '有差异','文字 '+f['text']+' / 识别 '+f['ocr'],start,f['index'])
+        scene=base.get('photo',{}).get('scene',[])
+        labels=set(extract(c['quote'])) if scene and c['box'] is None else set()
+        for f in scene:
+            if (c['box'] is not None and c['box']==f['index']) or ((f['name'],f['text']) in labels):
+                state='有差异' if f['status']=='文字差异' else '待核实' if f['status'] in ('范围待核','多项待核','缺少图证') else '一致'
+                link(f['name'],state,'文字 '+f['text']+' / 图中 '+(f['ocr'] or '未识别到对应字段')+'。'+f['tip'],start,f['index'])
         if c['quote'] in prior:
             c['previous']=prior[c['quote']]['status']
         c['status']=next((s for s in ['有差异','范围不足','待补充','待核实','规则提示','待核对'] if any(f['state']==s for f in c['links'])),'待查证')

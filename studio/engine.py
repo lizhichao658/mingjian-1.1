@@ -124,7 +124,8 @@ def run(data,history,progress=None):
         item['sourceContext']=references(history[start:])
         origin_summary=next((i['photo']['joint'] for i in reversed(history[start:]) if i.get('photo',{}).get('joint')),None)
         if origin_summary:
-            item['sourceContext']+=' 图片核对记录，作为未验证材料：'+str(origin_summary)[:520]
+            original=next(i['photo'] for i in reversed(history[start:]) if i.get('photo',{}).get('joint'))
+            item['sourceContext']+=' 图片核对记录，作为未验证材料：'+str([origin_summary['headline'],original.get('scene',[]),origin_summary['facts']])[:840]
         if cloud:
             analyze(item,claim,proof,timed,history[start:])
             if item.get('answer'): return item
@@ -157,6 +158,9 @@ def run(data,history,progress=None):
     for field in item.get('photo',{}).get('fields',[]):
         if not field['same']:
             flags.append('图文核对｜'+field['name']+'在文字中为 '+field['text']+'，图片识别为 '+field['ocr']+'。请检查原图及识别结果。')
+    for row in item.get('photo',{}).get('scene',[]):
+        if row['status']=='文字差异':
+            flags.append('图文核对｜'+row['name']+'文字为“'+row['text']+'”，画面识别为“'+row['ocr']+'”。'+row['tip'])
     item['flags']=flags
     lines=[('已纳入补证，仍需核对以下内容。' if proof.strip() else '以下内容需要进一步核对。') if flags or rules else '现有检查未定位到明确的规则疑点，真实性仍需原始来源确认。']
     lines.extend(flags)
