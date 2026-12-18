@@ -2,7 +2,7 @@ function jointReport(p){
  if(!p.joint)return ''
  return [p.joint.headline,...p.joint.facts.map(f=>f.join(' · ')),
   ...(p.web||[]).flatMap(log=>[log.provider+' · 查询时间 '+log.checked,...log.rows.map(r=>r.title+' '+r.url+' '+r.at+' '+(r.filePage||'')+' '+(r.verification?.label||''))]),
-  p.detector?.passes?'生成特征双检 · '+p.detector.model+' · '+p.detector.state+'。无法排除误报或漏检。':p.detector?'实验分数 '+p.detector.model+' · 原样 '+p.detector.raw+' · 重压缩 '+p.detector.jpeg+'，不计入真伪判断。':''].join('\n')
+  p.detector?.passes?'生成特征筛查 · '+p.detector.model+' · '+p.detector.state+'。无法排除误报或漏检。':p.detector?'实验分数 '+p.detector.model+' · 原样 '+p.detector.raw+' · 重压缩 '+p.detector.jpeg+'，不计入真伪判断。':''].join('\n')
 }
 function jointCard(box,d){
  const p=d.photo
@@ -17,8 +17,11 @@ function jointCard(box,d){
   if(p.detector){
    const v=p.detector
    if(v.passes){
-    const stamp=x=>x===null?'不可用':x?'发现线索':'未命中'
-    block.insertAdjacentHTML('beforeend','<details class="screenCheck" '+(v.matched?'open':'')+'><summary>生成特征双检 · '+(v.matched?'需复核':'无法判断')+'</summary><div>'+esc(v.state)+'</div><div class="readings">原样 · '+stamp(v.passes[0])+'　JPEG 75 · '+stamp(v.passes[1])+'</div><small>同一模型 RAIW v12 检查两个版本。新增测试中，29 张生成图仅提示 8 张，28 张可检测真实图未见误报，另有 3 张尺寸不足。未命中不能证明真实，命中也需核对来源。</small></details>')
+    const stamp=x=>x===null?'不可用':x?'出现线索':'未命中'
+    const label=v.level==='compression'?'仅压缩版本有线索':v.matched?'原样与压缩版本一致':v.level==='unavailable'?'未完成':'无法判断'
+    const cells=v.passes.map((x,i)=>'<div><small>'+([p.info.previewOnly?'历史预览':'分析副本','JPEG 75','JPEG 65'][i])+'</small><b>'+stamp(x)+'</b></div>').join('')
+    const note=v.strategy==='conditional65'?'同一模型在不同压缩版本上比对。仅在分析副本未命中、JPEG 75 命中时追加 JPEG 65。':'历史记录使用同一模型检查两个版本。'
+    block.insertAdjacentHTML('beforeend','<details class="screenCheck" '+(v.matched||v.level==='compression'?'open':'')+'><summary>生成特征筛查 · '+label+'</summary><div class="passGrid">'+cells+'</div><div>'+esc(v.state)+'</div><small>'+note+' 重复命中不是独立证据，未命中不能证明真实。</small></details>')
    }else block.insertAdjacentHTML('beforeend','<details><summary>AI 生成特征 · 实验</summary><div>'+esc(v.model)+'　'+esc(v.state)+'</div><div class="readings">原样 '+v.raw.toFixed(3)+'　JPEG 75 '+v.jpeg.toFixed(3)+'</div><small>分值越高，模型给生成类别的权重越大。按 0.5 阈值，留出测试中 27 张真实图有 17 张误报，33 张生成图有 11 张漏报。仅作观察，不参与结论。</small></details>')
   }
   button(block,'查找图片来源',()=>originView(d,paint)).className='findOrigin'

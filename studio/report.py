@@ -63,9 +63,16 @@ def markup(items):
         content.append('</div>')
         if p:
             content.append('<h3>图像核验</h3><p>'+e(d.get('photoSummary'))+'</p><code>'+e(p['info']['sha'])+'</code>')
+            detector=p.get('detector') or {}
+            if detector.get('passes'):
+                labels=['历史预览' if p['info'].get('previewOnly') else '分析副本','JPEG 75','JPEG 65']
+                marks=[label+' · '+('不可用' if v is None else '出现线索' if v else '未命中') for label,v in zip(labels,detector['passes'])]
+                content.append('<aside>生成特征筛查 · '+e(detector.get('model'))+'<p>'+e('　'.join(marks))+'</p>'+e(detector.get('state'))+'<p>同一模型重复检查，不能单独判断真伪。</p></aside>')
             if p.get('joint') and (p.get('web') or p.get('pair') or p.get('fields')):
                 content.append('<aside>'+e(p['joint']['headline'])+'</aside>')
-                for tag,msg in p['joint']['facts']:content.append('<p>'+e(tag)+'　'+e(msg)+'</p>')
+                for tag,msg in p['joint']['facts']:
+                    if tag=='模型' and detector.get('passes'):continue
+                    content.append('<p>'+e(tag)+'　'+e(msg)+'</p>')
             for log in p.get('web',[]):
                 content.append('<h3>'+e(log['provider'])+'　'+e(log['checked'])+'</h3>')
                 for r in log['rows']:content.append('<p>'+link(r['title'],r['url'])+'　'+e(r['kind'])+'　'+e(r.get('at'))+(' · 用户选取文件 '+e(r['verification']['label'])+' · SHA-256 '+e(r['verification']['sha256']) if r.get('verification') else '')+'</p>')
