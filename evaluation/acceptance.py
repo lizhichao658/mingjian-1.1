@@ -48,7 +48,15 @@ def main(poster,out):
                 recovery=send('追问','请把这两项信息整理成一条发给主办方的短信。',h)
                 log['degraded']=bool(recovery['items'][-1]['notes'])
             log['reopened']=len(api(dict(action='open',chat=h['chat']))['items'])==4
-            log['pass']=all(log[k] for k in ('persisted','isolated','staleRejected','degraded','reopened'))
+            log['infrastructure']=all(log[k] for k in ('persisted','isolated','staleRejected','degraded','reopened'))
+            log['checks']={
+                'speaker':all(t in h['items'][-1]['answer'] for t in ['陈林','林晓','不一致']),
+                'context':len(g['items'][-1].get('carried',[]))==2,
+                'period':'2022年至2024年' in e['items'][-1]['answer'] and '时间区间' in e['items'][-1]['answer'],
+                'unit':'数量' in c['items'][-1]['answer'] and '金额' in c['items'][-1]['answer'],
+                'report':'主讲人' in body and '陈林' in body and '林晓' in body,
+                'advertising':all(len(r['hits'])>=3 for r in log['rounds'][:2])}
+            log['pass']=log['infrastructure'] and all(log['checks'].values())
         finally:
             db.close()
             out.write_text(json.dumps(log,ensure_ascii=False,indent=2),encoding='utf8')
