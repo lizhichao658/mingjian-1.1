@@ -95,6 +95,7 @@ function show(v){
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
  feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
+ if(d.trace?.length)button(feed.lastElementChild,'协作记录 ↗',()=>showWorkflow(n)).className='workflowOpen'
  const reply=review(d,n);photoCard(reply,d);mapLaunch(reply,d,n);arrangeResult(reply,d,n);addLookup(reply,d,n);feed.append(reply)
  let row=document.createElement('div');row.className='actions';feed.append(row)
  if(d.mode==='营销自检'&&d.kind==='分析'&&!reply.querySelector('.investLaunch'))button(row,'文案整改',()=>openRepair(n))

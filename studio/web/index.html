@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>明鉴 AI · MingJian Studio</title><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="tree.css"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="edition.css"><link rel="stylesheet" href="results.css"><body><aside><h2><img src="mark.svg" alt="" width="36" height="36">明鉴 <small>AI</small></h2>
+<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="tree.css"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="edition.css"><link rel="stylesheet" href="results.css"><link rel="stylesheet" href="workflow.css"><body><aside><h2><img src="mark.svg" alt="" width="36" height="36">明鉴 <small>AI</small></h2>
 <button id="fresh" class="blue"><i i="plus"></i>新建研判</button>
 <button id="library"><i i="book"></i>知识库</button><button id="health"><i i="shield"></i>环境自检</button>
 <label><i i="search"></i><input id="filter" placeholder="搜索会话"></label>
@@ -44,4 +44,8 @@
 <p>本地按句删减，不改原图。请核对 OCR、标价、适用条件及被删除的整句。未命中规则不代表内容已证实。</p>
 <div class="repairGrid"><div><b>原文与识别文字</b><div id="repairSource"></div></div><div><b>可编辑草稿</b><textarea id="repairText" aria-label="整改草稿"></textarea></div></div>
 <details class="changes"><summary>初稿修改理由</summary><div id="repairEdits"></div></details>
-<div id="repairResult"></div><p role="status" id="repairStatus"></p><nav><button id="repairTest">重新复检</button><span></span><button id="repairSave" class="blue">保存为新一轮</button></nav></dialog><script src="repair.js"></script></body></html>
+<div id="repairResult"></div><p role="status" id="repairStatus"></p><nav><button id="repairTest">重新复检</button><span></span><button id="repairSave" class="blue">保存为新一轮</button></nav></dialog><script src="repair.js"></script><dialog id="workflow" aria-labelledby="wfTitle">
+<nav><strong id="wfTitle">协作记录</strong><span></span><button id="wfClose">关闭</button></nav>
+<div id="wfStats"></div>
+<div class="wfGrid"><div id="wfList"></div><div id="wfDetail" aria-live="polite"></div></div>
+</dialog><script src="workflow.js"></script></body></html>
