@@ -30,7 +30,9 @@ function arrangeResult(node,d,n){
  if(map){
   const label=map.querySelector('strong')
   const action=map.querySelector('button')
-  map.replaceChildren(label,action)
+  map.replaceChildren(label)
+  if(claims.length)button(map,'核验清单',()=>openPlan(n)).className='planOpen'
+  map.append(action)
   header.append(map)
  }
  node.prepend(header)

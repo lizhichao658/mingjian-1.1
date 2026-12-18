@@ -55,3 +55,21 @@
 .night .chat [data-tone=review] .resultMeta span{background:#243c69;color:#bdd0ff}
 .night .chat [data-tone=difference] .resultMeta span{background:#532e31;color:#ffc0af}
 .chat #side button.focusWord{border:2px solid #e6a045;color:var(--ink);background:var(--card)}
+.chat .resultLead .investLaunch strong{margin-right:auto}
+.chat .planOpen,#planItems button{font-size:13px;color:var(--primary);border:1px solid var(--rule);background:var(--card);padding:6px 10px}
+#plan{width:min(94vw,660px);max-height:91dvh;background:var(--card);color:var(--ink)}
+#plan nav strong{font-size:20px}
+#plan p,#plan small{font-size:13px;color:var(--muted);display:block}
+#planSubject{width:100%;padding:10px;background:var(--soft);border:1px solid var(--rule);border-radius:10px;margin-bottom:8px}
+#planItems{max-height:38dvh;overflow:auto;scrollbar-width:thin}
+#planItems>div{position:relative;border:1px solid var(--rule);border-radius:12px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+#planItems>div:has(:checked){background:var(--soft);border-color:#7190e9}
+#planItems label{padding-right:95px;min-height:32px}
+#planItems button{position:absolute;right:9px;top:9px}
+#planItems small{margin-top:5px}
+#plan input[type=checkbox]{width:17px;height:17px;accent-color:#365aea}
+#planStatus{background:var(--mint);color:var(--teal);border-radius:8px;margin:10px 0;padding:9px 12px;overflow-wrap:anywhere}
+#planStop[hidden]{display:none}
+#plan button:disabled{opacity:.57;cursor:default}
+@media(max-width:720px){#plan{padding:14px}.resultLead .investLaunch strong{width:100%}.resultLead .investLaunch{flex-wrap:wrap}}
+#claimList .webHint{display:block;margin-top:5px}

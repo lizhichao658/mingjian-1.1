@@ -48,7 +48,9 @@ function addLookup(node,d,n){
  if(!d.lookups?.length)return
  const box=document.createElement('div')
  box.className='sourceBox'
- node.prepend(box)
+ const lead=node.querySelector('.resultLead')
+ if(lead)lead.after(box)
+ else node.prepend(box)
  drawLookup(box,d,n)
 }
 el('lookupCancel').onclick=()=>el('lookupDialog').close()

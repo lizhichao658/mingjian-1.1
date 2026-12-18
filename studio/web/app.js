@@ -95,7 +95,7 @@ function show(v){
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
  feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
- const reply=review(d,n);photoCard(reply,d);addLookup(reply,d,n);mapLaunch(reply,d,n);arrangeResult(reply,d,n);feed.append(reply)
+ const reply=review(d,n);photoCard(reply,d);mapLaunch(reply,d,n);arrangeResult(reply,d,n);addLookup(reply,d,n);feed.append(reply)
  let row=document.createElement('div');row.className='actions';feed.append(row)
  button(row,'联网溯源',()=>startLookup(n)).className='online'
  button(row,'查看依据',()=>inspect(n))

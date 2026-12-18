@@ -67,8 +67,8 @@ function openMap(n,selected=0){
   const nodes=c.links.slice()
   for(let i=d.origin;i<=n;i++){
    for(const log of items[i].lookups||[]){
-    if(log.query.trim()!==c.quote.trim())continue
-    for(const r of log.rows)nodes.push({label:r.host,state:r.state,detail:r.quote||r.snippet,reason:r.reason,url:r.url,round:i})
+    if((log.claim||log.query).trim()!==c.quote.trim())continue
+    for(const r of log.rows)nodes.push({label:r.host,state:r.state,detail:r.quote||r.snippet,reason:(log.claim&&log.claim!==log.query?'检索条件「'+log.query+'」 · ':'')+r.reason,url:r.url,round:i})
    }
   }
   if(!nodes.length)nodes.push({label:'证据缺口',state:'待查证',detail:'尚无直接对应这段原文的证明。可核对原始发布记录或补充材料。',round:d.origin,box:c.box})
@@ -99,8 +99,11 @@ function openMap(n,selected=0){
   selectEvidence(0)
  }
  invest.claims.forEach((c,i)=>{
+  const web=items.slice(d.origin??n,n+1).flatMap(x=>x.lookups||[]).filter(l=>(l.claim||l.query).trim()===c.quote.trim())
+  const states=new Set(web.flatMap(l=>l.rows.filter(r=>r.quote).map(r=>r.state)))
+  const hint=states.has('冲突')?(states.has('支持')?'网页引文有分歧':'有冲突引文'):states.has('支持')?'有支持引文':'缺少直接引文'
   const b=button(left,'',()=>selectClaim(i))
-  b.innerHTML='<small>'+String(i+1).padStart(2,'0')+'　'+esc(c.types.join(' / '))+'</small><div>'+esc(c.quote)+'</div><em>'+esc(c.previous&&c.previous!==c.status?c.previous+' → ':'')+esc(c.status)+'</em>'
+  b.innerHTML='<small>'+String(i+1).padStart(2,'0')+'　'+esc(c.types.join(' / '))+'</small><div>'+esc(c.quote)+'</div><em>'+esc(c.previous&&c.previous!==c.status?c.previous+' → ':'')+esc(c.status)+'</em>'+(web.length?'<small class="webHint">'+hint+'</small>':'')
  })
  selectClaim(selected)
  el('mapHint').textContent='建议下一步 · '+d.next.join('　')
