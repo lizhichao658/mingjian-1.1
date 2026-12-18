@@ -1,3 +1,4 @@
+from reassess import prepare,deliberate
 from origins import verify_candidate,assessment,historical,reverse
 import json,os,sqlite3,threading,uuid,webbrowser,sys
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
@@ -39,6 +40,23 @@ def api(p):
     if action=='search':
         return [dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in search(p['text'][:500])]
     items=[json.loads(r[0]) for r in db.execute('select payload from rounds where chat=? order by seq',(chat,))]
+    if action=='reassess':
+        idx,pos=p['index'],p['pos']
+        if type(idx)!=int or not 0<=idx<len(items) or p['version']!=len(items):raise ValueError()
+        item=items[idx]
+        logs=item.get('lookups',[])
+        if type(pos)!=int or not 0<=pos<len(logs):raise ValueError()
+        log=logs[pos]
+        plan=prepare(item,log)
+        if log.get('opinion'):return dict(plan=plan,opinion=log['opinion'])
+        if p.get('confirmed') is not True:return dict(plan=plan)
+        if p.get('key')!=plan['key'] or not plan['payload']['引文']:raise ValueError()
+        try:opinion=deliberate(plan)
+        except Exception:return {'error':'云端复核未完成或引用校验失败。保留本地比对，未自动重试。'}
+        log.update(plan=plan,opinion=opinion)
+        with db:
+            db.execute('update rounds set payload=? where seq=(select seq from rounds where chat=? order by seq limit 1 offset ?)',(json.dumps(item,ensure_ascii=False),chat,idx))
+        return dict(plan=plan,opinion=opinion)
     if action=='origin':
         idx=p['index']
         if type(idx) is not int or not 0<=idx<len(items) or p['version']!=len(items):raise ValueError()
@@ -93,6 +111,7 @@ def api(p):
         except Exception:
             return {'error':'联网检索未完成，请检查 DeepSeek 密钥、额度及网络。原研判已保留。'}
         if claim is not None:result['claim']=claim
+        result['plan']=prepare(item,result)
         logs.append(result)
         with db:
             db.execute('update rounds set payload=? where seq=(select seq from rounds where chat=? order by seq limit 1 offset ?)',(json.dumps(item,ensure_ascii=False),chat,idx))

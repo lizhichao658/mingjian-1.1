@@ -34,3 +34,16 @@ class PlanTests(unittest.TestCase):
         self.assertIn('error',self.api(dict(self.req,claim='连续三年',query='青岚 连续三年',count=1)))
         saved=self.api(dict(action='open',chat='test'))['items'][0]['lookups']
         self.assertEqual([log['claim'] for log in saved],['全国第一'])
+
+    @patch('reassess.call')
+    def test_confirm_and_reuse(self,model):
+        self.trace.return_value=dict(query='青岚 全国第一',rows=[dict(host='example.com',quote='已核对的网页原句',state='支持')])
+        self.api(self.req)
+        req=dict(action='reassess',index=0,pos=0,version=1,chat='test')
+        plan=self.api(req)['plan']
+        with self.assertRaises(ValueError):self.api(dict(req,confirmed=True,key='wrong'))
+        model.assert_not_called()
+        model.return_value=dict(ids=[1],text='仅供复核')
+        req.update(confirmed=True,key=plan['key'])
+        self.assertEqual(self.api(req),self.api(req))
+        self.assertEqual(model.call_count,2)
