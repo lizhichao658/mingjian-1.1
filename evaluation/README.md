@@ -25,3 +25,8 @@ cf7d89b 以第 6、11、29 组实测，三组正反例共六条，16 次调用�
 耗时统计从已解码图片开始，包含每个模型必要的预处理、JPEG 重编码及双版本推理，RAIW 在满足条件时另运行 JPEG65。排除首张及跳过项。批量任务并行运行，有资源竞争，仅供本机相对比较。
 
 执行 python evaluation/export_models.py ../../work/dev.jsonl ../../work/validation.jsonl ../../work/binary240.jsonl ../逐图.csv 可保存各版本命中及耗时。image_summary.json 为本轮汇总，image_predictions.csv 为逐图结果。current 表示 RAIW 来源稳定命中或 PE Tiny 双版本至少 0.95，binary 为 RAIW 原生合成双版本命中，binary_union 表示两种策略的并集。实验结果不参与默认提示。PE Small 两个下载地址返回 502，未获得可核验权重，未计入比较。
+
+## 多轮本机验收
+将 evaluation/scene_fixture.html 的 main 元素按浏览器原始尺寸截图保存为仓库同级的活动核验样例.png。执行 python evaluation/acceptance.py ../活动核验样例.png ../整体验收后.json。脚本使用临时 SQLite 库，调用本地规则、OCR 与图片模型，最后模拟知识库及问答不可用。记录来自服务层计时，未包括浏览器渲染和网络传输。
+
+宣传文本来自[新疆市场监管公开通报第二、四案](https://www.samr.gov.cn/zt/ndzt/2025n/ggf/alzs/art/2025/art_856bb47eb3554a029c0f6b2af56d928b.html)。两条摘录用于核查提示覆盖，不用命中数断定违法。首次验收脚本的 pass 仅检查基础设施，修订后还要求语义核对项通过。优化前后指标应逐轮比较。
