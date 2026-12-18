@@ -88,16 +88,25 @@ def api(p):
             seq=db.execute('select seq from rounds where chat=? order by seq limit 1 offset ?',(chat,idx)).fetchone()[0]
             return dict(matches=historical(db,item,seq),vision=bool(os.getenv('GOOGLE_CLOUD_VISION_API_KEY')))
         if p.get('confirmed') is not True:raise ValueError()
-        try:
-            result=reverse(item,p['provider'])
-        except TimeoutError:
-            return {'error':'查询超时，本次未得到可核验的结果。'}
-        except LookupError as err:
-            if isinstance(err,(KeyError,IndexError)):return {'error':'未收到有效匹配响应，请重试。'}
-            return {'error':'需要配置 GOOGLE_CLOUD_VISION_API_KEY 并启用 Web Detection。你仍可使用公共图库指纹查询。'}
-        except Exception:
-            if p['provider']=='bailian':return {'error':'百炼未完成图搜图，请检查北京地域的密钥、模型权限及网络。本次没有采信模型自述。'}
-            return {'error':'图片来源服务暂不可用，请检查网络和接口配置。'}
+        if p['provider']=='versions':
+            from version_history import versions,filename
+            from origins import read
+            try:name=filename(p.get('filename'))
+            except ValueError:return {'error':'请输入 Commons 文件页链接或公开图片文件名。'}
+            try:result=versions(item,name,read)
+            except LookupError:return {'error':'未查到公开文件版本，请检查文件名或跳转后的文件页。'}
+            except Exception:return {'error':'未取得有效的文件历史记录，请稍后重试。'}
+        else:
+            try:
+                result=reverse(item,p['provider'])
+            except TimeoutError:
+                return {'error':'查询超时，本次未得到可核验的结果。'}
+            except LookupError as err:
+                if isinstance(err,(KeyError,IndexError)):return {'error':'未收到有效匹配响应，请重试。'}
+                return {'error':'需要配置 GOOGLE_CLOUD_VISION_API_KEY 并启用 Web Detection。你仍可使用公共图库指纹查询。'}
+            except Exception:
+                if p['provider']=='bailian':return {'error':'百炼未完成图搜图，请检查北京地域的密钥、模型权限及网络。本次没有采信模型自述。'}
+                return {'error':'图片来源服务暂不可用，请检查网络和接口配置。'}
         phot=item['photo']
         phot.setdefault('web',[]).append(result)
         phot['joint']=assessment(item)

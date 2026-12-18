@@ -3,6 +3,7 @@ import json,os,re,urllib.request as http
 from datetime import datetime,timezone
 from urllib.parse import urlsplit,quote,unquote
 import cv2,numpy as np
+from version_history import timeline
 from council import NoRedirect,credential
 from provenance import category
 
@@ -139,29 +140,32 @@ def assessment(item):
         else:
             summary='两模型均无稳定提示，仍可能漏检生成图。'
         facts.append(['双模型',summary])
-    dates=re.findall(r'((?:19|20)\d\d)年(\d{1,2})月(\d{1,2})日',item['text'])
+    text=re.sub(r'((?:19|20)\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)',r'\1年\2月\3日',item['text'])
+    dates=re.findall(r'((?:19|20)\d\d)年(\d{1,2})月(\d{1,2})日',text)
     claimed=None
     tied=r'(?:(?:拍摄于|摄于|拍摄时间[为是：:]?|实拍于)\s*(?:19|20)\d\d年\d{1,2}月\d{1,2}日|(?:19|20)\d\d年\d{1,2}月\d{1,2}日\s*(?:拍摄|实拍|的现场照片))'
-    if len(dates)==1 and re.search(tied,item['text']):
+    if len(dates)==1 and re.search(tied,text) and not re.search('并非|不是|未必|疑问|是否|[?？]',text):
         try:claimed=datetime(*map(int,dates[0])).date()
         except ValueError:pass
-    earlier=False
+    events=timeline(item,claimed)
+    earlier=next((e['day'] for e in events if e['kind']=='同指纹上传' and claimed and
+                  (claimed-datetime.fromisoformat(e['day']).date()).days>1),None)
     if claimed:
         facts.append(['日期','文字提及的拍摄日 '+str(claimed)])
     if claimed and info['date'] and info['date'][:10].replace(':','-')!=str(claimed):
         facts.append(['时间','文字日期与文件标签不一致，请核对原文件、时区及设备时间。'])
     for log in p.get('web',[]):
         if not log['rows']:facts.append(['来源','本次查询未命中，不能由此证明原创。'])
+        if log.get('provider')=='versions':
+            hits=sum(r['kind']=='文件指纹匹配' for r in log['rows'])
+            facts.append(['版本',f"查到 {len(log['rows'])} 条上传记录，其中 {hits} 条与待核文件指纹相同。"+('仅查最近 50 条。' if log.get('truncated') else '')])
+            continue
         for index,r in enumerate(log['rows']):
             exact=r['kind'] in ('同文件','文件指纹匹配')
             if index<4:
                 facts.append(['来源',r['kind']+' · '+r['title']+(' · 文件版本日期 '+r['at'][:10] if exact and isinstance(r.get('at'),str) and r['at'] else '')])
             if r.get('verification'):
                 facts.append(['比对','用户选取的文件 · '+r['verification']['label']+'。未验证文件与网页的关联。'])
-            if claimed and exact and r.get('at'):
-                try:day=datetime.fromisoformat(r['at'].replace('Z','+00:00')).date()
-                except (ValueError,TypeError,AttributeError):continue
-                if (claimed-day).days>1 and (not earlier or day<earlier):earlier=day
     if earlier:facts.insert(0,['时间',f'已查到的同指纹版本最早为 {earlier}，早于所述拍摄日，需核实旧图新用。'])
     conflict=any(not f['same'] for f in p['fields'])
     if earlier:headline='发现更早的同文件记录，优先核对拍摄日期'
@@ -170,7 +174,9 @@ def assessment(item):
         headline='图文数值不符，且识别框内存在版本差异，请优先核对原件'
     elif conflict:headline='文字与图片识别存在差异，优先核对原图'
     elif p.get('pair',{}).get('regions'):headline='两图存在局部差异，请核实各版本来源'
+    elif any(e['kind']=='同指纹上传' for e in events):headline='找到同指纹上传记录，请核对发布背景与拍摄时间'
+    elif p.get('web') and all(log.get('provider')=='versions' for log in p['web']):headline='同名版本未匹配待核指纹，无法确认图片出处'
     elif any(log['rows'] for log in p.get('web',[])):headline='找到候选来源，需核对是否同图及其发布上下文'
     else:headline='现有证据不足以判定真伪，建议追查来源'
-    return dict(headline=headline,facts=facts)
+    return dict(headline=headline,facts=facts,timeline=events)
 
