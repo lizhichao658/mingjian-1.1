@@ -32,6 +32,8 @@ function arrangeResult(node,d,n){
   const action=map.querySelector('button')
   map.replaceChildren(label)
   if(claims.length)button(map,'核验清单',()=>openPlan(n)).className='planOpen'
+  const origin=d.origin??n
+  if(d.mode==='营销自检'&&items[origin]?.kind==='分析')button(map,'文案整改',()=>openRepair(origin)).className='planOpen'
   map.append(action)
   header.append(map)
  }

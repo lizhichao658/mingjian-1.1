@@ -40,4 +40,8 @@
 <p>确认后按顺序发送勾选文字和检索范围给 DeepSeek，网页正文片段由 DeepSeek Flash 比对。仅发送文字，不上传原图。按账户计费，不自动补查。</p>
 <div id="planStatus" role="status"></div>
 <nav><button id="planStop" hidden>本项结束后停止</button><span></span><button id="planRun" class="blue">确认联网</button></nav>
-</dialog><script src="plan.js"></script><dialog id="recheckDialog"><nav><strong>联合复核 · 发送预览</strong><span></span><button id="recheckClose">关闭</button></nav><div id="sentRefs"></div><p role="status" id="recheckNotice"></p><button class="blue" id="recheckAccept">确认调用模型</button></dialog><script src="reassess.js"></script></body></html>
+</dialog><script src="plan.js"></script><dialog id="recheckDialog"><nav><strong>联合复核 · 发送预览</strong><span></span><button id="recheckClose">关闭</button></nav><div id="sentRefs"></div><p role="status" id="recheckNotice"></p><button class="blue" id="recheckAccept">确认调用模型</button></dialog><script src="reassess.js"></script><dialog id="repair"><nav><strong id="repairTitle"></strong><span></span><button id="repairClose">关闭</button></nav>
+<p>本地按句删减，不改原图。请核对 OCR、标价、适用条件及被删除的整句。未命中规则不代表内容已证实。</p>
+<div class="repairGrid"><div><b>原文与识别文字</b><div id="repairSource"></div></div><div><b>可编辑草稿</b><textarea id="repairText" aria-label="整改草稿"></textarea></div></div>
+<details class="changes"><summary>初稿修改理由</summary><div id="repairEdits"></div></details>
+<div id="repairResult"></div><p role="status" id="repairStatus"></p><nav><button id="repairTest">重新复检</button><span></span><button id="repairSave" class="blue">保存为新一轮</button></nav></dialog><script src="repair.js"></script></body></html>

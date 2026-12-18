@@ -80,6 +80,10 @@ def markup(items):
                 for r in log['rows']:content.append('<p>'+link(r['title'],r['url'])+'　'+e(r['kind'])+'　'+e(r.get('at'))+(' · 用户选取文件 '+e(r['verification']['label'])+' · SHA-256 '+e(r['verification']['sha256']) if r.get('verification') else '')+'</p>')
         content.append('<h2>研判记录</h2><p>'+e(d['answer'].split('补证摘录｜')[0].strip()).replace('\n\n','\n')+'</p>')
         if d.get('diff'):
+            content.append('<h3>整改复检 · 对照第 '+str(d['diff']['source']+1)+' 轮</h3>')
+            for note in d['diff'].get('scope',[]):content.append('<p>'+e(note)+'</p>')
+            for change in d['diff'].get('changes',[]):
+                content.append('<div class="card"><p>修改前　'+e(change['before'] or '（新增）')+'</p><p>修改后　'+e(change['after'] or '（移除）')+'</p></div>')
             for k,label in [('removed','不再命中'),('kept','仍然命中'),('added','新增')]:
                 content.append('<p>'+label+'　'+e('、'.join(d['diff'][k]) or '无')+'</p>')
         for log in d.get('lookups',[]):

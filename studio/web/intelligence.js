@@ -15,16 +15,17 @@ function resetRevision(){
 }
 function diffText(diff){
  if(!diff)return ''
- return ['对照第 '+(diff.source+1)+' 轮',...['removed','kept','added'].map((k,i)=>['不再命中','仍然命中','新增提示'][i]+' · '+(diff[k].join('、')||'无'))].join('\n')
+ return ['对照第 '+(diff.source+1)+' 轮',...(diff.scope||[]),...['removed','kept','added'].map((k,i)=>['不再命中','仍然命中','新增提示'][i]+' · '+(diff[k].join('、')||'无'))].join('\n')
 }
 function intelligence(node,d,n){
  let models=d.models||{},result=models['复核'],source=models['拆解'],visual=models['读图']
  if(d.diff){
-  let block=document.createElement('section')
+  let block=document.createElement('div')
   block.className='compare'
   block.innerHTML='<strong>复检对比 · 第 '+(d.diff.source+1)+' 轮 → 第 '+(n+1)+' 轮</strong>'+
    diffText(d.diff).split('\n').slice(1).map(line=>'<div>'+esc(line)+'</div>').join('')+
    '<small>只比较规则和检查项的变化，未命中不代表内容已证实。</small>'
+  block.insertAdjacentHTML('beforeend',changeList(d.diff))
   node.prepend(block)
  }
  if(d.cloud){
