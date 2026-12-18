@@ -11,9 +11,15 @@ cf7d89b 以第 6、11、29 组实测，三组正反例共六条，16 次调用�
 沿用 OpenFake core test 0–179 的开发样本，新增 180–239 共 60 张只用于验证。各图统一缩至长边最多 1800，短边小于 256 跳过，仍计入总样本。RAIW 要求原样和 JPEG75 稳定一致。PE Tiny 和 ResNet-50 均以原样、JPEG75 较低的生成类分值为准。压缩相关提示单独记录。使用现有阈值 0.95，另验证开发样本上的 PE Tiny 0.94 候选。若新增验证组没有提高检出数量，或任一组新增真实图误报，则不切换。第三模型增加耗时和包体，单独评估。分值不可作为真伪概率。
 
 从仓库根目录执行，参数为图像缓存目录及新的结果路径。验证目录需有 fresh180.csv，列为 index、label、sha256。评测使用本机开发环境及已校验的三份权重，便携版不要求携带候选权重。
-    
+
+    python evaluation/cache_check.py ../../work/evalimg
     python evaluation/image_models.py ../../work/evalimg ../../work/dev.jsonl
     python evaluation/image_models.py ../../work/evalimg ../../work/validation.jsonl --fresh
-    python evaluation/compare_models.py ../../work/dev.jsonl ../../work/validation.jsonl ../comparison.json
+    python evaluation/binary_check.py ../../work/evalimg ../../work/binary240.jsonl
+    python evaluation/compare_models.py ../../work/dev.jsonl ../../work/validation.jsonl ../comparison.json ../../work/binary240.jsonl
 
 另外单列 RAIW 原生 synthetic_detected，要求两次均为真，比较该信号与既有方案的并集，切换条件相同。使用 python evaluation/binary_check.py ../../work/evalimg ../../work/binary240.jsonl。该分支独立评估，不能把来源分类与二分类当作两个独立模型。
+
+数据源为 [OpenFake](https://huggingface.co/datasets/ComplexDataLab/OpenFake)。新增清单保留哈希和标签，不分发图片。校验工具仅在本机缺图时下载并核对 SHA-256。开发样本沿用 studio 中三份 openfake 清单。候选 [imdet 模型](https://huggingface.co/Deckard618/imdet) 的权重摘要见 studio/detector.py。模型输入为 OpenFake 数据服务提供的版本，部分图像可能已经被转码。按索引切分、按哈希排除完全重复的文件，未排除同场景近似内容，无法验证模型训练集重叠。
+
+耗时统计从已解码图片开始，包含每个模型必要的预处理、JPEG 重编码及双版本推理，RAIW 在满足条件时另运行 JPEG65。排除首张及跳过项。批量任务并行运行，有资源竞争，仅供本机相对比较。
