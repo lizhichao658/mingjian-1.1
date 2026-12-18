@@ -73,3 +73,12 @@
 #plan button:disabled{opacity:.57;cursor:default}
 @media(max-width:720px){#plan{padding:14px}.resultLead .investLaunch strong{width:100%}.resultLead .investLaunch{flex-wrap:wrap}}
 #claimList .webHint{display:block;margin-top:5px}
+#recheckDialog{background:var(--card);color:var(--ink)}
+#sentRefs{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;font-size:14px;background:var(--soft);padding:14px;border-radius:12px;margin:12px 0}
+#recheckAccept:disabled{opacity:.6}
+.chat #feed .sourceBox{background:var(--card);color:var(--ink);border-color:var(--rule)}
+.recheck{background:var(--soft);padding:14px 16px;border-radius:12px;margin:12px 0}
+.recheck strong{display:block;margin:6px 0;color:var(--ink)}
+.recheck .opinion{margin-top:12px;border-top:1px solid var(--rule);padding:5px 0}
+.chat #feed .recheck button{display:inline-block;color:var(--primary);background:var(--card);padding:5px 10px;border:1px solid var(--rule);margin:8px 6px 0 0}
+.webUpdate{font-size:13px;color:var(--teal);background:var(--mint);margin-top:10px;border-radius:8px;padding:8px 12px}

@@ -75,8 +75,13 @@ def markup(items):
                 content.append('<p>'+label+'　'+e('、'.join(d['diff'][k]) or '无')+'</p>')
         for log in d.get('lookups',[]):
             content.append('<h3>'+('原句与澄清核查' if log.get('counter') else '联网核查')+' · '+e(log['query'])+'</h3><p>'+e(log['summary'])+'　'+e(log.get('note'))+'　'+e(log['at'])+'</p>')
-            for r in log['rows']:
-                content.append('<div class="card">'+link(r['title'],r['url'])+'　'+e(r['state'])+'<p>'+e(r['quote'] or '仅摘要，未验证引文')+'</p>'+e(r['reason'])+'</div>')
+            if plan:=log.get('plan'):
+                content.append('<aside>原状态 · '+e(plan['before'])+'　→　'+e(plan['now'])+'<p>'+e(plan['step'])+'</p></aside>')
+            if op:=log.get('opinion'):
+                for role,label in [('critic','DeepSeek 质疑'),('judge','千问复判')]:
+                    content.append('<p>'+label+' · 引文 '+e(str(op[role]['ids']))+'　'+e(op[role]['text'])+'</p>')
+            for number,r in enumerate(log['rows'],1):
+                content.append('<div class="card">['+str(number)+'] '+link(r['title'],r['url'])+'　'+e(r['state'])+'<p>'+e(r['quote'] or '仅摘要，未验证引文')+'</p>'+e(r['reason'])+'</div>')
         content.append('<h3>知识库检索线索</h3>')
         for c in d['cards']:content.append('<div>'+e(c['id'])+'　'+link(c['title'],c['url'])+'</div>')
         content.append('<h3>执行记录</h3><small>'+e(d.get('route',{}).get('reason',''))+'　'+e(' / '.join(t['name']+' '+(str(t['ms'])+' ms' if t['ok'] else '未完成') for t in d['trace']))+'</small><p>'+e('；'.join(d['notes']))+'</p></div>')

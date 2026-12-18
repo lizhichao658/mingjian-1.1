@@ -10,11 +10,21 @@ function startLookup(n){
  field.select()
 }
 function sourceText(d){
- return (d.lookups||[]).map(l=>['联网溯源 · '+l.at+' · '+(l.official?'政府网站':'全网'),l.query,l.summary,l.note,
+ return (d.lookups||[]).map(l=>['联网溯源 · '+l.at+' · '+(l.official?'政府网站':'全网'),l.query,l.summary,l.note,assessmentText(l),
  ...l.rows.map((r,i)=>[i+1,r.title,r.date,r.url,r.state,r.reason,r.quote?'正文摘录 '+r.quote:'搜索摘要 '+r.snippet].join(' | '))].join('\n')).join('\n')
 }
 function drawLookup(box,d,n,pos=d.lookups.length-1){
  const log=d.lookups[pos]
+ const lead=box.parentElement?.querySelector('.resultLead')
+ if(lead){
+  lead.querySelector('.webUpdate')?.remove()
+  if(log.plan){
+   const line=document.createElement('div')
+   line.className='webUpdate'
+   line.textContent='检索 '+(pos+1)+' · '+(log.opinion?'已联合复核':'本地比对')+'　'+log.plan.now
+   lead.append(line)
+  }
+ }
  box.replaceChildren()
  const top=document.createElement('div')
  top.className='sourceTop'
@@ -30,11 +40,13 @@ function drawLookup(box,d,n,pos=d.lookups.length-1){
  box.insertAdjacentHTML('beforeend','<h3>'+esc(log.summary)+'</h3><div class="subject">'+esc(log.query)+'</div><small>'+
  (log.official?'政府网站':'全网优先展示机构网站')+' · '+log.rows.filter(r=>r.quote).length+' 条正文引文 · 模型判断供复核</small>')
  if(log.note)box.insertAdjacentHTML('beforeend','<p>'+esc(log.note)+'</p>')
+ assessmentPanel(box,d,n,pos)
  log.rows.forEach((r,i)=>{
   const det=document.createElement('details')
+  det.dataset.ref=i+1
   det.open=i===0
   const tag=({支持:'support',冲突:'oppose'})[r.state]||'pending'
-  det.innerHTML='<summary><em class="'+tag+'">'+esc(r.state)+'</em>'+esc(r.title)+'</summary><small>'+esc([r.counter?'澄清检索':'原句检索',r.tag,r.host,r.date].filter(Boolean).join(' · '))+'</small>'+
+  det.innerHTML='<summary><em class="'+tag+'">'+esc(r.state)+'</em> ['+(i+1)+'] '+esc(r.title)+'</summary><small>'+esc([r.counter?'澄清检索':'原句检索',r.tag,r.host,r.date].filter(Boolean).join(' · '))+'</small>'+
    (r.quote?'<blockquote>'+esc(r.quote)+'</blockquote>':'<div>搜索摘要 · '+esc(r.snippet||'暂无摘要')+'</div>')+
    '<div>'+esc(r.reason)+'</div><a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">查看原网页 ↗</a>'
   box.append(det)
