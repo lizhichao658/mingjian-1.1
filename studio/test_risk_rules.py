@@ -42,3 +42,9 @@ class RiskRules(unittest.TestCase):
         for topic,text in CASES:
             self.assertTrue(screen(text),topic)
         self.assertFalse(screen('年级前十名名单已公示。学员分享学习笔记。教师招聘需持证。'))
+
+    def test_relation_limits(self):
+        for t in ('两台样机通过，整批耐用性仍需复验。','教授来访，不代表学校认可。','用了这款灯，不能说明这次增长是它带来的。'):
+            self.assertFalse(screen(t),t)
+        for t,kind in [('两台样机通过，所有设备都可靠。','样本外推'),('专家参加展会，就是官方认可。','身份背书'),('宣传全程免费，结账却另收费。','条件遗漏')]:
+            self.assertIn(kind,[r['categoryName'] for r in screen(t)])

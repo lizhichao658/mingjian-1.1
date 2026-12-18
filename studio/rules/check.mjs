@@ -1,8 +1,9 @@
+import {relations} from './relations.mjs'
 import {createEngine} from './rule-engine.js'
 import {supplemental} from './supplement.mjs'
 import fs from 'node:fs'
 const dict=JSON.parse(fs.readFileSync(new URL('./dictionary.json',import.meta.url)))
-const engine=createEngine({...dict,entries:[...dict.entries,...supplemental]})
+const engine=createEngine({...dict,entries:[...dict.entries,...supplemental,...relations]})
 
 // Keep original UTF-16 positions while folding full-width characters and inline OCR spaces.
 function normalized(source){

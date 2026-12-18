@@ -58,7 +58,7 @@ def measure(text,cloud):
     pick=models.get('拆解',{}).get('signal')
     complete=bool(pick and '复核' in models and
         (pick=='无' or (models['复核'].get('decision') and '质疑' in models)))
-    return dict(local=local,words=[r['matchedText'] for r in item['rules']],flags=item['flags'],
+    return dict(local=local,relations=[r['categoryName'] for r in item['rules'] if r['entryId'].startswith('MJ-REL-')],words=[r['matchedText'] for r in item['rules']],flags=item['flags'],
         seconds=round(time.perf_counter()-start,2),models=models,notes=item['notes'],
         state=sem.get('state'),signal=pick,complete=complete if cloud else None,
         combined=local or sem.get('state')=='待核实')
@@ -68,6 +68,7 @@ def score(details):
         return dict(positive=sum(r['label']!='无' for r in rows),negative=sum(r['label']=='无' for r in rows),
             hits=sum(r['label']!='无' and r['combined'] for r in rows),
             false_alarms=sum(r['label']=='无' and r['combined'] for r in rows),
+            category_hits=sum(r['label']!='无' and (r['label'] in r.get('relations',[]) or (r['state']=='待核实' and r['label']==r['signal'])) for r in rows),
             local_hits=sum(r['label']!='无' and r['local'] for r in rows),
             local_false=sum(r['label']=='无' and r['local'] for r in rows))
     return {k:group([r for r in details if k=='全部' or r['group']==k]) for k in ['全部']+sorted({r['group'] for r in details})}
