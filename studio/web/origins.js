@@ -18,10 +18,12 @@ function jointCard(box,d){
    const v=p.detector
    if(v.passes){
     const stamp=x=>x===null?'不可用':x?'出现线索':'未命中'
-    const label=v.level==='compression'?'仅压缩版本有线索':v.matched?'原样与压缩版本一致':v.level==='unavailable'?'未完成':'无法判断'
+    const label=v.level==='binary'?'合成特征重复出现':v.level==='compression'?'仅压缩版本有线索':v.matched?'原样与压缩版本一致':v.level==='unavailable'?'未完成':'无法判断'
     const cells=v.passes.map((x,i)=>'<div><small>'+([p.info.previewOnly?'历史预览':'分析副本','JPEG 75','JPEG 65'][i])+'</small><b>'+stamp(x)+'</b></div>').join('')
+    const channels=v.binaryPasses?'<div class="passGrid">'+v.binaryPasses.map((x,i)=>'<div><small>'+(i?'JPEG 75':p.info.previewOnly?'历史预览':'分析副本')+'</small><b>'+stamp(x)+'</b></div>').join('')+'</div><small>两个输出来自同一模型。实验通道在新增验证组提示了 18/32 张生成图，也误报了 1/28 张真实图。请结合来源核对。</small>':''
+    const detail=channels?'<p>来源分类</p><div class="passGrid">'+cells+'</div><p>合成特征'+(v.binaryEnabled?'':' · 实验观察，不参与判读')+'</p>'+channels:'<div class="passGrid">'+cells+'</div>'
     const note=v.strategy==='conditional65'?'同一模型在不同压缩版本上比对。仅在分析副本未命中、JPEG 75 命中时追加 JPEG 65。':'历史记录使用同一模型检查两个版本。'
-    block.insertAdjacentHTML('beforeend','<details class="screenCheck" '+(v.matched||v.level==='compression'?'open':'')+'><summary>生成特征筛查 · '+label+'</summary><div class="passGrid">'+cells+'</div><div>'+esc(v.state)+'</div><small>'+note+' 重复命中不是独立证据，未命中不能证明真实。</small></details>')
+    block.insertAdjacentHTML('beforeend','<details class="screenCheck" '+(v.matched||v.level==='compression'?'open':'')+'><summary>生成特征筛查 · '+label+'</summary>'+detail+'<div>'+esc(v.state)+'</div><small>'+note+' 重复命中不是独立证据，未命中不能证明真实。</small></details>')
    }else block.insertAdjacentHTML('beforeend','<details><summary>AI 生成特征 · 实验</summary><div>'+esc(v.model)+'　'+esc(v.state)+'</div><div class="readings">原样 '+v.raw.toFixed(3)+'　JPEG 75 '+v.jpeg.toFixed(3)+'</div><small>分值越高，模型给生成类别的权重越大。按 0.5 阈值，留出测试中 27 张真实图有 17 张误报，33 张生成图有 11 张漏报。仅作观察，不参与结论。</small></details>')
   }
   if(p.peer){
@@ -30,7 +32,8 @@ function jointCard(box,d){
    block.insertAdjacentHTML('beforeend','<details class="peerCheck" '+(peer.high?'open':'')+'><summary>PE Tiny 辅助筛查 · '+label+'</summary><div class="passGrid"><div><small>中心裁剪</small><b>'+peer.raw.toFixed(5)+'</b></div><div><small>JPEG 75</small><b>'+peer.jpeg.toFixed(5)+'</b></div></div><small>两次输出均 ≥ 0.95 才提示。实验分数不是生成概率。模型只看中心区域，未提示不能证明真实。</small></details>')
   }
   if(p.detector?.model==='RAIW v12'&&p.peer?.model==='PE Tiny'){
-   block.insertAdjacentHTML('beforeend','<details><summary>查看双模型历史回测与局限</summary><p>本地 180 张样本中，91 张生成图有 21 张触发至少一项稳定提示，另 70 张未触发。89 张真实图中没有稳定提示，其中 5 张未运行 PE Tiny。压缩后才出现的线索单列。该结果仅描述这批样本，不能推算当前图片的真实性。</p></details>')
+   const record=screenRecord(p.detector)
+   block.insertAdjacentHTML('beforeend','<details><summary>查看双模型历史回测与局限</summary><p>'+record+'</p></details>')
   }
   button(block,'查找图片来源',()=>originView(d,paint)).className='findOrigin'
   if(p.web?.length)button(block,'查看来源记录',()=>originView(d,paint,true))
@@ -152,3 +155,7 @@ async function originView(d,paint,past=false){
 el('originClose').onclick=()=>el('origins').close()
 el('origins').oncancel=e=>{if(busy)e.preventDefault()}
 
+
+function screenRecord(v){
+ return v.binaryPasses?'默认方案 · OpenFake 开发组 180 张，生成图提示 21/91，真实图误报 0/89，跳过 5 张。新增验证组 60 张，生成图提示 9/32，真实图误报 0/28，跳过 0 张。短边不足 256 像素时跳过，仍计入总数。样本有限，未命中不能证明真实。':'历史筛查使用来源分类和 PE Tiny。原 180 张回测中，91 张生成图有 21 张提示，89 张真实图中未观察到误报。'
+}

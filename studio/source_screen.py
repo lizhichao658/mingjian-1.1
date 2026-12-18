@@ -52,10 +52,28 @@ def refine(img,a,b):
             result['state']='三个版本未形成一致线索，无法判断。'
     return result
 
+def channel(img):
+    result=runtime().classify_source(img,weights_path=MODEL)
+    if result.reason=='feature_unavailable':return 'unavailable',None
+    return result.label,bool(result.synthetic_detected)
+
+def inspect_versions(img,enable_binary=False):
+    buf=io.BytesIO()
+    img.save(buf,'JPEG',quality=75)
+    a,x=channel(img)
+    with Image.open(buf) as variant:
+        b,y=channel(variant)
+    row=refine(img,a,b)
+    row.update(sourceMatched=row['matched'],binaryPasses=[x,y],binaryEnabled=enable_binary)
+    if enable_binary and x and y and not row['matched']:
+        row.update(level='binary',matched=True,state='原样及 JPEG 75 均出现合成特征，未确认一致的来源类型。请核对原始文件和生成声明。')
+    return row
+
 def detect(img,boxes):
     if min(img.size)<256:
         return dict(model='RAIW v12',state='短边不足 256 像素，跳过检测，请提供更清晰的图片',matched=False,passes=[None,None],level='unavailable',strategy='conditional65')
-    return refine(img,predict(img),compressed(img,75))
+    # Validation showed one extra false positive. Keep this channel observational.
+    return inspect_versions(img,enable_binary=False)
 
 if __name__=='__main__':
     import urllib.request as u,sys
