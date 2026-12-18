@@ -71,6 +71,12 @@ def call(role,instruction,materials,images=()):
         raise ValueError()
     if not result[fields[0]] or (role=='拆解' and (not result['gap'] or compact(result['quote']) not in compact(materials['原文']))):
         raise ValueError()
+    if role=='拆解' and 'signal' in instruction and result['quote'] not in materials['原文']:
+        raise ValueError()
+    if role=='拆解' and 'signal' in instruction and value.get('signal') in ('隐含承诺','因果跳跃','样本外推','身份背书','条件遗漏','无'):
+        result['signal']=value['signal']
+    if role=='复核' and value.get('decision') in ('保留','待定','驳回'):
+        result['decision']=value['decision']
     return result
 
 def compact(s):
@@ -116,21 +122,35 @@ def analyze(item,claim,proof,timed,history):
             item['answer']=out['answer']
         return
 
+    discover=item.get('route',{}).get('rules',False)
+    prompt='提取最值得查证的主张。JSON 字符串字段 quote 逐字摘录原文中一个连续片段，不加引号，gap 指出推理缺口，限80字。'
+    if discover:
+        prompt+='独立检查即使没有敏感词也可能误导的推论。优先引用包含限定条件的完整短句，最长180字。增加字符串 signal 仅取隐含承诺、因果跳跃、样本外推、身份背书、条件遗漏、无。普通描述、否定、警示、反例及证据不足以提出具体疑点时填无，gap 说明原因。'
+    candidate=False
     with ThreadPoolExecutor(max_workers=2) as pool:
-        task=pool.submit(request,'拆解','提取最值得查证的主张。JSON 字符串字段 quote 逐字摘录原文中一个连续片段，不加引号，gap 指出推理缺口，限80字。',materials)
+        task=pool.submit(request,'拆解',prompt,dict(materials))
         if item['image']:
             vision=request('读图','独立描述图片主体、场景及可见文字，特别注意小字、日期及限制。不要推测真伪、拍摄地点或时间。JSON 字符串字段 observation，限100字。',{},[item['image']])
             if vision:
                 result['读图']=vision
         if extracted:=task.result():
             result['拆解']=extracted
-            if proof.strip() or item['flags']:
+            if discover and 'signal' not in extracted:
+                item['notes'].append('拆解未返回有效分类，未生成语义线索。')
+            quote=extracted['quote']
+            candidate=bool(discover and extracted.get('signal','无')!='无' and
+                2<=len(quote)<=180 and quote in materials['原文'] and
+                not any(compact(quote).strip('。！？，,!?') in compact(r['matchedText']) for r in item['rules']))
+            if proof.strip() or item['flags'] or candidate:
                 critic=request('质疑','独立检查核对片段。逐字复制核对片段到 quote，objection 指出最强反例或材料的范围局限，找不到时明确说明。request 给出一项可消除疑问的材料。仅输出 JSON，各说明限80字。',dict(materials,核对片段=extracted['quote']))
                 if critic:result['质疑']=critic
     materials['待复核意见']=dict(result)
     materials['本地检查']=item['flags'][:6]
     materials['本轮图片角色']=item['kind'] if item['image'] else '无图'
-    verdict=request('复核','若有质疑，明确说明采纳、驳回或待定及原文依据，不按票数判断。先独立判断，再检查意见与原始材料有无矛盾。有图片观察时，明确指出文字主张与可见场景是否吻合或无法判断。看不到的内容不能视为矛盾。补证仅按其实际范围采信。返回 JSON 字符串字段 assessment 简述证据能说明和不能说明什么，指出分歧。凑单条件不明确时仅说明单件未达门槛，不推断价格必然矛盾，限130字；question 向用户索取一项关键材料的具体问题；rewrite 仅提供可直接替换的保守文案，删除无依据的承诺，不得把未验证的券后价或排名写成已核实事实，不补造事实，信息不足填空字符串。',materials)
+    extra=''
+    if candidate:
+        extra='针对拆解的推论，增加字符串 decision。完整语境否认该推论或属于警示时填驳回，存在具体缺口填保留，无法判断填待定。保留只代表需查证。'
+    verdict=request('复核',extra+'若有质疑，明确说明采纳、驳回或待定及原文依据，不按票数判断。先独立判断，再检查意见与原始材料有无矛盾。有图片观察时，明确指出文字主张与可见场景是否吻合或无法判断。看不到的内容不能视为矛盾。补证仅按其实际范围采信。返回 JSON 字符串字段 assessment 简述证据能说明和不能说明什么，指出分歧。凑单条件不明确时仅说明单件未达门槛，不推断价格必然矛盾，限130字；question 向用户索取一项关键材料的具体问题；rewrite 仅提供可直接替换的保守文案，删除无依据的承诺，不得把未验证的券后价或排名写成已核实事实，不补造事实，信息不足填空字符串。',materials)
     if verdict:
         reason=rewrite_guard(claim,verdict.get('rewrite',''))
         if reason:
@@ -139,8 +159,10 @@ def analyze(item,claim,proof,timed,history):
         result['复核']=verdict
         if verdict['question']:
             item['question']=verdict['question']
+    if candidate:
+        attach_signal(item,result,item['origin']+(len(history) if item['kind']=='补证' else 0))
     for role,fields in result.items():
-        item['answer']+='\n\n'+role+'｜'+' '.join(v for v in fields.values() if v)
+        item['answer']+='\n\n'+role+'｜'+' '.join(v for k,v in fields.items() if v and k not in ('signal','decision'))
 
 def compare(current,previous,index):
     def checks(d):
@@ -148,3 +170,35 @@ def compare(current,previous,index):
     old,new=checks(previous),checks(current)
     current['diff']=dict(source=index,removed=sorted(old-new),added=sorted(new-old),kept=sorted(new&old))
 
+
+
+def attach_signal(item,models,index):
+    source=models['拆解']
+    judge=models.get('复核',{})
+    critic=models.get('质疑')
+    decision=judge.get('decision')
+    if decision=='驳回':
+        item['answer']+='\n语义线索已被复核驳回。'
+        item['dismissed']=True
+        return
+    state='复核未完成' if not critic or not decision else ('待核实' if decision=='保留' else '意见待定')
+    quote=source['quote']
+    signal=item['semantic']=dict(quote=quote,category=source['signal'],state=state)
+    item['answer']+='\n语义线索（'+state+'）｜'+source['signal']+' · '+quote
+    inv=item['investigation']
+    claims=inv['claims']
+    node=next((c for c in claims if quote in c['quote']),None)
+    if node is None:
+        node=dict(quote=quote,box=None,types=['语义线索'],links=[],status=state)
+        claims.append(node)
+        inv['total']+=1
+    elif node['status']=='待查证':
+        node['status']=state
+    node.setdefault('challenge','完整上下文是否支持这个推论？')
+    signal.update(index=claims.index(node),link=len(node['links']))
+    node['links'].append(dict(label='语义线索 · '+source['signal'],state=state,
+        detail='“'+quote+'” · '+source['gap'],round=item.get('origin',index),box=node['box']))
+    if critic:
+        node['links'].append(dict(label='独立质疑',state='模型意见',detail=critic['objection']+' 需要核对：'+critic['request'],round=index,box=None))
+    if judge:
+        node['links'].append(dict(label='综合复核',state=state,detail=judge['assessment'],round=index,box=None))

@@ -1,0 +1,57 @@
+from unittest import TestCase
+from unittest.mock import patch
+from engine import run
+TEXT='同桌换了这支笔就进了重点班，你也可以。'
+def simulate(role,prompt,data,images):
+    if role=='拆解':return dict(quote=TEXT,gap='没有排除其他学习因素',signal='因果跳跃')
+    if role=='质疑':
+        assert '待复核意见' not in data
+        return dict(quote=TEXT,objection='成绩变化可能来自额外辅导',request='可比较的学习记录')
+    return dict(assessment='个案无法证明效果',question='其他条件是否相同？',rewrite='',decision='保留')
+
+class Semantic(TestCase):
+    def check_signal(self,decision='保留',signal='因果跳跃',fail=False,cloud=True):
+        def respond(role,*args):
+            if fail and role=='质疑':raise ValueError()
+            value=simulate(role,*args)
+            if role=='拆解':value['signal']=signal
+            if role=='复核':value['decision']=decision
+            return value
+        with patch('council.call',side_effect=respond) as api,patch('engine.search',return_value=[]):
+            item=run(dict(kind='分析',text=TEXT,mode='营销自检',cloud=cloud),[])
+            return item,api.call_count
+
+    def test_evidence(self):
+        item,n=self.check_signal()
+        self.assertEqual(n,3)
+        self.assertFalse(item['rules'] or item['flags'])
+        a=item['semantic']
+        links=item['investigation']['claims'][a['index']]['links'][a['link']:]
+        self.assertEqual(len(links),3)
+        self.assertEqual(a['state'],'待核实')
+
+    def test_dismiss(self):
+        item,n=self.check_signal('驳回')
+        self.assertTrue(item['dismissed'])
+        self.assertNotIn('semantic',item)
+
+    def test_missing(self):
+        self.assertEqual(self.check_signal(fail=True)[0]['semantic']['state'],'复核未完成')
+        self.assertEqual(self.check_signal('待定')[0]['semantic']['state'],'意见待定')
+
+    def test_no_charge_path(self):
+        self.assertEqual(self.check_signal(cloud=False)[1],0)
+        self.assertEqual(self.check_signal(signal='无')[1],2)
+
+    def test_contract(self):
+        import council,json,io
+        def decode(value):
+            payload=json.dumps(dict(choices=[dict(message=dict(content=json.dumps(value)))]))
+            with patch('council.credential',return_value='test'),patch('council.http.build_opener') as transport:
+                transport.return_value.open.return_value=io.StringIO(payload)
+                return council.call('拆解','signal',{'原文':TEXT})
+        sample=dict(quote=TEXT,gap='待核对',signal='因果跳跃')
+        self.assertEqual(decode(sample),sample)
+        self.assertNotIn('signal',decode(dict(sample,signal='伪造类别')))
+        with self.assertRaises(ValueError):
+            decode(dict(sample,quote='虚构的原文'))
