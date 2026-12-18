@@ -33,7 +33,7 @@ if '--app' not in sys.argv:
         if f.name.split('-')[0] in ('torch','torchvision','torchgen','functorch','sympy','mpmath','networkx','pandas','pandas.libs','dateutil','python_dateutil','tzdata','regex','safetensors'):
             copy(f,target/'Lib/site-packages'/f.name)
     (target/'python312._pth').write_text('.\nDLLs\nLib\nLib/site-packages\n../studio\n../src\n../scripts\n',encoding='ascii')
-    for name in ['bge.onnx','tokenizer.json','qwen.gguf','multi-provider-source-v12.npz']:
+    for name in ['bge.onnx','tokenizer.json','qwen.gguf','multi-provider-source-v12.npz','pe_tiny.onnx']:
         copy(HOME/'models'/name,OUT/'models'/name)
     for f in (HOME/'cpu').iterdir():
         if f.suffix=='.dll' or f.name.startswith('LICENSE') or f.name=='llama-completion.exe':copy(f,OUT/'cpu'/f.name)
