@@ -80,7 +80,7 @@ function inspect(n,latest=n,focus='',manual=true){
  d.boxes.forEach(([word],i)=>button(side,word,()=>{draw('框',i);ask('如何核实“'+word+'”？')}).classList.toggle('focusWord',i===hit))
  }
  side.insertAdjacentHTML('beforeend',(d.news?'<p>新闻模型风险分 '+(d.news.score*100).toFixed(2)+'%<br>热图显示分类模型关注区域，不代表篡改或真伪。</p>':'')+(d.rules||[]).map(r=>'<details><summary>规则 · '+esc(r.matchedText)+'</summary>'+esc(r.reason)+'<small>'+esc(r.lawRef)+'</small></details>').join('')+'<h5>相关资料 · 仅供查证</h5>'+cards(d.cards))
- side.querySelector('h3').insertAdjacentHTML('afterend',processLog(d))
+ side.insertAdjacentHTML('beforeend',processLog(d))
  side.scrollTop=0
  if(!manual&&d.lookups?.length)sourceSide(d,n,d.lookups.at(-1))
  if(manual&&innerWidth<=720)side.scrollIntoView()
@@ -95,7 +95,7 @@ function show(v){
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
  feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
- const reply=review(d,n);photoCard(reply,d);addLookup(reply,d,n);mapLaunch(reply,d,n);feed.append(reply)
+ const reply=review(d,n);photoCard(reply,d);addLookup(reply,d,n);mapLaunch(reply,d,n);arrangeResult(reply,d,n);feed.append(reply)
  let row=document.createElement('div');row.className='actions';feed.append(row)
  button(row,'联网溯源',()=>startLookup(n)).className='online'
  button(row,'查看依据',()=>inspect(n))

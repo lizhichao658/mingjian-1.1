@@ -1,0 +1,57 @@
+.chat{--rule:#dce5f3;--muted:#5a6d8b;--ink:#142b4b;--primary:#3359c9;--soft:#f4f7fc;--card:white;--mint:#eaf8f5;--teal:#146856}
+.night .chat{--rule:#354862;--muted:#b2c2db;--ink:#edf4ff;--primary:#a8c3ff;--soft:#1a2940;--card:#152136;--mint:#143b3c;--teal:#9ee7dc}
+.chat #feed>b{font-size:14px;color:var(--ink);font-weight:600;letter-spacing:.2px}
+.chat #feed>b:before{background:url(mark.svg) center/contain;transform:none;width:26px;height:26px}
+.chat #feed>.reply{margin:12px 0 18px}
+.resultLead{background:linear-gradient(115deg,var(--soft),var(--card));padding:18px 21px 12px;border-radius:17px;border:1px solid var(--rule);position:relative;overflow:hidden}
+.resultMeta{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
+.resultMeta span{background:#e1edff;color:#204aaf;padding:3px 10px;font-weight:600;border-radius:7px}
+[data-tone=check] .resultMeta span{background:#fff0ce;color:#925004}
+[data-tone=difference] .resultMeta span{background:#ffe4dc;color:#9a351a}
+.resultMeta span:before{content:"";display:inline-block;width:6px;height:6px;border-radius:100%;background:currentColor;margin:0 7px 2px 0}
+.resultLead h3{font-size:clamp(18px,1.55vw,24px);line-height:1.52;letter-spacing:.2px;color:var(--ink);margin:11px 0 6px}
+.claimQuote{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.chat #feed .resultLead .investLaunch{border:0;border-top:1px solid var(--rule);background:none;margin:14px 0 0;padding:10px 0 0;border-radius:0;gap:5px}
+.resultLead .investLaunch strong{font-size:12px;color:var(--muted);font-weight:500}
+.resultLead .investLaunch button{padding:6px 13px;border-radius:9px}
+.resultSection{display:flex;justify-content:space-between;align-items:center;margin:21px 0 10px;font-size:16px;color:var(--ink)}
+.resultSection strong:before{content:"";display:inline-block;background:#5577e6;width:4px;height:15px;border-radius:3px;margin:0 9px -2px 0}
+.resultSection button{font-size:13px;padding:3px 0;color:var(--primary)}
+.chat .matrix,.chat .matrix>div{border-color:var(--rule)}
+.chat .matrix>div{padding:11px 16px;grid-template-columns:1fr 1.6fr minmax(88px,auto)}
+.chat .matrix>div:first-child{padding-block:8px;background:var(--soft)}
+.chat .review small,.chat .matrix small{color:var(--muted)}
+.chat #feed .matrix em{font-size:12px;color:#8d4d0b;background:#ffedce}
+.chat .next{background:var(--mint);color:var(--teal);padding:12px 15px;border-radius:11px;line-height:1.8}
+.chat .next b{color:inherit;margin-right:12px}
+.chat .point{padding:12px 0;gap:16px;border-bottom:1px solid var(--rule);line-height:1.8}
+.chat .point strong{flex:0 0 72px;color:var(--primary)}
+.chat .point span{min-width:0}
+.chat #feed .photoSummary{background:var(--soft);border-color:var(--rule);margin:16px 0;line-height:1.85}
+.chat #feed .photoSummary>div:first-child b{font-size:16px;color:var(--ink)}
+.chat .actions{padding:10px 0 20px;border-bottom:1px solid var(--rule)}
+.chat #side{background:var(--soft);border-color:var(--rule)}
+.chat #side .trace{color:var(--muted);margin-top:20px}
+.chat #side h3{color:var(--ink);margin:0 0 14px}
+.chat #side .sources{display:flex;background:var(--card);border-radius:12px;border:1px solid var(--rule);overflow:auto}
+.chat #side .sources button{flex:1;justify-content:center;white-space:nowrap;border:0;color:var(--muted)}
+.chat #side .sources .selected{background:#395de0;color:white}
+.chat #side canvas{box-shadow:0 3px 15px #10274b10}
+.chat #side .excerpt{background:var(--card);color:var(--ink);border:1px solid var(--rule)}
+.chat #side button{border-color:var(--rule)}
+.chat #feed .follow{background:var(--mint);color:var(--teal);border-color:transparent}
+@media(max-width:720px){
+ .resultLead{padding:13px}.resultLead .investLaunch strong{font-size:11px}
+ .resultLead .investLaunch button{padding:5px 8px;font-size:12px}
+ .chat .matrix>div{grid-template-columns:.9fr 1.4fr 68px;padding:8px;font-size:13px}
+ .chat .point{gap:7px}.chat .point strong{flex-basis:60px}
+ .resultSection{font-size:15px}.resultSection button{font-size:12px}
+}
+.resultMeta span{flex:none}
+.chat .matrix button{display:inline;padding:0 2px;color:var(--primary);font-weight:600;border-radius:3px;border-bottom:1px dotted currentColor}
+.chat .matrix button:hover{background:var(--soft)}
+.chat #feed .matrix [data-state="待核实"] em{color:var(--primary);background:var(--soft)}
+.night .chat .resultMeta span,.night .chat #feed .matrix em{background:#4a3626;color:#ffce8e}
+.night .chat [data-tone=review] .resultMeta span{background:#243c69;color:#bdd0ff}
+.night .chat [data-tone=difference] .resultMeta span{background:#532e31;color:#ffc0af}
+.chat #side button.focusWord{border:2px solid #e6a045;color:var(--ink);background:var(--card)}

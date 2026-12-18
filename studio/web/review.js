@@ -22,7 +22,7 @@ function review(d,n){
    node.append(matrix)
    node.insertAdjacentHTML('beforeend','<div class="next">'+rows.map(r=>esc(r.tip)).join(' ')+'</div>')
   }
-  if(!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend',d.photo?.joint?'<div>没有额外的文字规则提示。图片与时间线索请见上方核验记录。</div>':'<div>真实性仍需查验原始来源。</div>')
+  if(!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend',d.photo?.joint?'<div>没有额外的文字规则提示。请结合图片与时间线索核对。</div>':'<div>真实性仍需查验原始来源。</div>')
   for(let line of [...issues,...d.rules.slice(0,6).map(r=>'措辞建议｜'+r.matchedText+' · '+r.suggestion)]){
    let [title,...detail]=line.split('｜')
    let div=document.createElement('div');div.className='point'
