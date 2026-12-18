@@ -1,3 +1,4 @@
+from intent import concepts
 from pathlib import Path
 import sqlite3,json,sys,os,re
 import numpy as np
@@ -20,12 +21,14 @@ def search_many(queries,allrows=False):
  groups=[]
  for start in range(0,len(queries),6):
   batch=queries[start:start+6]
-  vectors=embed(['为这个句子生成表示以用于检索相关文章：'+q for q in batch])
-  for query,similarities in zip(batch,vectors@matrix.T):
+  expanded=[concepts(q) for q in batch]
+  vectors=embed(['为这个句子生成表示以用于检索相关文章：'+(' '.join(words)+' ' if words else '')+q for q,words in zip(batch,expanded)])
+  for query,words,similarities in zip(batch,expanded,vectors@matrix.T):
    scores=[]
    for (i,status,title,body,tags,url,ver,_),similarity in zip(rows,similarities):
     hits=sum(w in query for w in tags.split())
-    score=float(similarity)+min(hits,3)*.08
+    related=sum(word in title or word in tags.split() for word in words)
+    score=float(similarity)+min(hits,3)*.08+min(related,3)*.09
     scores.append((score,i,status,title,body,url,ver))
    groups.append(sorted(scores,reverse=True)[:5])
  return groups
