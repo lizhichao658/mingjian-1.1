@@ -40,7 +40,7 @@ if '--app' not in sys.argv:
     copy(Path(shutil.which('node')),OUT/'node.exe')
 copy(HOME/'local.py',OUT/'local.py')
 for f in (ROOT/'studio').iterdir():
-    if f.name in ('web','resources','rules','README.md') or (f.suffix=='.py' and f.name!='bundle.py'):
+    if f.name in ('web','resources','rules','README.md','portable-packages.txt') or (f.suffix=='.py' and f.name!='bundle.py'):
         copy(f,OUT/'studio'/f.name)
 for f in (ROOT/'src/mingjian').rglob('*.py'):copy(f,OUT/f.relative_to(ROOT))
 copy(ROOT/'scripts/explain_lite.py',OUT/'scripts/explain_lite.py')
