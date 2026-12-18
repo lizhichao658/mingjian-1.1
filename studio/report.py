@@ -40,6 +40,11 @@ def markup(items):
     .round figure{margin:0}.round img{max-height:42mm}.round small{font-size:8pt}
     .material{display:flex;align-items:center;justify-content:space-between;gap:14px;break-inside:avoid}.material>p{flex:1}
     .material .grid{width:49%}.material figure:only-child{max-width:100%}
+    body>header:first-child{border:0;background:linear-gradient(115deg,#11284c,#24468e 75%,#15697d);color:white;border-radius:12px;padding:19px 22px;font-size:9pt}
+    body>header:first-child :is(b,small){color:#cbe6ff;letter-spacing:1px}
+    h1{letter-spacing:2px}aside{border-radius:0 9px 9px 0}body>aside{border-color:#169887;background:#eff9f7}
+    th{background:#e6effc;color:#193f74}tbody tr:nth-child(2n){background:#f6f9fe}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     </style><body>''',
     f'<header><b>明鉴 AI　 /　 证据核验</b><small>{code}</small><h1>信息核验报告</h1>{datetime.now().astimezone():%Y-%m-%d %H:%M %z}　·　{len(items)} 轮记录　·　{e(latest["mode"])}</header>',
     f'<aside><b>最近一次研判</b><p>{e(headline)}</p>{e(latest.get("question"))}</aside>']
