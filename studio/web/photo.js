@@ -49,14 +49,15 @@ function photoCard(node,d){
 }
 function openPhoto(d,first='',index=-1){
  const p=d.photo,m=p.info,dialog=el('photoView'),tools=el('photoTools'),stage=el('photoStage')
- const modes=['预览','残差',...(p.copies.length?['重复区域']:[]),...(p.pair?['差异区域','滑动对照']:[]),...(d.boxes.length?['文字']:[])]
+ const modes=['预览','残差',...(p.copies.length?['重复区域']:[]),...(p.pair?['差异区域',...(p.pair.heat?['差异热图']:[]),'滑动对照']:[]),...(d.boxes.length?['文字']:[])]
  const help={
  '预览':'这是归一化预览。文件指纹只标识上传字节，无法证明拍摄内容真实。',
  '残差':'按 JPEG 质量 90 重压缩分析副本。越亮表示变化越大。文字、锐利边缘和缩放也会产生亮区，不能据此判定篡改。',
  '重复区域':'标记一对像素完全相同的纹理。重复排版也会命中，压缩、位移或缩放可能漏检。',
  '文字':'框线表示 OCR 定位。请对照原图排除识别错误，数字一致也不证明主张真实。',
- '差异区域':'仅适用于同构图图片。方框标示超过阈值的差异，重新排版、错位和压缩也会造成差异。',
- '滑动对照':'左侧是参考图，右侧是待核图。拖动滑块比对，参考图按待核图尺寸显示。'
+ '差异热图':'亮色表示两图平滑后颜色差异较大。灰色区域未参与比较。压缩、光照与错位也会产生亮区。',
+ '差异区域':'方框标示超过阈值的差异，重新排版、错位和压缩也会造成差异。',
+ '滑动对照':p.pair?.aligned?'左侧为自动对齐的参考图，灰色表示无可比内容。右侧为待核图。':'左侧是参考图，右侧是待核图。拖动滑块比对，参考图按待核图尺寸显示。'
  }
  tools.replaceChildren()
  const slider=el('divider')
@@ -66,13 +67,13 @@ function openPhoto(d,first='',index=-1){
   stage.dataset.mode=mode
   stage.onpointerdown=stage.onpointermove=stage.onpointerup=null
   const base=new Image()
-  base.src=mode==='残差'?p.residual:d.image
+  base.src=mode==='残差'?p.residual:mode==='差异热图'?p.pair.heat:d.image
   base.alt='待核图'
   stage.append(base)
   slider.hidden=mode!=='滑动对照'
   if(!slider.hidden){
    const ref=new Image()
-   ref.src=p.pair.image;ref.className='overlay';ref.alt='参考图'
+   ref.src=p.pair.aligned||p.pair.image;ref.className='overlay';ref.alt='参考图'
    stage.append(ref)
    const edge=document.createElement('div');edge.className='edge';stage.append(edge)
    slider.oninput=()=>{ref.style.clipPath='inset(0 '+(100-slider.value)+'% 0 0)';edge.style.left=slider.value+'%'}
@@ -106,7 +107,7 @@ function openPhoto(d,first='',index=-1){
  esc(m.previewOnly?'本轮使用上次保存的预览副本，非原文件。':'')+(m.animated?'多帧文件，仅检查首帧。':'')+
  '拍摄时间　'+esc(m.date||'未读取到')+'<br>软件标签　'+(m.editor?'存在':'未读取到')+'<br>元数据可修改或被平台移除。</p>'+
  (m.declarations?'<h3>生成内容声明</h3><p>'+esc(m.declarations.join('、')||'未在已支持字段中读到声明。')+'<br>标签可被移除或改写，未验证来源签名。</p>':'')+
- (p.pair?'<h3>参考图比对</h3><p>'+esc(p.pair.status)+'<br>'+p.pair.info.width+' × '+p.pair.info.height+' · '+esc(p.pair.info.format)+'</p>':'')+
+ (p.pair?'<h3>参考图比对</h3><p>'+esc(p.pair.status)+(p.pair.alignment?'<br>几何匹配 '+p.pair.alignment.inliers+' / '+p.pair.alignment.matches+' 对特征点':'')+(p.pair.percent!=null?'<br>可比范围内超阈值像素 '+p.pair.percent+'%':'')+'<br>'+p.pair.info.width+' × '+p.pair.info.height+' · '+esc(p.pair.info.format)+'</p>':'')+
  '<h3>重复纹理</h3><p>'+(p.copies.length?'发现至少一对重复区域。':'未匹配到网格对齐的重复块。')+'</p>'+
  '<details><summary>SHA-256 文件指纹</summary><code>'+esc(m.sha)+'</code>'+(p.pair?'<br>参考图<code>'+esc(p.pair.info.sha)+'</code>':'')+'</details>'
  draw(first||(p.pair?'差异区域':p.copies.length?'重复区域':'预览'))

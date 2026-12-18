@@ -29,6 +29,9 @@ function jointCard(box,d){
    const label=peer.high?'两次达到实验阈值':'未达到双版本阈值'
    block.insertAdjacentHTML('beforeend','<details class="peerCheck" '+(peer.high?'open':'')+'><summary>PE Tiny 辅助筛查 · '+label+'</summary><div class="passGrid"><div><small>中心裁剪</small><b>'+peer.raw.toFixed(5)+'</b></div><div><small>JPEG 75</small><b>'+peer.jpeg.toFixed(5)+'</b></div></div><small>两次输出均 ≥ 0.95 才提示。实验分数不是生成概率。模型只看中心区域，未提示不能证明真实。</small></details>')
   }
+  if(p.detector?.model==='RAIW v12'&&p.peer?.model==='PE Tiny'){
+   block.insertAdjacentHTML('beforeend','<details><summary>查看双模型历史回测与局限</summary><p>本地 180 张样本中，91 张生成图有 21 张触发至少一项稳定提示，另 70 张未触发。89 张真实图中没有稳定提示，其中 5 张未运行 PE Tiny。压缩后才出现的线索单列。该结果仅描述这批样本，不能推算当前图片的真实性。</p></details>')
+  }
   button(block,'查找图片来源',()=>originView(d,paint)).className='findOrigin'
   if(p.web?.length)button(block,'查看来源记录',()=>originView(d,paint,true))
   if(p.web?.length&&items.at(-1)===d)button(block,'追问依据',()=>ask('请对照拍摄时间和来源记录，说明哪些判断有依据，哪些仍需补证。'))
