@@ -1,0 +1,88 @@
+{
+  "180": {
+    "fake": {
+      "n": 91,
+      "skipped": 0,
+      "binary": 46,
+      "binary_union": 48,
+      "RAIW": 16,
+      "Tiny95": 6,
+      "ResNet95": 4,
+      "current": 21,
+      "Tiny94_union": 28,
+      "ResNet95_union": 25,
+      "compression_review": 5
+    },
+    "real": {
+      "n": 89,
+      "skipped": 5,
+      "binary": 0,
+      "binary_union": 0,
+      "RAIW": 0,
+      "Tiny95": 0,
+      "ResNet95": 4,
+      "current": 0,
+      "Tiny94_union": 0,
+      "ResNet95_union": 4,
+      "compression_review": 0
+    },
+    "tiny_ms": {
+      "median": 81.4,
+      "p95": 188.71
+    },
+    "resnet_ms": {
+      "median": 101.5,
+      "p95": 203.76
+    },
+    "raiw_ms": {
+      "median": 1819.5,
+      "p95": 3474.34
+    }
+  },
+  "60": {
+    "fake": {
+      "n": 32,
+      "skipped": 0,
+      "binary": 18,
+      "binary_union": 18,
+      "RAIW": 8,
+      "Tiny95": 2,
+      "ResNet95": 0,
+      "current": 9,
+      "Tiny94_union": 9,
+      "ResNet95_union": 9,
+      "compression_review": 0
+    },
+    "real": {
+      "n": 28,
+      "skipped": 0,
+      "binary": 1,
+      "binary_union": 1,
+      "RAIW": 0,
+      "Tiny95": 0,
+      "ResNet95": 0,
+      "current": 0,
+      "Tiny94_union": 0,
+      "ResNet95_union": 0,
+      "compression_review": 0
+    },
+    "tiny_ms": {
+      "median": 145.0,
+      "p95": 226.79
+    },
+    "resnet_ms": {
+      "median": 153.7,
+      "p95": 224.38
+    },
+    "raiw_ms": {
+      "median": 2733.7,
+      "p95": 3542.16
+    }
+  },
+  "weights_MB": {
+    "raiw": 64.3,
+    "tiny": 12.5,
+    "resnet": 98.45
+  },
+  "eligible": []
+}

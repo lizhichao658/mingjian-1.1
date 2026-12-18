@@ -23,3 +23,5 @@ cf7d89b 以第 6、11、29 组实测，三组正反例共六条，16 次调用�
 数据源为 [OpenFake](https://huggingface.co/datasets/ComplexDataLab/OpenFake)。新增清单保留哈希和标签，不分发图片。校验工具仅在本机缺图时下载并核对 SHA-256。开发样本沿用 studio 中三份 openfake 清单。候选 [imdet 模型](https://huggingface.co/Deckard618/imdet) 的权重摘要见 studio/detector.py。模型输入为 OpenFake 数据服务提供的版本，部分图像可能已经被转码。按索引切分、按哈希排除完全重复的文件，未排除同场景近似内容，无法验证模型训练集重叠。
 
 耗时统计从已解码图片开始，包含每个模型必要的预处理、JPEG 重编码及双版本推理，RAIW 在满足条件时另运行 JPEG65。排除首张及跳过项。批量任务并行运行，有资源竞争，仅供本机相对比较。
+
+执行 python evaluation/export_models.py ../../work/dev.jsonl ../../work/validation.jsonl ../../work/binary240.jsonl ../逐图.csv 可保存各版本命中及耗时。image_summary.json 为本轮汇总，image_predictions.csv 为逐图结果。current 表示 RAIW 来源稳定命中或 PE Tiny 双版本至少 0.95，binary 为 RAIW 原生合成双版本命中，binary_union 表示两种策略的并集。实验结果不参与默认提示。PE Small 两个下载地址返回 502，未获得可核验权重，未计入比较。
