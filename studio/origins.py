@@ -134,7 +134,9 @@ def assessment(item):
     if p.get('detector'):facts.append(['模型',p['detector'].get('state','未判读')+'。不可单独认定真伪。'])
     main,peer=p.get('detector') or {},p.get('peer') or {}
     if main.get('model')=='RAIW v12' and main.get('level')!='unavailable' and peer:
-        if main.get('matched') and peer.get('high'):
+        if main.get('crossReview'):
+            summary='两模型组合触发补充复查，未达到各自独立提示条件，请核对原文件。'
+        elif main.get('matched') and peer.get('high'):
             summary='两个模型均有线索，仍需检查生成声明和来源。'
         elif main.get('matched') or peer.get('high'):
             summary='只有一个模型达到稳定提示条件，另一模型未提供印证。'

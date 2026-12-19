@@ -26,3 +26,15 @@ class NativeOutput(TestCase):
     def test_existing(self):
         self.assertTrue(self.examine(('x',True),('x',True))['sourceMatched'])
         self.assertFalse(self.examine(('x',True),('y',False))['matched'])
+
+    def test_cross_review(self):
+        from source_screen import cross_review
+        for flags,raw,jpeg,expected in [
+            ([True,True],.8,.94,True),([True,True],.79999,.91,False),
+            ([True,True],.84,.72,False),([True,False],.92,.94,False),
+            ([True,True],.96,.98,False),([True,None],.94,.94,False)]:
+            row=dict(matched=False,binaryPasses=flags,state='来源未判定')
+            cross_review(row,dict(raw=raw,jpeg=jpeg,high=min(raw,jpeg)>=.95))
+            self.assertEqual(row['crossReview'],expected)
+            self.assertFalse(row['matched'])
+            self.assertEqual('联合复查' in row['state'],expected)

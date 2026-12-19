@@ -69,6 +69,15 @@ def inspect_versions(img,enable_binary=False):
         row.update(level='binary',matched=True,state='原样及 JPEG 75 均出现合成特征，未确认一致的来源类型。请核对原始文件和生成声明。')
     return row
 
+def cross_review(main,peer):
+    # Keep the source classifier and standalone PE alerts unchanged.
+    if not main or not peer or main.get('level')=='unavailable':return
+    main['crossReview']=False
+    if main['matched'] or peer['high'] or main.get('binaryPasses')!=[True,True]:return
+    if all(.80<=v<=1 for v in (peer['raw'],peer['jpeg'])):
+        main['crossReview']=True
+        main['state']=main['state'].rstrip('。')+'。联合复查提示：分析副本与 JPEG 75 均出现合成特征，PE Tiny 两次分值均达到 0.80。请核对原文件和来源，不能据此断定为生成图。'
+
 def detect(img,boxes):
     if min(img.size)<256:
         return dict(model='RAIW v12',state='短边不足 256 像素，跳过检测，请提供更清晰的图片',matched=False,passes=[None,None],level='unavailable',strategy='conditional65')

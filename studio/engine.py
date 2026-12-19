@@ -1,5 +1,5 @@
 from investigation import plan,build,recommendation,retrieve,ranking_claim
-from source_screen import detect
+from source_screen import detect,cross_review
 import record_answers
 import photo
 from provenance import references
@@ -135,6 +135,7 @@ def run(data,history,progress=None):
                 from peer import probe
                 item['photo']['peer']=timed('PE Tiny 辅助筛查',probe,img)
             except Exception:notes.append('PE Tiny 辅助筛查不可用，其他证据保留。')
+        cross_review(item['photo'].get('detector'),item['photo'].get('peer'))
         item['photoSummary']=photo.describe(item['photo'])
     try:
         cards=timed('知识库检索',search,(claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])
