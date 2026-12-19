@@ -44,6 +44,24 @@ class PhotoTest(unittest.TestCase):
         self.assertEqual(len(duplicates(Image.fromarray(np.tile(tile,(2,3,1))))),2)
         self.assertFalse(duplicates(Image.fromarray(np.tile(tile[:40],(1,4,1)))))
 
+    def test_compressed_repeat(self):
+        from repeated import locate,heatmap
+        source=Image.fromarray(self.pixels[:100,:160]).resize((640,400),Image.Resampling.BICUBIC)
+        self.assertFalse(locate(source))
+        self.assertFalse(locate(Image.new('RGB',(500,500),'white')))
+        for size in (128,160):
+            img=source.copy()
+            img.paste(source.crop((41,55,169,183)).resize((size,size)),(364,183))
+            buf=io.BytesIO()
+            img.save(buf,'JPEG',quality=85)
+            img=Image.open(buf).convert('RGB')
+            result=locate(img)
+            self.assertTrue(result)
+            (a,b,c,d),(x,y,w,h)=result['regions']
+            self.assertAlmostEqual((a+c/2)*640-41,((x+w/2)*640-364)*128/size,delta=5)
+            self.assertAlmostEqual((b+d/2)*400-55,((y+h/2)*400-183)*128/size,delta=5)
+            self.assertEqual(heatmap(img,result).size,img.size)
+
     def test_context(self):
         fields=semantics('标价239.00元，券后价129元，满299元',[('标价239元 券后价169元',[]),('订单满299元',[])])
         self.assertEqual([x['same'] for x in fields],[False,True,True])
