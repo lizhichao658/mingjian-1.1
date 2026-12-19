@@ -114,6 +114,12 @@ def run(data,history,progress=None):
     proof='' if kind=='分析' else '\n'.join([i['raw'] for i in history[start+1:] if i['kind']=='补证']+([raw] if kind=='补证' else []))
     mode=data['mode'] if kind=='分析' else base['mode']
     item=dict(text=text,raw=raw,image=image,boxes=boxes,kind=kind,mode=mode,notes=notes,trace=trace,origin=len(history) if kind=="分析" else start)
+    target=data.get('proofTarget')
+    if target:
+        if kind!='补证' or data.get('proofOrigin')!=start or target not in record_answers.proof_requests(base,start,history):
+            raise ValueError('补证目标与当前分析不匹配')
+        item['proofTarget']=target
+        notes.append(f'本轮材料关联第{start+1}轮 {target}，仅用于归档，仍按整组材料核验。')
     if kind=='追问' and not img and data.get('cloud') is not True:
         direct=timed('核对已保存记录',record_answers.answer,text,base,start,history,proof)
         if direct:

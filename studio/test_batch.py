@@ -83,6 +83,25 @@ class Batch(TestCase):
             self.assertIn('缺少有效处置结论',text)
             self.assertNotIn('不应展示的无结论意见',text)
 
+    def test_targeted_proof(self):
+        import report
+        base=self.analyze()
+        data=dict(kind='补证',text='材料说明',proofTarget='Q2',proofOrigin=0)
+        with patch('council.call') as api:
+            proof=run(data,[base])
+            history=[base,proof]
+            result=run(dict(kind='追问',text='Q2 还缺什么材料？'),history)
+            self.assertIn('第2轮已关联，待核验',result['answer'])
+            self.assertNotIn('Q1',result['answer'])
+            self.assertIn('补证关联 · 第1轮 Q2',report.markup(history)[0])
+            general=run(dict(kind='补证',text='通用材料'),history)
+            answer=run(dict(kind='追问',text='补证进度'),history+[general])['answer']
+            self.assertEqual(answer.count('尚未单独关联材料'),2)
+            self.assertNotIn('第3轮',answer)
+            with self.assertRaises(ValueError):run(dict(data,proofTarget='Q8'),history)
+            with self.assertRaises(ValueError):run(data,history+[base])
+            api.assert_not_called()
+
     def test_fallback(self):
         with patch('triage.search_many',side_effect=RuntimeError):
             item=self.analyze()

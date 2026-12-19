@@ -57,6 +57,8 @@ def markup(items):
     content.append('<h2>阅读说明</h2><p>请核验材料原件及来源。未命中不代表真实。图像差异与模型信号不能单独判定篡改或生成。相关资料仅供核查。</p><h3>本次会话快照 · SHA-256</h3><code>'+digest+'</code><p>指纹用于识别本次导出的记录版本，不构成签名或来源证明。</p>')
     for i,d in enumerate(items,1):
         content.append(f'<div class="round"><header><b>第 {i:02} 轮　 /　 {e(d["kind"])}</b><small>{code}</small></header><h2>{e(d["mode"])} · 输入与识别</h2><div class="material"><p>{e(d["raw"])}</p>')
+        if d.get('proofTarget'):
+            content.append('<p>补证关联 · 第'+str(d['origin']+1)+'轮 '+e(d['proofTarget'])+' · 已收件，待核验</p>')
         p=d.get('photo',{})
         if d.get('image'):
             content.append('<div class="grid">'+figure(d['image'],'本轮待核图 · 预览')+figure(p.get('pair',{}).get('image',''),'参考图 · 预览')+'</div>')

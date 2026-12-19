@@ -49,6 +49,17 @@ function intelligence(node,d,n){
     (row.judge?'<p><b>复核意见</b>　'+esc(row.judge.assessment)+(a?'<br>'+esc(row.judge.question):'')+'</p>':'<p>复核未完成</p>')+
     (row.cards.length?'<small>类比资料不能证明本条事实</small>'+cards(row.cards.map(x=>({...x,status:x.type,title:(x.used?'复核参考 · ':'检索候选 · ')+x.title}))):'<small>没有可用的匹配条文或案例</small>')
    if(a)button(section,'查看推理依据 ↗',()=>openMap(n,a.index,null,a.link))
+   if(a&&d.kind==='分析'&&n===items.findLastIndex(x=>x.kind==='分析')){
+    const rounds=items.flatMap((x,i)=>x.kind==='补证'&&x.origin===n&&x.proofTarget===c.id?[i+1]:[])
+    const status=document.createElement('p')
+    status.textContent=rounds.length?'第 '+rounds.join('、')+' 轮已关联 · 待核验':'尚未单独关联材料'
+    section.append(status)
+    button(section,'为 '+c.id+' 补证',()=>{
+     kind.value='补证';kind.onchange();el('proofTarget').value=c.id
+     el('proofTarget').onchange()
+     input.focus()
+    })
+   }
    box.append(section)
   }
   if(visual){const p=document.createElement('p');p.textContent='独立读图 · '+visual.observation;box.append(p)}

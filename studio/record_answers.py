@@ -40,7 +40,32 @@ def photo_answer(question,base,start):
         answers.append(line)
     if answers:return dict(answer='\n'.join(answers),anchors=refs)
 
+def proof_requests(base,start,history):
+    requests={}
+    for row in base.get('reviews',[]):
+        if not row.get('signal'):continue
+        source=row['source']
+        key=source['id']
+        rounds=[i+1 for i,d in enumerate(history) if i>start and d['kind']=='补证'
+                and d.get('origin')==start and d.get('proofTarget')==key]
+        need=(row.get('critic') or {}).get('request') or (row.get('judge') or {}).get('question') or source['gap']
+        requests[key]=dict(quote=source['quote'],need=need,rounds=rounds)
+    return requests
+
 def answer(question,base,start,history,proof):
+    match=re.fullmatch(r'(Q[1-9][0-9]*)?(?:还缺什么材料|补证进度|需要补什么|还需要哪些证明)[？?。]*',re.sub(r'\s','',question.upper()))
+    if match and base.get('reviews'):
+        target=match[1]
+        lines=[]
+        for key,r in proof_requests(base,start,history).items():
+            if target and key!=target:continue
+            status='第'+'、'.join(map(str,r['rounds']))+'轮已关联，待核验' if r['rounds'] else '尚未单独关联材料'
+            lines.append(f"{key} · “{r['quote']}” · {status}。核对要求：{r['need']}")
+        if lines:
+            lines.append('仅统计主动关联到原始疑点的材料。通用补证另行核对，关联不代表证明成立。')
+            return dict(answer='\n'.join(lines),anchors=[])
+        if target:return dict(answer='本次分析没有该编号的待核验疑点。',anchors=[])
+
     direct=photo_answer(question,base,start)
     if direct:return direct
     last=next((d for d in reversed(history[start:]) if d['kind']!='追问'),None)

@@ -98,7 +98,7 @@ function show(v){
  kind.onchange()
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
- feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
+ feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.proofTarget?'关联第 '+(d.origin+1)+' 轮 '+esc(d.proofTarget)+' · 待核验<br>':'')+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
  if(d.trace?.length)button(feed.lastElementChild,'协作记录 ↗',()=>showWorkflow(n)).className='workflowOpen'
  const reply=review(d,n);photoCard(reply,d);mapLaunch(reply,d,n);arrangeResult(reply,d,n);addLookup(reply,d,n);feed.append(reply)
  let row=document.createElement('div');row.className='actions';feed.append(row)
@@ -109,6 +109,7 @@ function show(v){
  if(d.flags?.some(f=>f.startsWith('优惠条件')))button(row,'定位门槛',()=>inspect(d.origin,n,'满'))
  if(n!==items.length-1){if(d.kind==='分析')button(row,'修改复检',()=>revise(d.origin??n));return}
  button(row,'追问',()=>ask('关于“'+d.answer.slice(0,100)+'”，这个判断有哪些局限？'))
+ if(items[d.origin??n]?.reviews?.some(r=>r.signal))button(row,'查补证进度',()=>ask('补证进度'))
  button(row,'补充证明',()=>{kind.value='补证';kind.onchange();input.focus()})
  if(d.kind==='分析'&&d.mode==='营销自检'&&d.image&&!d.diff&&d.raw.includes('青岚茶社'))button(row,'载入示例证明',()=>{kind.value='补证';kind.onchange();demo('proof.png')})
  if(d.kind==='分析'||Number.isInteger(d.origin))button(row,'修改复检',()=>revise(d.origin??n))
@@ -116,12 +117,27 @@ function show(v){
  if(items.length){inspectEvidence(items.length-1,false);feed.scrollTop=Math.max(0,feed.scrollTop+feed.lastElementChild.previousElementSibling.previousElementSibling.getBoundingClientRect().top-feed.getBoundingClientRect().top-12);if(innerWidth<=720)$('section').scrollTop=0}
  historyView()
 }
-kind.onchange=()=>{resetRevision();mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片、PDF…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
+function proofOptions(){
+ const picker=el('proofTarget')
+ picker.replaceChildren(new Option('通用补证 · 核对整组材料',''))
+ const origin=items.findLastIndex(d=>d.kind==='分析')
+ picker.dataset.origin=origin
+ if(kind.value==='补证')for(const row of items[origin]?.reviews||[]){
+  if(row.signal)picker.add(new Option('关联 '+row.source.id+' · '+row.source.quote,row.source.id))
+ }
+ picker.onchange=()=>{
+  const row=items[origin]?.reviews?.find(r=>r.source.id===picker.value)
+  input.placeholder=row?.critic?.request||row?.judge?.question||row?.source.gap||'上传证明，或描述新的证据…'
+ }
+ picker.hidden=picker.length<2
+ picker.title='关联用于归档，仍按整组材料核验'
+}
+kind.onchange=()=>{proofOptions();resetRevision();mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片、PDF…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
 async function send(cloud=false){
  if(busy||loadingFile||(!input.value.trim()&&!image))return
  busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
  const job=crypto.randomUUID(),stopActivity=activity(job)
- try{show(await api('send',{job,cloud,revision,text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length}));await refresh()}
+ try{show(await api('send',{job,cloud,revision,proofTarget:el('proofTarget').value,proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length}));await refresh()}
  catch(e){alert(e.message)}
  finally{stopActivity();el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 本地发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }
