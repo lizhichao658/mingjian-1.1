@@ -57,7 +57,9 @@ def proof_update(base,item,history):
     else:
         r=matches[0]
         update['matched']=r['source']['id']
-        if r.get('issues') or not r.get('critic') or not (r.get('judge') or {}).get('decision'):
+        if (r.get('judge') or {}).get('conflict'):
+            reason=r['judge']['conflict']
+        elif r.get('issues') or not r.get('critic') or not (r.get('judge') or {}).get('decision'):
             reason='质疑或复核未通过校验'
         elif r['judge']['decision']=='驳回' and r.get('signal'):
             reason='复核解释与撤回意见冲突，请人工核对'

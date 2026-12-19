@@ -55,7 +55,10 @@ def parse_rows(value,claims,role,issues=None):
             reject('意见或补证要求缺失')
             continue
         item={k:r[k].strip()[:360] for k in names}
-        if role=='质疑':item['quote']=c['quote']
+        if role=='质疑':
+            item['quote']=c['quote']
+            if r.get('stance') in ('仍有疑点','无实质疑点','无法判断'):
+                item['stance']=r['stance']
         else:
             if not isinstance(r.get('decision'),str) or r['decision'] not in DECISIONS:
                 reject('缺少有效处置结论')
@@ -64,6 +67,9 @@ def parse_rows(value,claims,role,issues=None):
             if not isinstance(refs,list) or len(refs)>2 or not all(isinstance(s,str) for s in refs):
                 reject('引用列表格式错误')
                 continue
+            basis=r.get('basis')
+            if isinstance(basis,str) and 4<=len(basis.strip())<=180 and basis.strip() in c['quote']:
+                item['basis']=basis.strip()
             item.update(rewrite='',decision=DECISIONS[r['decision']],refs=refs)
         result[key]=item
     return result
@@ -71,7 +77,7 @@ def parse_rows(value,claims,role,issues=None):
 def batch_review(claims,materials,item,request,timed):
     fragments=[dict(id=c['id'],quote=c['quote']) for c in claims]
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        task=pool.submit(request,'质疑','逐条独立检查原句。输出 JSON 数组字段 reviews，每项原样复制 id 和 quote，objection 写最强反例或局限，request 写需要的材料，各限50字。无反例需明确说明。',dict(materials,片段列表=fragments,核对片段=claims[0]['quote']))
+        task=pool.submit(request,'质疑','逐条独立检查原句。输出 JSON 数组字段 reviews，每项原样复制 id 和 quote，objection 写最强反例或局限，request 写需要的材料，各限50字。无反例需明确说明。每项 stance 只填仍有疑点、无实质疑点、无法判断。',dict(materials,片段列表=fragments,核对片段=claims[0]['quote']))
         try:cards=timed('按疑点检索法规与案例',references,claims)
         except Exception:
             cards={c['id']:[] for c in claims}
@@ -87,7 +93,7 @@ def batch_review(claims,materials,item,request,timed):
         本轮图片角色=item['kind'] if item.get('image') else '无图',
         类比资料={k:[{f:v for f,v in a.items() if f!='url'} for a in rows] for k,rows in cards.items()})
     prompt=('逐条独立核查，结合补证、质疑及读图，不按票数判断。区分可见场景和无法判断的内容。缺凑单条件不能断言价格矛盾。'
-            '输出 JSON 数组字段 reviews，每项原样复制 id 和 quote。decision 只能填需要核查、无需核查、不确定。原文推断缺依据时填需要核查，未作该推断或已说明限制填无需核查。'
+            '输出 JSON 数组字段 reviews，每项原样复制 id 和 quote。decision 只能填需要核查、无需核查、不确定。无需核查时 basis 必须从本条 quote 逐字摘录至少四字的限定语或反驳依据，找不到填不确定。原文推断缺依据时填需要核查，未作该推断或已说明限制填无需核查。'
             'assessment 限100字，明确指出推断缺口、质疑是否成立及类比局限。question 提一项具体补证请求。refs 数组仅列本条直接相关的类比资料 ID，无则空。案例不是本案证据，法条摘要不代表适用，不在正文写编号、链接或违法结论。')
     raw=request('复核',prompt,data) or {}
     if len(claims)==1 and raw.get('assessment') and 'reviews' not in raw:

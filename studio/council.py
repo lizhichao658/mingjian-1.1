@@ -199,14 +199,29 @@ def compare(current,previous,index):
 
 
 
+def dismissal_conflict(source,critic,judge):
+    stance=critic.get('stance')
+    if stance=='仍有疑点':
+        return '独立质疑与撤回意见冲突，保留疑点供人工复核'
+    if stance!='无实质疑点':
+        return '独立质疑未明确排除疑点，暂不撤回'
+    if re.search(r'证据不足|依据不足|缺乏依据|仍需核实|(?:无法|不能|不足以)(?:证明|支撑|证实|排除)',critic['objection']+'。'+judge['assessment']):
+        return '意见中仍有证据不足的表述，与撤回建议冲突，请人工复核'
+    basis=judge.get('basis')
+    if not isinstance(basis,str) or len(basis.strip())<4 or basis.strip() not in source['quote']:
+        return '缺少可定位到本条原句的撤回依据，暂不撤回'
+
 def attach_signal(item,models,index):
     source=models['拆解']
     judge=models.get('复核',{})
     critic=models.get('质疑')
     decision=judge.get('decision')
-    if decision=='驳回' and re.search(r'(?:无法|不能|不足以)(?:证明|支撑|证实)[^。]{0,32}(?:归因|因果|结论|承诺)',judge['assessment']):
-        decision='待定'
-        item['notes'].append('复核解释与处置存在分歧，请人工确认。')
+    if decision=='驳回' and critic:
+        reason=dismissal_conflict(source,critic,judge)
+        if reason:
+            decision='待定'
+            judge['conflict']=reason
+            item['notes'].append(source['id']+' · '+reason)
     if decision=='驳回' and critic:
         item['answer']+='\n语义线索已被复核驳回。'
         item['dismissed']=True
@@ -250,6 +265,8 @@ def review_many(found,item,materials,index,request,timed):
         if k in judges:models['复核']=judges[k]
         item['answer']+='\n\n'+k+' · '+c['quote']+'\n'+c['gap']
         a=attach_signal(item,models,index)
+        if conflict:=judges.get(k,{}).get('conflict'):
+            issues[k].append(conflict)
         row=dict(source=c,issues=issues[k],critic=critics.get(k),judge=judges.get(k),cards=cards[k],signal=a)
         rows.append(row)
         for issue in issues[k]:item['answer']+='\n校验提示｜'+issue

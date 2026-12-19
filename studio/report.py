@@ -110,6 +110,8 @@ def markup(items):
                 for msg in row.get('issues',[]):content.append('<p>校验提示　'+e(msg)+'</p>')
                 if row.get('critic'):content.append('<p>补证建议　'+e(row['critic']['request'])+'</p>')
                 if row.get('judge'):content.append('<p>复核意见　'+e(row['judge']['assessment'])+'</p>')
+                if not row.get('signal') and (row.get('judge') or {}).get('basis'):
+                    content.append('<p>撤回依据摘录　“'+e(row['judge']['basis'])+'”</p>')
                 refs=[r for r in row['cards'] if r.get('used')]
                 for r in refs:
                     content.append('<p>类比参考　'+link(r['title'],r['url'])+'　'+e(r['id'])+'　'+e(r.get('version'))+'</p>')

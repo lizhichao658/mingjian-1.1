@@ -133,6 +133,31 @@ class Batch(TestCase):
         self.assertIn('未唯一匹配',proof_update(base,proof,[base])['reason'])
         self.assertEqual(base['reviews'][1]['signal']['state'],'待核实')
 
+    def test_conflicting_dismissals(self):
+        def respond(role,*args):
+            result=simulate(role,*args)
+            for r in result.get('reviews',[]):
+                if role=='质疑':
+                    r.update(stance='仍有疑点' if r['id']=='Q1' else '无实质疑点',objection='核对原句范围')
+                else:
+                    r.update(decision='无需核查',basis=QUOTES[0] if r['id']=='Q2' else r['quote'],assessment='未见问题')
+            return result
+        item=self.analyze(respond)
+        a,b,c=item['reviews']
+        self.assertIn('冲突',a['issues'][0])
+        self.assertIn('撤回依据',b['issues'][0])
+        self.assertEqual([r['signal']['state'] for r in (a,b)],['意见待定']*2)
+        self.assertIsNone(c['signal'])
+        self.assertFalse(item['dismissed'])
+        import report
+        doc,_=report.markup([item])
+        self.assertIn('撤回依据摘录　“'+QUOTES[2]+'”',doc)
+        self.assertIn(a['issues'][0],doc)
+        from council import dismissal_conflict
+        critic=dict(stance='无实质疑点',objection='材料证据不足')
+        self.assertIn('冲突',dismissal_conflict(c['source'],critic,c['judge']))
+        self.assertIn('未明确',dismissal_conflict(c['source'],{},c['judge']))
+
     def test_fallback(self):
         with patch('triage.search_many',side_effect=RuntimeError):
             item=self.analyze()

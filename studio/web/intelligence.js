@@ -53,6 +53,7 @@ function intelligence(node,d,n){
     (row.issues||[]).map(msg=>'<p><b>校验提示</b>　'+esc(msg)+'</p>').join('')+
     (row.critic?'<p><b>独立质疑</b>　'+esc(row.critic.objection)+'<br>建议补充 · '+esc(row.critic.request)+'</p>':'<p>独立质疑未完成</p>')+
     (row.judge?'<p><b>复核意见</b>　'+esc(row.judge.assessment)+(a?'<br>'+esc(row.judge.question):'')+'</p>':'<p>复核未完成</p>')+
+    (!a&&row.judge?.basis?'<p><b>撤回依据摘录</b>　“'+esc(row.judge.basis)+'”</p>':'')+
     (row.cards.length?'<small>类比资料不能证明本条事实</small>'+cards(row.cards.map(x=>({...x,status:x.type,title:(x.used?'复核参考 · ':'检索候选 · ')+x.title}))):'<small>没有可用的匹配条文或案例</small>')
    if(a)button(section,'查看推理依据 ↗',()=>openMap(n,a.index,null,a.link))
    if(a&&d.kind==='分析'&&n===items.findLastIndex(x=>x.kind==='分析')){

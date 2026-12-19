@@ -10,12 +10,16 @@ def simulate(role,prompt,data,images):
     return dict(assessment='个案无法证明效果',question='其他条件是否相同？',rewrite='',decision='保留')
 
 class Semantic(TestCase):
-    def check_signal(self,decision='保留',signal='因果跳跃',fail=False,cloud=True):
+    def check_signal(self,decision='保留',signal='因果跳跃',fail=False,cloud=True,clear=False):
         def respond(role,*args):
             if fail and role=='质疑':raise ValueError()
             value=simulate(role,*args)
             if role=='拆解':value['signal']=signal
-            if role=='复核':value['decision']=decision
+            if decision=='驳回' and role=='质疑' and clear:
+                value.update(stance='无实质疑点',objection='明确限定在个案')
+            if role=='复核':
+                value['decision']=decision
+                if decision=='驳回' and clear:value.update(assessment='仅陈述个案',basis='同桌换了这支笔')
             return value
         with patch('council.call',side_effect=respond) as api,patch('engine.search',return_value=[]):
             item=run(dict(kind='分析',text=TEXT,mode='营销自检',cloud=cloud),[])
@@ -31,7 +35,8 @@ class Semantic(TestCase):
         self.assertEqual(a['state'],'待核实')
 
     def test_dismiss(self):
-        item,n=self.check_signal('驳回')
+        self.assertEqual(self.check_signal('驳回')[0]['semantic']['state'],'意见待定')
+        item,n=self.check_signal('驳回',clear=True)
         self.assertTrue(item['dismissed'])
         self.assertNotIn('semantic',item)
 
