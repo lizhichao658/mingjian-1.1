@@ -37,7 +37,7 @@ function photoCard(node,d){
  box.className='photoSummary'
  box.innerHTML='<div><b>图像核验</b><small>'+esc(p.info.format)+' · '+p.info.width+' × '+p.info.height+'</small></div>'
  const line=document.createElement('div')
- line.textContent=p.pair?p.pair.status:p.copies.length?'发现重复纹理，建议查看对应位置。':'已生成重压缩残差图。可添加同构图参考图比对。'
+ line.textContent=p.pair?p.pair.status:p.copies.length?'发现重复纹理，建议查看对应位置。':p.similar?'发现一对近似纹理，可查看匹配热图。':'已生成重压缩残差图。可添加同构图参考图比对。'
  box.append(line)
  for(const f of p.fields){
   const tag=button(box,f.name+' · 文字 '+f.text+' / 图中 '+f.ocr+' · '+(f.same?'一致':'核对差异'),()=>openPhoto(d,'文字',f.index))
@@ -49,11 +49,13 @@ function photoCard(node,d){
 }
 function openPhoto(d,first='',index=-1){
  const p=d.photo,m=p.info,dialog=el('photoView'),tools=el('photoTools'),stage=el('photoStage')
- const modes=['预览','残差',...(p.copies.length?['重复区域']:[]),...(p.pair?['差异区域',...(p.pair.heat?['差异热图']:[]),'滑动对照']:[]),...(d.boxes.length?['文字']:[])]
+ const modes=['预览','残差',...(p.copies.length?['重复区域']:[]),...(p.similar?['近似区域','匹配热图']:[]),...(p.pair?['差异区域',...(p.pair.heat?['差异热图']:[]),'滑动对照']:[]),...(d.boxes.length?['文字']:[])]
  const help={
  '预览':'这是归一化预览。文件指纹只标识上传字节，无法证明拍摄内容真实。',
  '残差':'按 JPEG 质量 90 重压缩分析副本。越亮表示变化越大。文字、锐利边缘和缩放也会产生亮区，不能据此判定篡改。',
  '重复区域':'标记一对像素完全相同的纹理。重复排版也会命中，压缩、位移或缩放可能漏检。',
+ '近似区域':'框内两处纹理经尺度对齐后相似。重复设计、建筑和自然纹理也会命中，不能确定复制方向。',
+ '匹配热图':'只比较两框内的平滑灰度。越亮表示对齐后局部差异越小，暗灰背景未参与比较。颜色不表示篡改概率。',
  '文字':'框线表示 OCR 定位。请对照原图排除识别错误，数字一致也不证明主张真实。',
  '差异热图':'亮色表示两图平滑后颜色差异较大。灰色区域未参与比较。压缩、光照与错位也会产生亮区。',
  '差异区域':'方框标示超过阈值的差异，重新排版、错位和压缩也会造成差异。',
@@ -67,7 +69,7 @@ function openPhoto(d,first='',index=-1){
   stage.dataset.mode=mode
   stage.onpointerdown=stage.onpointermove=stage.onpointerup=null
   const base=new Image()
-  base.src=mode==='残差'?p.residual:mode==='差异热图'?p.pair.heat:d.image
+  base.src=mode==='匹配热图'?p.similar.heat:mode==='残差'?p.residual:mode==='差异热图'?p.pair.heat:d.image
   base.alt='待核图'
   stage.append(base)
   slider.hidden=mode!=='滑动对照'
@@ -88,7 +90,7 @@ function openPhoto(d,first='',index=-1){
    stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))slide(e)}
    stage.onpointerup=e=>{if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId)}
   }
-  let regions=mode==='差异区域'?p.pair.regions:mode==='重复区域'?p.copies:[]
+  let regions=['近似区域','匹配热图'].includes(mode)?p.similar.regions:mode==='差异区域'?p.pair.regions:mode==='重复区域'?p.copies:[]
   if(mode==='文字')regions=d.boxes.flatMap(([,pts],i)=>{
    if(index>=0&&i!==index)return []
    const xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1])
@@ -108,9 +110,9 @@ function openPhoto(d,first='',index=-1){
  '拍摄时间　'+esc(m.date||'未读取到')+'<br>软件标签　'+(m.editor?'存在':'未读取到')+'<br>元数据可修改或被平台移除。</p>'+
  (m.declarations?'<h3>生成内容声明</h3><p>'+esc(m.declarations.join('、')||'未在已支持字段中读到声明。')+'<br>标签可被移除或改写，未验证来源签名。</p>':'')+
  (p.pair?'<h3>参考图比对</h3><p>'+esc(p.pair.status)+(p.pair.alignment?'<br>几何匹配 '+p.pair.alignment.inliers+' / '+p.pair.alignment.matches+' 对特征点':'')+(p.pair.percent!=null?'<br>可比范围内超阈值像素 '+p.pair.percent+'%':'')+'<br>'+p.pair.info.width+' × '+p.pair.info.height+' · '+esc(p.pair.info.format)+'</p>':'')+
- '<h3>重复纹理</h3><p>'+(p.copies.length?'发现像素完全相同的区域，重复排版也会出现这种情况，无法确认复制方向。':'未找到符合条件的重复块。压缩、旋转或缩放可能导致漏检。')+'</p>'+
+ '<h3>重复纹理</h3><p>'+(p.copies.length?'发现像素完全相同的区域，重复排版也会出现这种情况，无法确认复制方向。':p.similar?'近似区域的边长比约为 '+p.similar.scale.toFixed(2)+'，仅供对照，重复设计也可能命中。':p.similarUnavailable?'近似纹理检测未完成。':'未找到符合条件的重复块。压缩、旋转或缩放可能导致漏检。')+'</p>'+
  '<details><summary>SHA-256 文件指纹</summary><code>'+esc(m.sha)+'</code>'+(p.pair?'<br>参考图<code>'+esc(p.pair.info.sha)+'</code>':'')+'</details>'
- draw(first||(p.pair?'差异区域':p.copies.length?'重复区域':'预览'))
+ draw(first||(p.pair?'差异区域':p.copies.length?'重复区域':p.similar?'近似区域':'预览'))
  dialog.showModal()
 }
 el('photoClose').onclick=()=>el('photoView').close()

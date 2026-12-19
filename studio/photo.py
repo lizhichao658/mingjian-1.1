@@ -195,6 +195,15 @@ def semantics(text,boxes):
 
 def scan(img,info,text,boxes,reference):
     report=dict(info=info,residual=residual(img),copies=duplicates(img),fields=semantics(text,boxes),scene=scene.fields(text,boxes))
+    if not report['copies']:
+        from repeated import locate,heatmap
+        try:
+            pair=locate(img)
+            if pair:
+                pair['heat']=preview(heatmap(img,pair))
+                report['similar']=pair
+        except cv2.error:
+            report['similarUnavailable']=True
     if reference:
         ref,metadata=read(reference)
         report['pair']=dict(compare(img,ref,boxes),image=preview(ref),info=metadata)
@@ -213,6 +222,8 @@ def describe(report):
         peer=report['peer']
         lines.append('PE Tiny 辅助筛查 · '+('双版本达到实验阈值' if peer['high'] else '未达到双版本阈值')+'，分数不是生成概率，不能确定真伪。')
     if info['date']:lines.append('文件记录的拍摄时间 '+info['date']+'，可被修改。')
+    if report.get('similar'):lines.append('近似纹理 · 两处局部结构相似，可能来自自然纹理或重复设计，无法推断复制方向或判定篡改。')
+    if report.get('similarUnavailable'):lines.append('近似纹理检测未完成。')
     if report['copies']:lines.append('发现像素完全相同的重复纹理，也可能是重复设计。')
     for f in report['fields']:
         lines.append(f['name']+' · 文本 '+f['text']+' / 图中识别 '+f['ocr']+('，一致' if f['same'] else '，请核对差异'))

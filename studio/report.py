@@ -68,6 +68,8 @@ def markup(items):
         content.append('</div>')
         if p:
             content.append('<h3>图像核验</h3><p>'+e(d.get('photoSummary'))+'</p><code>'+e(p['info']['sha'])+'</code>')
+            if pair:=p.get('similar'):
+                content.append(figure(pair['heat'],'近似纹理匹配 · 亮区为对齐后灰度接近的区域，暗灰背景未比较，不能判定篡改。'))
             if peer:=p.get('peer'):
                 content.append('<p>PE Tiny 中心裁剪 · '+e(str(peer['raw']))+'　JPEG 75 · '+e(str(peer['jpeg']))+'　双版本实验阈值 0.95</p>')
             detector=p.get('detector') or {}
