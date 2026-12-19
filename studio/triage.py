@@ -74,7 +74,7 @@ def parse_rows(value,claims,role,issues=None):
         result[key]=item
     return result
 
-def batch_review(claims,materials,item,request,timed):
+def batch_review(claims,materials,item,request,timed,collect_vision):
     fragments=[dict(id=c['id'],quote=c['quote']) for c in claims]
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         task=pool.submit(request,'质疑','逐条独立检查原句。输出 JSON 数组字段 reviews，每项原样复制 id 和 quote，objection 写最强反例或局限，request 写需要的材料，各限50字。无反例需明确说明。每项 stance 只填仍有疑点、无实质疑点、无法判断。',dict(materials,片段列表=fragments,核对片段=claims[0]['quote']))
@@ -88,6 +88,7 @@ def batch_review(claims,materials,item,request,timed):
         critics={'Q1':raw}
     else:
         critics=parse_rows(raw,claims,'质疑',issues)
+    collect_vision()
     data=dict(materials,片段列表=fragments,拆解列表=claims,独立质疑=critics,
         待复核意见={**item['models'],'质疑':critics},本地检查=item['flags'][:6],
         本轮图片角色=item['kind'] if item.get('image') else '无图',

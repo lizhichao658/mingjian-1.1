@@ -169,6 +169,38 @@ class Batch(TestCase):
             item=run(dict(kind='分析',mode='营销自检',text='仅代表本次样品。面试考试培训保过。',cloud=True),[])
         self.assertEqual([r['source']['quote'] for r in item['reviews']],[QUOTES[0]])
 
+    def test_critic_overlaps_vision(self):
+        from threading import Event
+        import council
+        ready=Event()
+        seen=[]
+        def respond(role,prompt,data,images):
+            if role=='读图':
+                seen.append(ready.wait(2))
+                return dict(observation='图片观察')
+            if role=='质疑':ready.set()
+            if role=='复核':seen.append(data['待复核意见']['读图']['observation'])
+            return simulate(role,prompt,data,images)
+        item=self.analyze()
+        item.update(image='fixture',notes=[],models={})
+        def timed(name,fn,*args):return fn(*args)
+        with patch('council.call',side_effect=respond) as api:
+            council.analyze(item,TEXT,'',timed,[])
+        self.assertEqual(api.call_count,4)
+        self.assertEqual(seen,[True,'图片观察'])
+
+    def test_preview_is_transient(self):
+        updates=[]
+        def fail(*args):raise RuntimeError()
+        with patch('council.call',side_effect=fail):
+            item=run(dict(kind='分析',mode='营销自检',text=TEXT,cloud=True),[],
+                     lambda name,state:updates.append((name,state)))
+        snapshot=dict(updates)['_preview']
+        self.assertIn('保过',str(snapshot))
+        self.assertNotIn('_preview',item)
+        self.assertLessEqual(len(snapshot['lines']),3)
+        self.assertLess(updates.index(('_preview',snapshot)),next(i for i,(name,_) in enumerate(updates) if ' · 拆解' in name))
+
     def test_fallback(self):
         with patch('triage.search_many',side_effect=RuntimeError):
             item=self.analyze()

@@ -154,9 +154,11 @@ def analyze(item,claim,proof,timed,history):
         prompt+='优先检查补证对应原句，沿用完整原句和原疑点类型以便对照。若原疑点不成立请说明，不能因上传材料就视为证实。'
     with ThreadPoolExecutor(max_workers=2) as pool:
         task=pool.submit(request,'拆解',prompt,dict(materials))
+        vision_task=None
         if item['image']:
-            vision=request('读图','独立描述图片主体、场景及可见文字，特别注意小字、日期及限制。可见的活动名称、地点、主办方和人物署名逐字摘录，不能通过外貌识别身份或从背景推断拍摄地点、时间及真伪。JSON 字符串字段 observation，限100字。',{},[item['image']])
-            if vision:
+            vision_task=pool.submit(request,'读图','独立描述图片主体、场景及可见文字，特别注意小字、日期及限制。可见的活动名称、地点、主办方和人物署名逐字摘录，不能通过外貌识别身份或从背景推断拍摄地点、时间及真伪。JSON 字符串字段 observation，限100字。',{},[item['image']])
+        def collect_vision():
+            if vision_task and (vision:=vision_task.result()):
                 result['读图']=vision
         if extracted:=task.result():
             result['拆解']=extracted
@@ -171,11 +173,12 @@ def analyze(item,claim,proof,timed,history):
             if found:
                 result.pop('拆解',None)
                 index=item['origin']+(len(history) if item['kind']=='补证' else 0)
-                return review_many(found,item,materials,index,request,timed)
+                return review_many(found,item,materials,index,request,timed,collect_vision)
             if '拆解' in result:result['拆解'].pop('findings',None)
             if proof.strip() or item['flags']:
                 critic=request('质疑','独立检查核对片段。逐字复制核对片段到 quote，objection 指出最强反例或材料的范围局限，找不到时明确说明。request 给出一项可消除疑问的材料。仅输出 JSON，各说明限80字。',dict(materials,核对片段=extracted['quote']))
                 if critic:result['质疑']=critic
+        collect_vision()
     materials['待复核意见']=dict(result)
     materials['本地检查']=item['flags'][:6]
     materials['本轮图片角色']=item['kind'] if item['image'] else '无图'
@@ -270,9 +273,9 @@ def attach_signal(item,models,index):
 
     return signal
 
-def review_many(found,item,materials,index,request,timed):
+def review_many(found,item,materials,index,request,timed,collect_vision):
     claims=[dict(c,id=f'Q{i}') for i,c in enumerate(found,1)]
-    critics,judges,cards,issues=batch_review(claims,materials,item,request,timed)
+    critics,judges,cards,issues=batch_review(claims,materials,item,request,timed,collect_vision)
     rows=item['reviews']=[]
     if len(critics)<len(claims) or len(judges)<len(claims):
         item['notes'].append('部分意见缺失或未通过逐句校验，请查看各条状态。')
