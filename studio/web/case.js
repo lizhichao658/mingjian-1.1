@@ -4,6 +4,29 @@ function activity(job){
  let done=false,requesting=false
  bar.hidden=false
  bar.innerHTML='<div class="grow"><img alt="" src="mark.svg"></div><div class="stageLog">正在提交本轮材料…</div>'
+ const owner=chat
+ const preview=document.createElement('div')
+ preview.className='localPreview'
+ preview.setAttribute('role','status')
+ preview.hidden=true
+ el('composer').before(preview)
+ function present(data){
+  if(!preview.hidden||!data?.lines?.length)return
+  const title=document.createElement('strong')
+  title.textContent=data.limited?'本地初查 · 部分检查未完成':'本地初查 · 等待云端复核'
+  preview.append(title)
+  for(const line of data.lines){
+   const entry=document.createElement('div')
+   entry.textContent=line
+   preview.append(entry)
+  }
+  if(data.more){
+   const more=document.createElement('small')
+   more.textContent='另有 '+data.more+' 条提示，完成后可查看全部'
+   preview.append(more)
+  }
+  preview.hidden=false
+ }
  const log=bar.lastElementChild
  const branch=bar.firstElementChild
  let seen=''
@@ -12,8 +35,9 @@ function activity(job){
   requesting=true
   try{
    const current=await api('progress',{job})
-   if(done)return
-   const names=Object.entries(current)
+   if(done||chat!==owner)return
+   present(current._preview)
+   const names=Object.entries(current).filter(([key])=>key!=='_preview')
    const finished=names.filter(([,state])=>state==='done')
    const pending=names.filter(([,state])=>state!=='done')
    const tasks=[...finished.slice(-2),...pending]
@@ -29,8 +53,9 @@ function activity(job){
    }).join(' ')+' '+(pending.some(([,s])=>s==='running')?'':'整理中 · ')+finished.length+' 项完成 · '+((Date.now()-begin)/1000).toFixed(1)+' 秒'
   }catch{}finally{requesting=false}
  }
+ const early=setTimeout(tick,180)
  const t=setInterval(tick,420)
- return ()=>{done=true;clearInterval(t);bar.hidden=true}
+ return ()=>{done=true;clearTimeout(early);clearInterval(t);bar.hidden=true;preview.remove()}
 }
 function mapLaunch(node,d,n){
  if(!d.investigation)return

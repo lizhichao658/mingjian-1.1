@@ -137,9 +137,9 @@ async function send(cloud=false){
  if(busy||loadingFile||(!input.value.trim()&&!image))return
  busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
  const job=crypto.randomUUID(),stopActivity=activity(job)
- try{show(await api('send',{job,cloud,revision,proofTarget:el('proofTarget').value,proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length}));await refresh()}
- catch(e){alert(e.message)}
- finally{stopActivity();el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 本地发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
+ try{const response=await api('send',{job,cloud,revision,proofTarget:el('proofTarget').value,proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length});stopActivity();show(response);await refresh()}
+ catch(e){stopActivity();alert(e.message)}
+ finally{el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 本地发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}
 el('send').onclick=()=>send()

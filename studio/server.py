@@ -20,8 +20,9 @@ def track(p,items):
     job=p.get('job')
     if not job:return run(p,items)
     if not isinstance(job,str) or len(job)>64:raise ValueError()
+    with progress_lock:running[job]=(p.get('chat') or '',{})
     def record(name,state):
-        with progress_lock:running.setdefault(job,{})[name]=state
+        with progress_lock:running[job][1][name]=state
     try:return run(p,items,record)
     finally:
         with progress_lock:running.pop(job,None)
@@ -177,7 +178,9 @@ class Handler(SimpleHTTPRequestHandler):
                 except Exception:
                     result={'error':'无法读取此页，请检查页码、文件完整性和加密状态。'}
             elif p.get('action')=='progress':
-                with progress_lock:result=dict(running.get(p.get('job'),{}))
+                with progress_lock:
+                    owner,steps=running.get(p.get('job'),(None,{}))
+                    result=dict(steps) if owner==(p.get('chat') or '') else {}
             else:
                 with lock: result=api(p)
             status=200

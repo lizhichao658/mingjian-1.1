@@ -41,3 +41,10 @@
 #importHint,#exportDialog p{margin:14px 0;color:#55678b}
 #maskText[hidden]{display:none}#maskText{background:#fff1db;color:#995315;font-size:12px}
 @media(max-width:650px){.pdfColumns{grid-template-columns:1fr}#pagePreview,#pageText{max-height:27dvh}}
+
+.localPreview:not([hidden]){flex:none;max-height:24dvh;overflow:auto;margin:8px 0;padding:12px 16px;border:1px solid #cddff5;border-radius:15px;background:#f4f9ff;color:#233a58;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.localPreview strong{display:block;color:#2256a4;margin-bottom:4px}
+.localPreview div+div{margin-top:4px}
+.night .localPreview:not([hidden]){background:#17283e;color:#dbeaff;border-color:#344d68}
+.night .localPreview strong{color:#9bc5ff}
+article:has(.localPreview:not([hidden])) #home{display:none}

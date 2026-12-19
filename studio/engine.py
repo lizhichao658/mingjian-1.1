@@ -128,6 +128,17 @@ def _previous_image(history,digest):
                 and p.get('detector') and p.get('peer')):
             return old['boxes'],p['detector'],p['peer']
 
+def local_preview(item):
+    # Return only a bounded snapshot, never images, raw proof, or model drafts.
+    lines=list(item.get('flags',[]))
+    for rule in item.get('rules',[]):
+        text='“'+rule['matchedText'][:42]+'” · '+rule['suggestion']
+        if text not in lines:lines.append(text)
+    if not lines:
+        lines.append('已完成的本地检查未定位明确疑点，仍需核对原始来源。')
+    return dict(lines=[s[:130] for s in lines[:3]],more=max(0,len(lines)-3),
+                limited=any('规则未运行' in s or '新闻模型不可用' in s for s in item['notes']))
+
 def run(data,history,progress=None):
     from time import perf_counter
     trace=[]
@@ -260,6 +271,7 @@ def run(data,history,progress=None):
         item['carried']=record_answers.carried(base,start,proof)
         flags.extend('原图复核｜'+f['detail'] for f in item['carried'])
     item['flags']=flags
+    if cloud and progress:progress('_preview',local_preview(item))
     lines=[('已纳入补证，仍需核对以下内容。' if proof.strip() else '以下内容需要进一步核对。') if flags or rules else '现有检查未定位到明确的规则疑点，真实性仍需原始来源确认。']
     lines.extend(flags)
     grouped={}
