@@ -111,7 +111,7 @@ def shifted_duplicates(rgb):
         return [[(left+i+ox)/w,(top+j+oy)/h,n/w,n/h] for ox,oy in ((0,0),(dx,dy))]
     return []
 
-def compare(img,ref,boxes=()):
+def compare(img,ref,boxes=(),textures=()):
     from registration import align
     w,h=img.size
     if min(w,h,*ref.size)<64:return dict(status='图片过小，无法可靠对照。',regions=[])
@@ -156,7 +156,20 @@ def compare(img,ref,boxes=()):
         r,t=np.max(pts,axis=0)
         roi=mask[max(0,int(y*h)):int(t*h),max(0,int(x*w)):int(r*w)]
         if roi.size and roi.sum()>=max(8,.008*roi.size):affected.append(i)
-    if extra:
+    # Count actual delta pixels, never intersections of bounding rectangles.
+    if textures:
+        checks=extra['textureChecks']=[]
+        for i,(x,y,r,t) in enumerate(textures):
+            xs=slice(round(x*w),round((x+r)*w))
+            ys=slice(round(y*h),round((y+t)*h))
+            roi=mask[ys,xs]
+            usable=int(valid[ys,xs].sum())
+            enough=bool(roi.size and usable>=.9*roi.size)
+            count=int(roi.sum())
+            checks.append(dict(index=i,usable=usable,changed=count,
+                percent=round(100*count/usable,1) if enough else None,
+                flagged=enough and count>=max(24,.05*usable)))
+    if 'alignment' in extra:
         b[~valid]=[95,103,114]
         extra['aligned']=preview(Image.fromarray(b))
     color=cv2.cvtColor(cv2.applyColorMap(cv2.convertScaleAbs(delta,alpha=3),cv2.COLORMAP_INFERNO),cv2.COLOR_BGR2RGB)
@@ -164,7 +177,7 @@ def compare(img,ref,boxes=()):
     heat[~valid]=[95,103,114]
     out=Image.fromarray(heat)
     out.thumbnail((1000,1000))
-    prefix=('自动对齐，覆盖待核图 '+str(extra['alignment']['overlap'])+'%。') if extra else ''
+    prefix=('自动对齐，覆盖待核图 '+str(extra['alignment']['overlap'])+'%。') if 'alignment' in extra else ''
     return dict(status=prefix+('检出 '+str(len(regions))+' 处局部差异。' if regions else '未发现超过阈值的集中差异。'),
                 regions=regions,affected=affected,percent=round(fraction*100,3),heat=preview(out),**extra)
 
@@ -206,7 +219,8 @@ def scan(img,info,text,boxes,reference):
             report['similarUnavailable']=True
     if reference:
         ref,metadata=read(reference)
-        report['pair']=dict(compare(img,ref,boxes),image=preview(ref),info=metadata)
+        textures=report['copies'] or report.get('similar',{}).get('regions',[])
+        report['pair']=dict(compare(img,ref,boxes,textures),image=preview(ref),info=metadata)
         for f in report['fields']:
             f['changedArea']=f['index'] in report['pair'].get('affected',[])
     return report

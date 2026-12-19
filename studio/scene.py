@@ -104,6 +104,8 @@ def basis(item,events):
         add('可核记录','同指纹上传时间','能核对该文件存在的时间，无法确定首次发布或拍摄时间。')
     if p.get('pair',{}).get('regions'):
         add('可核记录','参考图像素差异','只能定位两个版本的变化，不能确定修改方向。')
+    if p.get('similar') or p.get('copies'):
+        add('局部线索','近似纹理' if p.get('similar') else '完全重复纹理','重复设计也可能命中。与版本差异来自同一图片，不能当作两份独立证据。')
     if p.get('fields') or any(r['ocr'] for r in p.get('scene',[])):
         add('识别线索','画面文字','识别可能有误，需对照原图及对应公告。')
     if p['info'].get('date') or p['info'].get('declarations'):

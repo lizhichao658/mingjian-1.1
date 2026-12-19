@@ -123,6 +123,12 @@ def assessment(item):
     for f in p['fields']:
         if f.get('changedArea'):
             facts.append(['交叉核对',f['name']+'的识别框内存在版本差异，可能来自文字或背景，请对照原件。'])
+    checks=p.get('pair',{}).get('textureChecks',[])
+    overlap=any(c['flagged'] for c in checks)
+    if checks:
+        stats='、'.join(chr(65+c['index'])+' 框'+('可比范围不足' if c['percent'] is None else f"差异像素 {c['percent']}%") for c in checks)
+        facts.append(['纹理对照',stats+'。'+('请查看对应版本和原文件，不能确定修改方向。' if overlap else '未达到联合提示条件，不排除其他变化。')])
+    if p.get('similar'):facts.append(['纹理','两处局部纹理相似，重复设计或自然结构也可能匹配。'])
     if p['copies']:facts.append(['纹理','存在完全重复区域，排版或复制均有可能。'])
     for f in p['fields']:
         facts.append(['图文',f['name']+' · 文字 '+f['text']+' / 图中 '+f['ocr']+('，一致' if f['same'] else '，数值不符，请复核 OCR')])
@@ -178,10 +184,12 @@ def assessment(item):
     elif conflict:headline='文字与图片识别存在差异，优先核对原图'
     elif any(r['status']=='文字差异' for r in p.get('scene',[])):
         headline='图文标注存在差异，请核对'+ '、'.join(r['name'] for r in p['scene'] if r['status']=='文字差异')
+    elif overlap:headline='重复纹理框内存在版本差异，请对照两个版本的原件'
     elif p.get('pair',{}).get('regions'):headline='两图存在局部差异，请核实各版本来源'
     elif any(e['kind']=='同指纹上传' for e in events):headline='找到同指纹上传记录，请核对发布背景与拍摄时间'
     elif p.get('web') and all(log.get('provider')=='versions' for log in p['web']):headline='同名版本未匹配待核指纹，无法确认图片出处'
     elif any(log['rows'] for log in p.get('web',[])):headline='找到候选来源，需核对是否同图及其发布上下文'
+    elif p.get('similar') or p['copies']:headline='发现重复纹理，请核对原始设计或未压缩版本'
     else:headline='现有证据不足以判定真伪，建议追查来源'
     return dict(headline=headline,facts=facts,timeline=events,basis=basis(item,events))
 

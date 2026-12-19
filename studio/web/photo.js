@@ -49,11 +49,12 @@ function photoCard(node,d){
 }
 function openPhoto(d,first='',index=-1){
  const p=d.photo,m=p.info,dialog=el('photoView'),tools=el('photoTools'),stage=el('photoStage')
- const modes=['预览','残差',...(p.copies.length?['重复区域']:[]),...(p.similar?['近似区域','匹配热图']:[]),...(p.pair?['差异区域',...(p.pair.heat?['差异热图']:[]),'滑动对照']:[]),...(d.boxes.length?['文字']:[])]
+ const modes=['预览','残差',...(p.pair?.textureChecks?.length?['纹理对照']:[]),...(p.copies.length?['重复区域']:[]),...(p.similar?['近似区域','匹配热图']:[]),...(p.pair?['差异区域',...(p.pair.heat?['差异热图']:[]),'滑动对照']:[]),...(d.boxes.length?['文字']:[])]
  const help={
  '预览':'这是归一化预览。文件指纹只标识上传字节，无法证明拍摄内容真实。',
  '残差':'按 JPEG 质量 90 重压缩分析副本。越亮表示变化越大。文字、锐利边缘和缩放也会产生亮区，不能据此判定篡改。',
  '重复区域':'标记一对像素完全相同的纹理。重复排版也会命中，压缩、位移或缩放可能漏检。',
+ '纹理对照':'底图为版本差异，越亮表示差异越大。框内可比面积至少 90%，且差异像素至少 24 个并占可比面积 5% 才提示。不能确定哪一版被修改。',
  '近似区域':'框内两处纹理经尺度对齐后相似。重复设计、建筑和自然纹理也会命中，不能确定复制方向。',
  '匹配热图':'只比较两框内的平滑灰度。越亮表示对齐后局部差异越小，暗灰背景未参与比较。颜色不表示篡改概率。',
  '文字':'框线表示 OCR 定位。请对照原图排除识别错误，数字一致也不证明主张真实。',
@@ -69,7 +70,7 @@ function openPhoto(d,first='',index=-1){
   stage.dataset.mode=mode
   stage.onpointerdown=stage.onpointermove=stage.onpointerup=null
   const base=new Image()
-  base.src=mode==='匹配热图'?p.similar.heat:mode==='残差'?p.residual:mode==='差异热图'?p.pair.heat:d.image
+  base.src=mode==='匹配热图'?p.similar.heat:mode==='残差'?p.residual:['差异热图','纹理对照'].includes(mode)?p.pair.heat:d.image
   base.alt='待核图'
   stage.append(base)
   slider.hidden=mode!=='滑动对照'
@@ -90,19 +91,26 @@ function openPhoto(d,first='',index=-1){
    stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))slide(e)}
    stage.onpointerup=e=>{if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId)}
   }
-  let regions=['近似区域','匹配热图'].includes(mode)?p.similar.regions:mode==='差异区域'?p.pair.regions:mode==='重复区域'?p.copies:[]
+  let regions=mode==='纹理对照'?(p.copies.length?p.copies:p.similar.regions):['近似区域','匹配热图'].includes(mode)?p.similar.regions:mode==='差异区域'?p.pair.regions:mode==='重复区域'?p.copies:[]
   if(mode==='文字')regions=d.boxes.flatMap(([,pts],i)=>{
    if(index>=0&&i!==index)return []
    const xs=pts.map(a=>a[0]),ys=pts.map(a=>a[1])
    return [[Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)]]
   })
-  for(const [x,y,w,h] of regions){
+  for(const [i,[x,y,w,h]] of regions.entries()){
    const mark=document.createElement('div')
    mark.className='imageMark'
    Object.assign(mark.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'})
+   if(mode==='纹理对照'){
+    const c=p.pair.textureChecks[i]
+    const tag=document.createElement('b')
+    tag.textContent=String.fromCharCode(65+i)
+    Object.assign(tag.style,{position:'absolute',left:'0',top:'0',color:'white',background:c.flagged?'#a63e12':'#244569',padding:'1px 4px'})
+    mark.append(tag)
+   }
    stage.append(mark)
   }
-  el('photoHelp').textContent=help[mode]
+  el('photoHelp').textContent=(mode==='纹理对照'?p.pair.textureChecks.map((c,i)=>String.fromCharCode(65+i)+' 框 · '+(c.percent==null?'可比范围不足':c.changed+'/'+c.usable+' 像素有差异（'+c.percent+'%）')).join('　')+'。':'')+help[mode]
  }
  for(const mode of modes)button(tools,mode,()=>{index=-1;draw(mode)})
  el('photoMeta').innerHTML='<h3>文件信息</h3><b>'+esc(m.format)+' · '+m.width+' × '+m.height+'</b><p>'+

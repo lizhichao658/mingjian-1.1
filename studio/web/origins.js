@@ -44,6 +44,8 @@ function jointCard(box,d){
  function paint(){
   block.innerHTML='<strong>'+esc(p.joint.headline)+'</strong>'
   renderEvidence(block,d)
+  if(p.pair?.textureChecks?.length)button(block,'查看纹理与版本差异 ↗',()=>openPhoto(d,'纹理对照'))
+  else if(p.similar)button(block,'定位近似纹理 ↗',()=>openPhoto(d,'近似区域'))
   const facts=p.joint.facts.filter(([key])=>!['图文','纹理','模型','像素'].includes(key))
   for(const [key,msg] of facts.slice(0,5))block.insertAdjacentHTML('beforeend','<div class="fact"><b>'+esc(key)+'</b>'+esc(msg)+'</div>')
   if(p.detector){
