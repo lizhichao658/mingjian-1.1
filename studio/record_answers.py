@@ -40,6 +40,37 @@ def photo_answer(question,base,start):
         answers.append(line)
     if answers:return dict(answer='\n'.join(answers),anchors=refs)
 
+def proof_update(base,item,history):
+    key=item['proofTarget']
+    original=next(r for r in base['reviews'] if r['source']['id']==key)
+    src=original['source']
+    previous=original['signal']['state']
+    for d in history[item['origin']+1:]:
+        if d.get('proofTarget')==key and d.get('proofUpdate'):
+            previous=d['proofUpdate']['state']
+    matches=[r for r in item.get('reviews',[]) if all(r['source'][k]==src[k] for k in ('quote','signal'))]
+    update=dict(state=previous,previous=previous,quote=src['quote'])
+    if not item.get('cloud'):
+        reason='本轮仅本地收件，未进行语义复核'
+    elif len(matches)!=1:
+        reason='未唯一匹配原句和疑点类型'
+    else:
+        r=matches[0]
+        update['matched']=r['source']['id']
+        if r.get('issues') or not r.get('critic') or not (r.get('judge') or {}).get('decision'):
+            reason='质疑或复核未通过校验'
+        elif r['judge']['decision']=='驳回' and r.get('signal'):
+            reason='复核解释与撤回意见冲突，请人工核对'
+        elif r['judge']['decision']=='驳回':
+            reason='模型建议撤回原疑点，请人工核对后再处理'
+        elif r.get('signal') and r['signal']['state'] in ('待核实','意见待定'):
+            update.update(state=r['signal']['state'],need=r['critic']['request'])
+            reason=r['judge']['assessment']
+        else:
+            reason='复核结论不完整'
+    update['reason']=reason
+    return update
+
 def proof_requests(base,start,history):
     requests={}
     for row in base.get('reviews',[]):
@@ -49,7 +80,9 @@ def proof_requests(base,start,history):
         rounds=[i+1 for i,d in enumerate(history) if i>start and d['kind']=='补证'
                 and d.get('origin')==start and d.get('proofTarget')==key]
         need=(row.get('critic') or {}).get('request') or (row.get('judge') or {}).get('question') or source['gap']
-        requests[key]=dict(quote=source['quote'],need=need,rounds=rounds)
+        updates=[history[i-1]['proofUpdate'] for i in rounds if history[i-1].get('proofUpdate')]
+        for update in updates:need=update.get('need',need)
+        requests[key]=dict(quote=source['quote'],need=need,rounds=rounds,latest=updates[-1] if updates else None)
     return requests
 
 def answer(question,base,start,history,proof):
@@ -60,6 +93,8 @@ def answer(question,base,start,history,proof):
         for key,r in proof_requests(base,start,history).items():
             if target and key!=target:continue
             status='第'+'、'.join(map(str,r['rounds']))+'轮已关联，待核验' if r['rounds'] else '尚未单独关联材料'
+            if r['latest']:
+                status+='。当前'+r['latest']['state']+' · '+r['latest']['reason']
             lines.append(f"{key} · “{r['quote']}” · {status}。核对要求：{r['need']}")
         if lines:
             lines.append('仅统计主动关联到原始疑点的材料。通用补证另行核对，关联不代表证明成立。')

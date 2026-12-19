@@ -19,6 +19,12 @@ function diffText(diff){
 }
 function intelligence(node,d,n){
  let models=d.models||{},result=models['复核'],source=models['拆解'],visual=models['读图']
+ if(d.proofUpdate){
+  const u=d.proofUpdate,box=document.createElement('div')
+  box.className='judgment'
+  box.innerHTML='<strong>原疑点 '+esc(d.proofTarget)+' · '+esc(u.previous)+' → '+esc(u.state)+'</strong><p>“'+esc(u.quote)+'”</p><p>'+esc(u.reason)+'</p><small>'+esc(u.matched?'对应本轮 '+u.matched+' · ':'')+(d.cloud?'整组材料核对，未验证材料真伪':'仅记录关联，未进行云端复核')+'</small>'
+  node.append(box)
+ }
  if(d.diff){
   let block=document.createElement('div')
   block.className='compare'

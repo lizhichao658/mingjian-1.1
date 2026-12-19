@@ -119,7 +119,7 @@ def run(data,history,progress=None):
         if kind!='补证' or data.get('proofOrigin')!=start or target not in record_answers.proof_requests(base,start,history):
             raise ValueError('补证目标与当前分析不匹配')
         item['proofTarget']=target
-        notes.append(f'本轮材料关联第{start+1}轮 {target}，仅用于归档，仍按整组材料核验。')
+        notes.append(f'本轮材料关联第{start+1}轮 {target}，按原句与类型比对整组材料的复核意见。')
     if kind=='追问' and not img and data.get('cloud') is not True:
         direct=timed('核对已保存记录',record_answers.answer,text,base,start,history,proof)
         if direct:
@@ -217,4 +217,7 @@ def run(data,history,progress=None):
         except Exception:notes.append('部分主题资料未能检索。')
     item['next']=recommendation(item)
     if cloud: analyze(item,claim,proof,timed,history[start:])
+    if target:
+        update=item['proofUpdate']=record_answers.proof_update(base,item,history)
+        item['answer']+='\n原疑点 '+target+' · '+update['previous']+' → '+update['state']+'。'+update['reason']
     return item

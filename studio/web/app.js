@@ -130,7 +130,7 @@ function proofOptions(){
   input.placeholder=row?.critic?.request||row?.judge?.question||row?.source.gap||'上传证明，或描述新的证据…'
  }
  picker.hidden=picker.length<2
- picker.title='关联用于归档，仍按整组材料核验'
+ picker.title='云端复核会按原句和类型对照，仍核验整组材料'
 }
 kind.onchange=()=>{proofOptions();resetRevision();mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片、PDF…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
 async function send(cloud=false){

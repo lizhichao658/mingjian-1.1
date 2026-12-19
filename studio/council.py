@@ -147,6 +147,11 @@ def analyze(item,claim,proof,timed,history):
     prompt='提取最值得查证的主张。JSON 字符串字段 quote 逐字摘录原文中一个连续片段，不加引号，gap 指出推理缺口，限80字。'
     if discover:
         prompt='输出 JSON 数组字段 findings，最多三个不同的疑点，按重要性排序。每项含 quote 逐字连续摘录原文，gap 说明推理缺口，限60字。无疑点只返回一项。独立检查即使没有敏感词也可能误导的推论。优先引用包含限定条件的完整短句，最长180字。增加字符串 signal 仅取隐含承诺、因果跳跃、样本外推、身份背书、条件遗漏、无。样本外推必须引用从局部推到更大范围的原文结论；只说测试范围且未作更大承诺时填无。区分未来结果暗示与已发生结果的归因。普通描述、否定、警示、反例及证据不足以提出具体疑点时填无，gap 说明原因。'
+    if item.get('proofTarget') and discover:
+        original=next(r['source'] for r in history[0]['reviews'] if r['source']['id']==item['proofTarget'])
+        materials['补证对应原句']=original['quote']
+        materials['原疑点类型']=original['signal']
+        prompt+='优先检查补证对应原句，沿用完整原句和原疑点类型以便对照。若原疑点不成立请说明，不能因上传材料就视为证实。'
     with ThreadPoolExecutor(max_workers=2) as pool:
         task=pool.submit(request,'拆解',prompt,dict(materials))
         if item['image']:

@@ -102,6 +102,37 @@ class Batch(TestCase):
             with self.assertRaises(ValueError):run(data,history+[base])
             api.assert_not_called()
 
+    def test_proof_reassessment(self):
+        base=self.analyze()
+        data=dict(kind='补证',text='补充说明',proofTarget='Q2',proofOrigin=0,cloud=True)
+        def response(role,prompt,payload,images):
+            if role=='拆解':
+                self.assertEqual(payload['补证对应原句'],QUOTES[1])
+                return dict(SOURCES[1],findings=[SOURCES[1],SOURCES[0]])
+            result=simulate(role,prompt,payload,images)
+            if role=='复核':result['reviews'][-1]['decision']='不确定'
+            return result
+        with patch('council.call',side_effect=response) as api:
+            proof=run(data,[base])
+            self.assertEqual(api.call_count,3)
+        u=proof['proofUpdate']
+        self.assertEqual((u['previous'],u['state'],u['matched']),('待核实','意见待定','Q1'))
+        history=[base,proof]
+        local=run(dict(data,cloud=False),history)
+        self.assertEqual(local['proofUpdate']['state'],'意见待定')
+        self.assertIn('当前意见待定',run(dict(kind='追问',text='Q2 补证进度'),history)['answer'])
+        from record_answers import proof_update
+        row=proof['reviews'][0]
+        row['judge']['decision']='驳回'
+        self.assertIn('冲突',proof_update(base,proof,[base])['reason'])
+        row['signal']=None
+        self.assertIn('人工核对',proof_update(base,proof,[base])['reason'])
+        row['issues']=['错引']
+        self.assertIn('未通过校验',proof_update(base,proof,[base])['reason'])
+        row['source']['signal']='身份背书'
+        self.assertIn('未唯一匹配',proof_update(base,proof,[base])['reason'])
+        self.assertEqual(base['reviews'][1]['signal']['state'],'待核实')
+
     def test_fallback(self):
         with patch('triage.search_many',side_effect=RuntimeError):
             item=self.analyze()
