@@ -98,7 +98,7 @@ def limited_scope(signal,text):
     if signal!='样本外推':return False
     text=compact(text)
     limit=re.search(r'仅代表|仅限于|其他[^。！？]{0,8}(?:请先|尚未|还没|未测|需另|未验证)|不能据此|不代表|仅供参考',text)
-    broader=re.search(r'所有|任何|全部|无论|人人|家家|整批|全国|都能|都兼容|都适用|都可以|一定',text)
+    broader=re.search(r'所有|任何|全部|无论|人人|家家|整批|全系列|全型号|全人群|全国|都能|都兼容|都适用|都可以|一定',text)
     return bool(limit and not broader)
 
 def rewrite_guard(claim,draft):
@@ -199,6 +199,25 @@ def compare(current,previous,index):
 
 
 
+# Only explicit qualifications can support automatic dismissal.
+QUALIFIERS={
+    '样本外推':r'仅(?:限于|限本|代表|适用于|测试了)|不代表|不可推广|不能推及|其他型号未',
+    '因果跳跃':r'不(?:能|足以|可)(?:据此)?(?:归因|推断因果|证明因果)|不代表因果|因果关系尚未|仅为相关性',
+    '隐含承诺':r'不(?:作出|作|做)?(?:保证|承诺)|无法保证|不保过|不构成承诺',
+    '身份背书':r'(?:不代表|并非|不构成|未获|并未|没有)[^，。！？]{0,10}(?:指定|授权|背书|推荐|认可|认证)',
+    '条件遗漏':r'满[0-9一二三四五六七八九十百千]+元?(?:减|可用|可领)|仅限(?:新客|首单|会员|指定商品)',
+}
+
+def qualification_issue(source,basis):
+    rule=QUALIFIERS.get(source['signal'])
+    if not rule or not re.search(rule,compact(basis)):
+        return '摘录未指出与本条疑点相关的限制条件，暂不撤回'
+    quote=compact(source['quote'])
+    if re.search(r'但(?:是)?|然而|实际上|事实上|照样|仍然|依然|却|反而|并非不|不是不|不得不|并不是不',quote):
+        return '原句有转折或反向表述，请人工核对限制条件是否成立'
+    if source['signal']=='样本外推' and re.search(r'(?:全系列|全型号|所有人|任何人|人人|全部产品).{0,6}(?:都能|适用|通用|有效|兼容)',quote):
+        return '原句仍包含扩大范围的表述，暂不撤回'
+
 def dismissal_conflict(source,critic,judge):
     stance=critic.get('stance')
     if stance=='仍有疑点':
@@ -210,6 +229,7 @@ def dismissal_conflict(source,critic,judge):
     basis=judge.get('basis')
     if not isinstance(basis,str) or len(basis.strip())<4 or basis.strip() not in source['quote']:
         return '缺少可定位到本条原句的撤回依据，暂不撤回'
+    return qualification_issue(source,basis)
 
 def attach_signal(item,models,index):
     source=models['拆解']

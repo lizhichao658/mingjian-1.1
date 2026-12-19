@@ -93,7 +93,7 @@ def batch_review(claims,materials,item,request,timed):
         本轮图片角色=item['kind'] if item.get('image') else '无图',
         类比资料={k:[{f:v for f,v in a.items() if f!='url'} for a in rows] for k,rows in cards.items()})
     prompt=('逐条独立核查，结合补证、质疑及读图，不按票数判断。区分可见场景和无法判断的内容。缺凑单条件不能断言价格矛盾。'
-            '输出 JSON 数组字段 reviews，每项原样复制 id 和 quote。decision 只能填需要核查、无需核查、不确定。无需核查时 basis 必须从本条 quote 逐字摘录至少四字的限定语或反驳依据，找不到填不确定。原文推断缺依据时填需要核查，未作该推断或已说明限制填无需核查。'
+            '输出 JSON 数组字段 reviews，每项原样复制 id 和 quote。decision 只能填需要核查、无需核查、不确定。无需核查时 basis 必须从本条 quote 逐字摘录至少四字的直接限定适用范围、否认承诺或说明条件的依据，不得仅重复待核查主张，找不到填不确定。原文推断缺依据时填需要核查，未作该推断或已说明限制填无需核查。'
             'assessment 限100字，明确指出推断缺口、质疑是否成立及类比局限。question 提一项具体补证请求。refs 数组仅列本条直接相关的类比资料 ID，无则空。案例不是本案证据，法条摘要不代表适用，不在正文写编号、链接或违法结论。')
     raw=request('复核',prompt,data) or {}
     if len(claims)==1 and raw.get('assessment') and 'reviews' not in raw:

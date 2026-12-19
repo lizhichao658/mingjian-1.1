@@ -147,16 +147,27 @@ class Batch(TestCase):
         self.assertIn('冲突',a['issues'][0])
         self.assertIn('撤回依据',b['issues'][0])
         self.assertEqual([r['signal']['state'] for r in (a,b)],['意见待定']*2)
-        self.assertIsNone(c['signal'])
+        self.assertEqual(c['signal']['state'],'意见待定')
+        self.assertIn('限制条件',c['issues'][0])
         self.assertFalse(item['dismissed'])
         import report
         doc,_=report.markup([item])
-        self.assertIn('撤回依据摘录　“'+QUOTES[2]+'”',doc)
+        self.assertIn(c['issues'][0],doc)
+        self.assertNotIn('撤回依据摘录',doc)
         self.assertIn(a['issues'][0],doc)
         from council import dismissal_conflict
         critic=dict(stance='无实质疑点',objection='材料证据不足')
         self.assertIn('冲突',dismissal_conflict(c['source'],critic,c['judge']))
         self.assertIn('未明确',dismissal_conflict(c['source'],{},c['judge']))
+
+    def test_first_limited_claim_keeps_other_findings(self):
+        limited=dict(quote='仅代表本次样品',signal='样本外推',gap='核对样本')
+        def respond(role,*args):
+            if role=='拆解':return dict(limited,findings=[limited,SOURCES[0]])
+            return simulate(role,*args)
+        with patch('council.call',side_effect=respond):
+            item=run(dict(kind='分析',mode='营销自检',text='仅代表本次样品。面试考试培训保过。',cloud=True),[])
+        self.assertEqual([r['source']['quote'] for r in item['reviews']],[QUOTES[0]])
 
     def test_fallback(self):
         with patch('triage.search_many',side_effect=RuntimeError):

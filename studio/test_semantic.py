@@ -37,8 +37,32 @@ class Semantic(TestCase):
     def test_dismiss(self):
         self.assertEqual(self.check_signal('驳回')[0]['semantic']['state'],'意见待定')
         item,n=self.check_signal('驳回',clear=True)
+        self.assertFalse(item['dismissed'])
+        self.assertEqual(item['semantic']['state'],'意见待定')
+
+    def test_qualification(self):
+        from council import dismissal_conflict
+        critic=dict(stance='无实质疑点',objection='已有限定')
+        for signal,basis in [('样本外推','仅代表这三款手机'),('因果跳跃','相关不代表因果'),
+                ('身份背书','并非机构指定'),('隐含承诺','不承诺通过考试'),('条件遗漏','仅限首单')]:
+            judge=dict(basis=basis,assessment='原句明确限定')
+            source=dict(signal=signal,quote=basis)
+            self.assertIsNone(dismissal_conflict(source,critic,judge))
+            source['quote']+='，但人人都能用'
+            self.assertTrue(dismissal_conflict(source,critic,judge))
+        self.assertTrue(dismissal_conflict(dict(signal='因果跳跃',quote='仅限首单'),critic,judge))
+
+    def test_explicit_limit_report(self):
+        import report
+        quote='本课程不承诺通过考试'
+        def respond(role,*args):
+            if role=='拆解':return dict(quote=quote,gap='核对承诺',signal='隐含承诺')
+            if role=='质疑':return dict(quote=quote,stance='无实质疑点',objection='明确否认',request='核对原文')
+            return dict(assessment='明确否认承诺',question='是否有其他承诺？',decision='驳回',basis='不承诺通过考试')
+        with patch('council.call',side_effect=respond):
+            item=run(dict(kind='分析',text=quote,mode='营销自检',cloud=True),[])
         self.assertTrue(item['dismissed'])
-        self.assertNotIn('semantic',item)
+        self.assertIn('撤回依据摘录　“不承诺通过考试”',report.markup([item])[0])
 
     def test_missing(self):
         self.assertEqual(self.check_signal(fail=True)[0]['semantic']['state'],'复核未完成')
@@ -65,6 +89,7 @@ class Semantic(TestCase):
         from council import limited_scope
         self.assertTrue(limited_scope('样本外推','这次仅测试两款，其他型号尚未验证。'))
         self.assertFalse(limited_scope('样本外推','其他型号尚未验证，但一定都能用。'))
+        self.assertFalse(limited_scope('样本外推','仅供参考，但全系列通用。'))
         from investigation import ranking_claim
         self.assertFalse(ranking_claim('冠军曾到店参加活动'))
         self.assertTrue(ranking_claim('销量冠军在此展示'))
