@@ -59,6 +59,30 @@ class Batch(TestCase):
         self.assertEqual([r['signal']['state'] for r in rows],['意见待定','复核未完成','待核实'])
         self.assertFalse(any(c['used'] for c in rows[0]['cards']))
 
+    def test_partial_response(self):
+        import report
+        def partial(role,*args):
+            value=simulate(role,*args)
+            if role=='质疑':
+                value['reviews'].pop()
+                value['reviews'].append(value['reviews'][1])
+            if role=='复核':
+                value['reviews'][1].pop('decision')
+                value['reviews'][1]['assessment']='不应展示的无结论意见'
+            return value
+        item=self.analyze(partial)
+        first,second,third=item['reviews']
+        self.assertEqual(first['issues'],['质疑未采用，缺少该编号'])
+        self.assertEqual(second['issues'],['质疑未采用，编号重复','复核未采用，缺少有效处置结论'])
+        self.assertFalse(second['judge'])
+        self.assertFalse(any(c.get('used') for c in second['cards']))
+        self.assertEqual(third['issues'],[])
+        self.assertEqual(third['signal']['state'],'待核实')
+        doc,_=report.markup([item])
+        for text in [doc,item['answer']]:
+            self.assertIn('缺少有效处置结论',text)
+            self.assertNotIn('不应展示的无结论意见',text)
+
     def test_fallback(self):
         with patch('triage.search_many',side_effect=RuntimeError):
             item=self.analyze()

@@ -44,6 +44,7 @@ function intelligence(node,d,n){
    section.open=!!a
    section.innerHTML='<summary>'+esc(c.id+'　'+c.signal+' · '+(a?.state||'已驳回'))+'</summary>'+
     '<blockquote>“'+esc(c.quote)+'”</blockquote><div>'+esc(c.gap)+'</div>'+
+    (row.issues||[]).map(msg=>'<p><b>校验提示</b>　'+esc(msg)+'</p>').join('')+
     (row.critic?'<p><b>独立质疑</b>　'+esc(row.critic.objection)+'<br>建议补充 · '+esc(row.critic.request)+'</p>':'<p>独立质疑未完成</p>')+
     (row.judge?'<p><b>复核意见</b>　'+esc(row.judge.assessment)+(a?'<br>'+esc(row.judge.question):'')+'</p>':'<p>复核未完成</p>')+
     (row.cards.length?'<small>类比资料不能证明本条事实</small>'+cards(row.cards.map(x=>({...x,status:x.type,title:(x.used?'复核参考 · ':'检索候选 · ')+x.title}))):'<small>没有可用的匹配条文或案例</small>')

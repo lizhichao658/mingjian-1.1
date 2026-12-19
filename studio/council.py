@@ -232,7 +232,7 @@ def attach_signal(item,models,index):
 
 def review_many(found,item,materials,index,request,timed):
     claims=[dict(c,id=f'Q{i}') for i,c in enumerate(found,1)]
-    critics,judges,cards=batch_review(claims,materials,item,request,timed)
+    critics,judges,cards,issues=batch_review(claims,materials,item,request,timed)
     rows=item['reviews']=[]
     if len(critics)<len(claims) or len(judges)<len(claims):
         item['notes'].append('部分意见缺失或未通过逐句校验，请查看各条状态。')
@@ -245,8 +245,9 @@ def review_many(found,item,materials,index,request,timed):
         if k in judges:models['复核']=judges[k]
         item['answer']+='\n\n'+k+' · '+c['quote']+'\n'+c['gap']
         a=attach_signal(item,models,index)
-        row=dict(source=c,critic=critics.get(k),judge=judges.get(k),cards=cards[k],signal=a)
+        row=dict(source=c,issues=issues[k],critic=critics.get(k),judge=judges.get(k),cards=cards[k],signal=a)
         rows.append(row)
+        for issue in issues[k]:item['answer']+='\n校验提示｜'+issue
         if k in critics:item['answer']+='\n质疑｜'+critics[k]['objection']
         if k in judges:item['answer']+='\n复核｜'+judges[k]['assessment']
         if a:

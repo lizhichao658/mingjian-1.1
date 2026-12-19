@@ -28,6 +28,7 @@ function workflowOutput(d,task){
  return []
 }
 function showWorkflow(n){
+ const hasInput=role=>d.models?.[role]||(role==='质疑'&&d.reviews?.some(r=>r.critic))
  const d=items[n],dialog=el('workflow'),list=el('wfList'),panel=el('wfDetail')
  const timed=d.trace.every(t=>Number.isFinite(t.startMs)&&Number.isFinite(t.endMs))
  const tasks=d.trace.slice()
@@ -69,7 +70,7 @@ function showWorkflow(n){
   if(t?.ok&&t.name.endsWith(' · 复核')){
    for(const role of ['拆解','读图','质疑']){
     const source=tasks.findIndex(task=>task.ok&&task.name.endsWith(' · '+role))
-    if(source>=0&&d.models?.[role])button(panel,'回看'+role,()=>{
+    if(source>=0&&hasInput(role))button(panel,'回看'+role,()=>{
      select(source)
      entries[source].b.scrollIntoView({block:'nearest',inline:'nearest'})
      entries[source].b.focus({preventScroll:true})
@@ -82,11 +83,15 @@ function showWorkflow(n){
  for(const t of tasks){
   const role=t.name.split(' · ')[1]
   let rows=workflowOutput(d,t)
+  const warnings=(d.reviews||[]).flatMap(r=>(r.issues||[])
+   .filter(msg=>role==='复核'||(role==='质疑'&&msg.startsWith('质疑')))
+   .map(msg=>r.source.id+' · '+msg))
+  rows=[...warnings,...rows]
   if(role==='复核'&&t.ok){
-   const inputs=['拆解','读图','质疑'].filter(k=>d.models?.[k])
+   const inputs=['拆解','读图','质疑'].filter(hasInput)
    if(inputs.length)rows=['收到的模型意见　'+inputs.join('、'),...rows]
   }
-  add(t.name,(remote(t)?'云端':'本地')+' · '+(t.ok?'完成':'未完成')+' · '+duration(t.ms),rows,t,container=>{
+  add(t.name,(remote(t)?'云端':'本地')+' · '+(t.ok?(warnings.length?'有校验提示':'完成'):'未完成')+' · '+duration(t.ms),rows,t,container=>{
    if(t.ok&&d.investigation?.claims.length)button(container,'打开证据树',()=>{dialog.close();openMap(n)})
    if(t.ok&&d.photo&&['图片核验','图中文字识别','PE Tiny 辅助筛查','本地生成特征分级筛查'].includes(t.name))button(container,'查看原图',()=>{dialog.close();openPhoto(d)})
   })

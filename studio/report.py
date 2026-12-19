@@ -102,6 +102,7 @@ def markup(items):
                 source=row['source']
                 state=(row.get('signal') or {}).get('state','已驳回')
                 content.append('<div class="card"><b>'+e(source['id'])+' · '+e(source['signal'])+' · '+e(state)+'</b><p>'+e(source['quote'])+'</p>')
+                for msg in row.get('issues',[]):content.append('<p>校验提示　'+e(msg)+'</p>')
                 if row.get('critic'):content.append('<p>补证建议　'+e(row['critic']['request'])+'</p>')
                 if row.get('judge'):content.append('<p>复核意见　'+e(row['judge']['assessment'])+'</p>')
                 refs=[r for r in row['cards'] if r.get('used')]
