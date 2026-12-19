@@ -7,17 +7,19 @@ using System.Threading;
 using System.Windows.Forms;
 using System.Reflection;
 [assembly: AssemblyTitle("明鉴 AI")]
-[assembly: AssemblyProduct("明鉴 AI 便携工作台")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyProduct("明鉴 AI 桌面工作台")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 static class Launcher {
     static readonly string root = AppDomain.CurrentDomain.BaseDirectory;
     static string url;
     static Process server;
     static bool closing;
+    static DesktopWindow window;
     static void Open() {
-        try { Process.Start(new ProcessStartInfo(url){UseShellExecute=true}); }
-        catch { MessageBox.Show("请用浏览器访问 " + url, "明鉴 AI"); }
+        if(window.WindowState==FormWindowState.Minimized)window.WindowState=FormWindowState.Normal;
+        window.Show();
+        window.Activate();
     }
     static bool Ready() {
         try {
@@ -59,6 +61,7 @@ static class Launcher {
         env["MJ_PORT"]=port;
         env["MJ_DATA"]=data;
         env["PYTHONUTF8"]="1";
+        env["PYTHONDONTWRITEBYTECODE"]="1";
         env["PATH"]=root+";"+Path.GetDirectoryName(python)+";"+Environment.SystemDirectory+";"+Environment.GetEnvironmentVariable("SystemRoot");
         server=Process.Start(psi);
         var watch=Stopwatch.StartNew();
@@ -94,8 +97,8 @@ static class Launcher {
                         }
                     });
                     tray.ContextMenuStrip=menu;
-                    if(test)return icon!=null && CheckAnalysis()?0:2;
-                    tray.Visible=true;
+                    window=new DesktopWindow(url,icon,test);
+                    tray.Visible=!test;
                     timer.Interval=350;
                     timer.Tick+=delegate{
                         if(closing)return;
@@ -104,11 +107,19 @@ static class Launcher {
                         } else if(reopen.WaitOne(0))Open();
                     };
                     timer.Start();
-                    Open();
-                    Application.Run();
+                    window.FormClosing+=(sender,e)=>{
+                        if(!test && !closing && e.CloseReason==CloseReason.UserClosing)
+                            e.Cancel=MessageBox.Show("退出会中断正在进行的核验。确定退出吗？","明鉴 AI",MessageBoxButtons.OKCancel)!=DialogResult.OK;
+                    };
+                    if(test){
+                        if(!CheckAnalysis())return 2;
+                        window.LoadTest();
+                        Application.Run();
+                    } else Application.Run(window);
                     tray.Visible=false;
+                    window.Dispose();
+                    return window.Result;
                 }
-                return 0;
             }catch(Exception ex){
                 if(!test)MessageBox.Show(ex.Message,"明鉴 AI",MessageBoxButtons.OK,MessageBoxIcon.Error);
                 return 1;
