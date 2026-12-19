@@ -1,3 +1,7 @@
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from threading import Lock
+from functools import lru_cache
 from investigation import plan,build,recommendation,retrieve,ranking_claim
 from source_screen import detect,cross_review
 import record_answers
@@ -77,6 +81,53 @@ def gaps(claim,proof):
         out.append('时间线｜发现'+'、'.join(dates)+'，请区分拍摄、事件和发布日期。')
     return out
 
+
+# Reuse only successful results in this server process and this chat.
+_IMAGE_EPOCH=os.urandom(12).hex()
+_ocr_lock=Lock()
+_screen_lock=Lock()
+
+def _screen(img):
+    with _screen_lock:
+        return detect(img,[])
+
+@lru_cache(maxsize=1)
+def _reader():
+    from rapidocr import RapidOCR,OCRVersion,ModelType
+    return RapidOCR(params={
+        'Det.limit_type':'max','Det.limit_side_len':1280,
+        'Det.ocr_version':OCRVersion.PPOCRV5,'Rec.ocr_version':OCRVersion.PPOCRV5,
+        'Det.model_type':ModelType.MOBILE,'Rec.model_type':ModelType.MOBILE,
+        'Global.use_cls':False,'EngineConfig.onnxruntime.intra_op_num_threads':3,
+        'EngineConfig.onnxruntime.inter_op_num_threads':1})
+
+def _read_words(img):
+    with _ocr_lock:
+        result=_reader()(img)
+        return list(zip(result.txts,result.boxes.tolist())) if result.txts else []
+
+def warm_images():
+    # Small local fixture, no network requests or chat writes.
+    from peer import probe
+    with ThreadPoolExecutor(2) as pool:
+        with Image.open(ROOT/'web'/'tea.png') as sample:
+            img=sample.convert('RGB')
+        img.thumbnail((640,640))
+        jobs=[pool.submit(_read_words,img.copy()),pool.submit(_screen,img.copy())]
+        for job in jobs:
+            try:job.result()
+            except Exception as exc:print('Image warmup skipped:',type(exc).__name__,flush=True)
+        try:probe(img)
+        except Exception as exc:print('PE warmup skipped:',type(exc).__name__,flush=True)
+
+def _previous_image(history,digest):
+    for old in reversed(history):
+        p=old.get('photo') or {}
+        if (old.get('imageEpoch')==_IMAGE_EPOCH and p.get('info',{}).get('sha')==digest
+                and 'boxes' in old and p.get('detector',{}).get('level')!='unavailable'
+                and p.get('detector') and p.get('peer')):
+            return old['boxes'],p['detector'],p['peer']
+
 def run(data,history,progress=None):
     from time import perf_counter
     trace=[]
@@ -103,8 +154,30 @@ def run(data,history,progress=None):
     if image:
         img,info=photo.read(image)
         image=photo.preview(img)
-        for word,points in timed('图中文字识别',local.ocr,img):
-            boxes.append([word,[[x/img.width,y/img.height] for x,y in points]])
+        info['previewOnly']=bool(data.get('previewOnly'))
+        def scan():
+            return timed('图片核验',photo.scan,img,info,text,boxes,data.get('reference'))
+        previous=_previous_image(history,info['sha'])
+        if previous:
+            boxes,detector_result,peer_result=timed('复用本会话同文件识别与鉴伪',deepcopy,previous)
+            notes.append('同一文件已复用本会话的识字和鉴伪结果，重新核对本轮文字与参考图。')
+            photo_result=scan()
+        else:
+            detector_result=peer_result=None
+            # RAIW reads pixels only. Give it an independent PIL object for JPEG encoding.
+            with ThreadPoolExecutor(1) as pool:
+                task=pool.submit(timed,'本地生成特征分级筛查',_screen,img.copy())
+                for word,points in timed('图中文字识别',_read_words,img):
+                    boxes.append([word,[[x/img.width,y/img.height] for x,y in points]])
+                if min(img.size)>=256:
+                    try:
+                        from peer import probe
+                        peer_result=timed('PE Tiny 辅助筛查',probe,img)
+                    except Exception:notes.append('PE Tiny 辅助筛查不可用，其他证据保留。')
+                photo_result=scan()
+                try:detector_result=task.result()
+                except Exception:notes.append('鉴伪模型未就绪，继续使用其他图像证据。')
+            cross_review(detector_result,peer_result)
         if not boxes: notes.append('未识别到文字，请手动补录。')
     raw=text+'\n'+'\n'.join(b[0] for b in boxes)
     start=max((n for n,i in enumerate(history) if i['kind']=='分析'),default=-1)
@@ -126,16 +199,10 @@ def run(data,history,progress=None):
             item.update(direct,cloud=False,cards=[],sourceContext='',recordAnswer=True)
             return item
     if img:
-        info['previewOnly']=bool(data.get('previewOnly'))
-        item['photo']=timed('图片核验',photo.scan,img,info,text,boxes,data.get('reference'))
-        try:item['photo']['detector']=timed('本地生成特征分级筛查',detect,img,boxes)
-        except Exception:notes.append('鉴伪模型未就绪，继续使用其他图像证据。')
-        if min(img.size)>=256:
-            try:
-                from peer import probe
-                item['photo']['peer']=timed('PE Tiny 辅助筛查',probe,img)
-            except Exception:notes.append('PE Tiny 辅助筛查不可用，其他证据保留。')
-        cross_review(item['photo'].get('detector'),item['photo'].get('peer'))
+        item['photo']=photo_result
+        item['imageEpoch']=_IMAGE_EPOCH
+        if detector_result:item['photo']['detector']=detector_result
+        if peer_result:item['photo']['peer']=peer_result
         item['photoSummary']=photo.describe(item['photo'])
     try:
         cards=timed('知识库检索',search,(claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])

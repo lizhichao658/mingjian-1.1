@@ -204,6 +204,9 @@ if __name__=='__main__':
                 webbrowser.open('http://'+host)
                 sys.exit()
         raise
+    if os.getenv('MJ_IMAGE_WARMUP','1')!='0':
+        from engine import warm_images
+        threading.Thread(target=warm_images,daemon=True).start()
     if '--open' in sys.argv:webbrowser.open('http://'+host)
     server.serve_forever()
 
