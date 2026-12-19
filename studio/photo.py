@@ -51,7 +51,7 @@ def residual(img):
     return preview(out)
 
 def duplicates(img):
-    # Match unmodified, grid-aligned textured blocks only. Repeated design is common.
+    # Fast path for grid-aligned repeats. Repeated design is common.
     rgb=np.asarray(img)
     h,w=rgb.shape[:2]
     n=32
@@ -71,6 +71,44 @@ def duplicates(img):
         for x,y in sorted(points):
             if {(x+n,y),(x,y+n),(x+n,y+n)}<=points and max(abs(dx),abs(dy))>=2*n:
                 return [[a/w,b/h,2*n/w,2*n/h] for a,b in [(x,y),(x+dx,y+dy)]]
+    return shifted_duplicates(rgb)
+
+def shifted_duplicates(rgb):
+    """Use corners only to propose shifts. Verify every RGB pixel in a 64px square."""
+    h,w=rgb.shape[:2]
+    n=64
+    if min(h,w)<n or max(h,w)<2*n:return []
+    gray=cv2.cvtColor(rgb,cv2.COLOR_RGB2GRAY)
+    corners=cv2.goodFeaturesToTrack(gray,maxCorners=10000,qualityLevel=.0002,minDistance=6)
+    if corners is None:return []
+    seen={}
+    attempts=0
+    for x,y in corners.reshape(-1,2).astype(int).tolist():
+        if not (8<=x<=w-8 and 8<=y<=h-8):continue
+        patch=rgb[y-8:y+8,x-8:x+8]
+        key=hashlib.blake2s(patch.tobytes(),digest_size=16).digest()
+        if key not in seen:
+            seen[key]=(x,y)
+            continue
+        u,v=seen[key]
+        dx,dy=x-u,y-v
+        if max(abs(dx),abs(dy))<n:continue
+        left,top=max(0,-dx,u-n+1),max(0,-dy,v-n+1)
+        right,bottom=min(w,w-dx,u+n),min(h,h-dy,v+n)
+        if right-left<n or bottom-top<n:continue
+        attempts+=1
+        if attempts>128:break
+        a=rgb[top:bottom,left:right]
+        b=rgb[top+dy:bottom+dy,left+dx:right+dx]
+        same=np.all(a==b,axis=2).astype(np.uint8)
+        sums=cv2.integral(same)
+        counts=sums[n:,n:]-sums[:-n,n:]-sums[n:,:-n]+sums[:-n,:-n]
+        if counts.max()!=n*n:continue
+        j,i=np.unravel_index(counts.argmax(),counts.shape)
+        i,j=int(i),int(j)
+        texture=gray[top+j:top+j+n,left+i:left+i+n]
+        if texture.std()<6 or np.count_nonzero(np.bincount(texture.ravel(),minlength=256)>=4)<16:continue
+        return [[(left+i+ox)/w,(top+j+oy)/h,n/w,n/h] for ox,oy in ((0,0),(dx,dy))]
     return []
 
 def compare(img,ref,boxes=()):

@@ -108,7 +108,7 @@ function openPhoto(d,first='',index=-1){
  '拍摄时间　'+esc(m.date||'未读取到')+'<br>软件标签　'+(m.editor?'存在':'未读取到')+'<br>元数据可修改或被平台移除。</p>'+
  (m.declarations?'<h3>生成内容声明</h3><p>'+esc(m.declarations.join('、')||'未在已支持字段中读到声明。')+'<br>标签可被移除或改写，未验证来源签名。</p>':'')+
  (p.pair?'<h3>参考图比对</h3><p>'+esc(p.pair.status)+(p.pair.alignment?'<br>几何匹配 '+p.pair.alignment.inliers+' / '+p.pair.alignment.matches+' 对特征点':'')+(p.pair.percent!=null?'<br>可比范围内超阈值像素 '+p.pair.percent+'%':'')+'<br>'+p.pair.info.width+' × '+p.pair.info.height+' · '+esc(p.pair.info.format)+'</p>':'')+
- '<h3>重复纹理</h3><p>'+(p.copies.length?'发现至少一对重复区域。':'未匹配到网格对齐的重复块。')+'</p>'+
+ '<h3>重复纹理</h3><p>'+(p.copies.length?'发现像素完全相同的区域，重复排版也会出现这种情况，无法确认复制方向。':'未找到符合条件的重复块。压缩、旋转或缩放可能导致漏检。')+'</p>'+
  '<details><summary>SHA-256 文件指纹</summary><code>'+esc(m.sha)+'</code>'+(p.pair?'<br>参考图<code>'+esc(p.pair.info.sha)+'</code>':'')+'</details>'
  draw(first||(p.pair?'差异区域':p.copies.length?'重复区域':'预览'))
  dialog.showModal()

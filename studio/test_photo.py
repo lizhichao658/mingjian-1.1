@@ -30,6 +30,20 @@ class PhotoTest(unittest.TestCase):
         self.assertEqual(len(duplicates(Image.fromarray(self.pixels))),2)
         self.assertFalse(duplicates(Image.new('RGB',(256,256),'white')))
 
+    def test_shifted_copy(self):
+        for x,y in [(137,83),(569,335),(0,0)]:
+            edited=self.pixels.copy()
+            edited[y:y+64,x:x+64]=self.pixels[203:267,321:385]
+            boxes=duplicates(Image.fromarray(edited))
+            self.assertEqual({(round(a*640),round(b*400)) for a,b,_,_ in boxes},{(321,203),(x,y)})
+            edited[y+32,x+32,1]^=1
+            self.assertFalse(duplicates(Image.fromarray(edited)))
+
+    def test_repeat_design(self):
+        tile=self.pixels[:80,:80]
+        self.assertEqual(len(duplicates(Image.fromarray(np.tile(tile,(2,3,1))))),2)
+        self.assertFalse(duplicates(Image.fromarray(np.tile(tile[:40],(1,4,1)))))
+
     def test_context(self):
         fields=semantics('标价239.00元，券后价129元，满299元',[('标价239元 券后价169元',[]),('订单满299元',[])])
         self.assertEqual([x['same'] for x in fields],[False,True,True])
