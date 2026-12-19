@@ -13,9 +13,13 @@ CASES=[
 ROLES=('拆解','质疑','复核')
 
 def check(item,targets,controls):
+    matches=[r['matchedText'] for r in item.get('rules',[])]
+    def overlaps(term):
+        return [m for m in matches if term in m or (len(m)>=2 and m in term)]
     rows=item.get('reviews',[])
     kept=[r for r in rows if r.get('signal') and r['signal']['state']=='待核实']
-    return dict(count=len(rows),complete=sum(bool(r['critic'] and r['judge'] and r['judge'].get('decision')) for r in rows),
+    return dict(rule_overlaps={t:overlaps(t) for t in targets+controls},
+        count=len(rows),complete=sum(bool(r['critic'] and r['judge'] and r['judge'].get('decision')) for r in rows),
         targets={t:any(t in r['source']['quote'] for r in kept) for t in targets},
         controls=[t for t in controls if any(t in r['source']['quote'] for r in kept)],
         references=[[c['id'] for c in r['cards'] if c.get('used')] for r in rows])

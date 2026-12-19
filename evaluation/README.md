@@ -30,3 +30,6 @@ cf7d89b 以第 6、11、29 组实测，三组正反例共六条，16 次调用�
 将 evaluation/scene_fixture.html 的 main 元素按浏览器原始尺寸截图保存为仓库同级的活动核验样例.png。执行 python evaluation/acceptance.py ../活动核验样例.png ../整体验收后.json。脚本使用临时 SQLite 库，调用本地规则、OCR 与图片模型，最后模拟知识库及问答不可用。记录来自服务层计时，未包括浏览器渲染和网络传输。
 
 宣传文本来自[新疆市场监管公开通报第二、四案](https://www.samr.gov.cn/zt/ndzt/2025n/ggf/alzs/art/2025/art_856bb47eb3554a029c0f6b2af56d928b.html)。两条摘录用于核查提示覆盖，不用命中数断定违法。首次验收脚本的 pass 仅检查基础设施，修订后还要求语义核对项通过。优化前后指标应逐轮比较。
+
+### 两条虚构广告的离线回归
+在仓库根目录执行 `python evaluation/batch_pilot.py 新结果.json`，输出路径须未被占用。rule_overlaps 单独列出规则命中文字与目标、对照词的包含关系，短命中至少两字。它只用于定位漏检。targets 和 complete 只统计语义复核，纯离线时为 false 和 0。两条样本参与过规则调整，不计为独立评测。

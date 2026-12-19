@@ -8,6 +8,12 @@ def screen(text):
     return json.loads(result.stdout)
 
 class RiskRules(unittest.TestCase):
+    def test_exam_endorsement(self):
+        prefix='一位面试考官来听过课，'
+        self.assertTrue(screen(prefix+'因此本班由考试机构指定。'))
+        for wording in ['并未获得考试机构指定','不表示本班由考试机构指定','并非考试机构指定班']:
+            self.assertFalse(screen(prefix+wording+'。'))
+
     def test_spelling_and_origin(self):
         text='🍵新茶，提 分 ３５ 分，保过班；降三高，防癌。'
         results=screen(text)
