@@ -16,7 +16,7 @@ async function api(action,obj={}){
 function attach(src='',copy=false){resetRef();previewOnly=copy;image=src;el('attach').hidden=!src;el('thumb').src=src}
 const demo=async name=>load(await (await fetch(name)).blob())
 examples.forEach(([m,t,f,color,path],i)=>{
- let b=button(el('grid'),'',()=>{mode.value=m;input.value=t;demo(f)})
+ let b=button(el('grid'),'',()=>{mode.value=m;mode.onchange();input.value=t;demo(f)})
  b.innerHTML='<svg width="48" height="46" viewBox="0 0 44 44"><defs><linearGradient id="p'+i+'" x2="1" y2="1"><stop stop-color="'+color+'" stop-opacity=".45"/><stop offset="1" stop-color="'+color+'"/></linearGradient></defs><g transform="translate(3 3) rotate(-10 20 20)"><rect x="6" y="7" width="31" height="30" rx="7" fill="'+color+'" opacity=".15"/><path fill="url(#p'+i+')" fill-rule="evenodd" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="'+path+'"/></g></svg><div>'+m+'<small>'+t+'</small></div>'
 })
 el('remove').onclick=()=>attach()
@@ -147,7 +147,10 @@ el('cloud').onclick=confirmCloud
 el('cancelCloud').onclick=()=>el('consent').close()
 el('agreeCloud').onclick=()=>{el('consent').close();send(true)}
 el('revision').onclick=resetRevision
-mode.onchange=resetRevision
+mode.onchange=()=>{
+ resetRevision()
+ if(mode.value==='新闻核验')api('warmNews').catch(()=>{})
+}
 el('exportText').onclick=()=>{
  let text=items.map((d,i)=>[i+1+' · '+d.mode+' / '+d.kind,d.raw,d.answer,photoReport(d),sourceText(d),diffText(d.diff),...(d.diff?.changes||[]).map(c=>'修改前 · '+c.before+'\n修改后 · '+c.after),d.question||'',...(d.trace||[]).map(t=>t.name+' '+(t.ok?t.ms+'ms':'未完成')),...(d.coverage||[]).map(r=>[r.target,r.seen||'未提取到',r.state].join(' · ')),...d.notes,d.news?'新闻模型风险分 '+d.news.score+'，仅供参考':'','检索线索',...d.cards.map(c=>[c.id,c.title,c.url].join(' '))].join('\n')).join('\n\n')
  let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['明鉴 AI · 研判记录（仅供参考）\n'+text],{type:'text/plain'}));link.download='明鉴研判记录.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)

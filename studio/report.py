@@ -155,14 +155,19 @@ def markup(items):
         content.append('<p>'+e('；'.join(d['notes']))+'</p></div>')
     return ''.join(content)+'</body></html>',code
 
+def render(browser,html,code):
+    page=browser.new_page(java_script_enabled=False,offline=True)
+    try:
+        page.set_content(html)
+        return page.pdf(format='A4',print_background=True,display_header_footer=True,
+            header_template='<span></span>',footer_template='<div style="font:9px Arial;color:#667799;margin:0 16mm;width:100%">'+code+'　 /　 <span class="pageNumber"></span> · <span class="totalPages"></span></div>')
+    finally:page.close()
+
 def pdf(items):
-    from playwright.sync_api import sync_playwright
+    import sys,base64
+    from local_worker import pdf_worker
     html,code=markup(items)
-    with sync_playwright() as pw:
-        browser=pw.chromium.launch(channel='msedge',headless=True)
-        try:
-            page=browser.new_page(java_script_enabled=False,offline=True)
-            page.set_content(html)
-            return page.pdf(format='A4',print_background=True,display_header_footer=True,
-                header_template='<span></span>',footer_template='<div style="font:9px Arial;color:#667799;margin:0 16mm;width:100%">'+code+'　 /　 <span class="pageNumber"></span> · <span class="totalPages"></span></div>'),code
-        finally:browser.close()
+    result=pdf_worker.request(sys.executable,html=html,code=code)
+    data=base64.b64decode(result['pdf'],validate=True)
+    if not data.startswith(b'%PDF-'):raise ValueError('invalid PDF')
+    return data,code

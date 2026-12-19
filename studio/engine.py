@@ -13,18 +13,17 @@ from pathlib import Path
 from PIL import Image, ImageOps
 from kb import search,search_many,local,ROOT
 
+from local_worker import news_worker
+
 def news(text,img):
     default=Path.home()/'Documents/Codex/2026-12-04/vibe-coding-ai-vibe-coding-vibe/work/mingjian/.venv/Scripts/python.exe'
     exe=os.getenv('MJ_NEWS_PYTHON',str(default))
+    if img is None:return news_worker.request(exe,text=text[:196] if text is not None else None)
     with tempfile.TemporaryDirectory() as folder:
-        dest=Path(folder)/'out.json'
-        args=[exe,'scripts/explain_lite.py','--checkpoint','studio/resources/model.pt','--tokenizer','studio/resources/tokenizer.json','--device','cpu','--text',text[:196],'--out',str(dest)]
-        if img:
-            img.save(dest.with_suffix('.png'))
-            args.extend(['--image',str(dest.with_suffix('.png'))])
-        subprocess.run(args,cwd=ROOT.parent,capture_output=True,check=True,timeout=60)
-        d=json.loads(dest.read_text(encoding='utf8'))
-        return dict(score=d['decision']['probability_fake'],cam=(d.get('image_evidence') or {}).get('cam'))
+        path=Path(folder)/'input.png'
+        img.save(path)
+        return news_worker.request(exe,text=text[:196],image=str(path))
+
 
 def coverage(claim,proof):
     """Report literal scope mentions, never infer authenticity from keyword overlap."""

@@ -177,6 +177,10 @@ class Handler(SimpleHTTPRequestHandler):
                     result=json.loads(subprocess.run(cmd,input=payload,capture_output=True,timeout=20,check=True).stdout)
                 except Exception:
                     result={'error':'无法读取此页，请检查页码、文件完整性和加密状态。'}
+            elif p.get('action')=='warmNews':
+                from engine import news
+                news(None,None)
+                result={'ready':True}
             elif p.get('action')=='progress':
                 with progress_lock:
                     owner,steps=running.get(p.get('job'),(None,{}))
