@@ -48,5 +48,10 @@ for f in (ROOT/'studio').glob('*.csv'):copy(f,OUT/'studio'/f.name)
 base='@echo off\nsetlocal\ncd /d "%~dp0"\nset "MJ_HOME=%CD%"\nset "MJ_NEWS_PYTHON=%CD%\\python\\python.exe"\nset "PATH=%CD%;%CD%\\python;%SystemRoot%\\System32;%SystemRoot%"\nset "MJ_DATA=%CD%\\studio\\runtime"\nset "MJ_PORT=18778"\nset "PYTHONUTF8=1"\n'
 for name,cmd in [('启动明鉴','studio\\server.py --open\nif errorlevel 1 pause'),('环境自检','studio\\health.py\npause')]:
     (OUT/(name+'.cmd')).write_text(base+'python\\python.exe -X utf8 '+cmd+'\n',encoding='ascii')
+from build_launcher import build
+launcher=OUT/'明鉴AI.exe'
+if not launcher.exists() or any((ROOT/'studio'/f).stat().st_mtime_ns>launcher.stat().st_mtime_ns for f in ('launcher.cs','build_launcher.py','web/mark.svg')):
+    build(OUT)
+copy(ROOT/'studio/portable-guide.md',OUT/'使用说明.md')
 print('Ready',OUT)
 
