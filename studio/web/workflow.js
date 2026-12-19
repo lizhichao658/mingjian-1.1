@@ -1,6 +1,13 @@
 function workflowOutput(d,task){
  if(!task.ok)return ['此步骤未完成，未采用其输出。',...(d.notes||[])]
  const name=task.name,role=name.split(' · ')[1]
+ if(d.reviews?.length){
+  if(role==='拆解')return d.reviews.map(r=>r.source.id+' · '+r.source.signal+'　“'+r.source.quote+'”　'+r.source.gap)
+  if(role==='质疑')return d.reviews.map(r=>r.source.id+' · '+(r.critic?r.critic.objection+'　需补充 '+r.critic.request:'未取得通过校验的质疑'))
+  if(role==='复核')return d.reviews.map(r=>r.source.id+' · '+(r.signal?.state||'已驳回')+'　'+(r.judge?.assessment||'复核缺失')+'　参考 '+(r.cards.filter(x=>x.used).map(x=>x.title).join('、')||'无'))
+  if(name==='按疑点检索法规与案例')return d.reviews.map(r=>r.source.id+' · '+(r.cards.map(x=>x.id+' '+x.title).join('、')||'无匹配资料'))
+ }
+ if(name==='核对已保存记录'&&d.recordAnswer)return [d.answer]
  const model=d.models?.[role]
  if(model){
   const labels={quote:'原文片段',gap:'证据缺口',objection:'独立质疑',request:'补证需求',observation:'可见内容',assessment:'复核意见',question:'下一步',rewrite:'建议改写',answer:'回答'}

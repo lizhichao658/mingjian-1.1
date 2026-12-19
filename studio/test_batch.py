@@ -24,6 +24,16 @@ class Batch(TestCase):
         self.assertEqual(call.call_count,3)
         return item
 
+    def test_report(self):
+        import report
+        doc,_=report.markup([self.analyze()])
+        section=doc.split('逐项复核与参考出处')[1]
+        for i,quote in enumerate(QUOTES,1):
+            row=section.split(f'Q{i} · ')[1].split('</div>')[0]
+            self.assertIn(quote,row)
+            self.assertIn(f'需要进一步查验Q{i}',row)
+            self.assertIn(['ad-24','ad-17','没有引用同项资料'][i-1],row)
+
     def test_sources(self):
         item=self.analyze()
         rows=item['reviews']
