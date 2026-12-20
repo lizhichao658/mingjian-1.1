@@ -149,6 +149,11 @@ def api(p):
     return dict(chat=chat,items=items)
 
 class Handler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        if self.command in ('GET','HEAD'):
+            self.send_header('Cache-Control','no-store')
+        super().end_headers()
+
     def __init__(self,*a,**kw):super().__init__(*a,directory=ROOT/'web',**kw)
     def list_directory(self,path): self.send_error(403)
     def do_POST(self):

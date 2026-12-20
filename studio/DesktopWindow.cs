@@ -77,7 +77,7 @@ sealed class DesktopWindow : Form {
                     Finish(ok=="true"?0:5);
                 } catch{Finish(6);}
             };
-            web.Navigate(home);
+            web.Navigate(home+"?ui="+DateTime.UtcNow.Ticks);
         }catch{if(!IsDisposed)Finish(3);}
     }
 }

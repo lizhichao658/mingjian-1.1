@@ -4,7 +4,7 @@ from threading import Lock
 from functools import lru_cache
 from investigation import plan,build,recommendation,retrieve,ranking_claim
 from source_screen import detect,cross_review
-import record_answers,geography,facts
+import record_answers,geography,facts,calendar_check
 import photo
 from provenance import references
 from council import analyze,compare,smart_analysis
@@ -161,6 +161,8 @@ def run(data,history,progress=None):
     smart=data.get('smart') is True
     if smart and (data.get('cloud') is not True or image or data.get('reference') or kind!='分析' or data.get('revision') is not None or data.get('proofTarget')):
         raise ValueError('智能发送仅允许独立文字分析')
+    calendar=timed('本机日历核对',calendar_check.check,text) if not image and not data.get('proofTarget') and text.startswith(tuple(calendar_check.OFFSETS)+('请问',)) else None
+    if calendar and kind=='补证':kind='追问'
     if kind=='补证' and not image and not data.get('proofTarget') and (geography.is_question(text) or (facts.check(text) or {}).get('status')=='资料解答'):
         kind='追问'
     img=None
@@ -210,10 +212,10 @@ def run(data,history,progress=None):
         notes.append(f'本轮材料关联第{start+1}轮 {target}，按原句与类型比对整组材料的复核意见。')
     fact=None
     if not img and kind in ('分析','追问'):
-        fact=timed('本地事实核对',facts.check,text)
+        fact=calendar or timed('本地事实核对',facts.check,text)
         if fact:
             item.update(fact=fact,cards=fact['cards'])
-            if kind=='追问' and not data.get('cloud'):
+            if kind=='追问' and (calendar or not data.get('cloud')):
                 item.update(answer=fact['answer'],cloud=False,sourceContext='')
                 return item
     if kind=='追问' and not img and data.get('cloud') is not True:
@@ -234,7 +236,8 @@ def run(data,history,progress=None):
         notes.append('知识库暂不可用，未提供资料引用。本轮保留其他检查。')
     if not fact:
         item['cards']=[dict(id=i,status=s,title=t,body=b,url=u) for score,i,s,t,b,u,_ in cards if score>=.50]
-    cloud=data.get('cloud') is True
+    cloud=data.get('cloud') is True and not calendar
+    if calendar:smart=False
     item['cloud']=cloud
     if kind=='追问':
         item['sourceContext']=references(history[start:])

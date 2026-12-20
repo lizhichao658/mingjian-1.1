@@ -61,7 +61,7 @@ function review(d,n){
   }
   if(d.kind==='补证')node.insertAdjacentHTML('beforeend','<small>仅提取材料中的字面信息，来源及真实性仍需确认。</small>')
  }
- if(d.fact)node.insertAdjacentHTML('beforeend','<div class="recordRefs">'+d.fact.cards.map(c=>'<a href="'+esc(c.url)+'" target="_blank" rel="noopener noreferrer">'+esc(c.title)+' ↗</a>').join('　')+'</div>')
+ if(d.fact)node.insertAdjacentHTML('beforeend','<div class="recordRefs">'+d.fact.cards.map(c=>!c.url?'<span>'+esc(c.title)+'</span>':'<a href="'+esc(c.url)+'" target="_blank" rel="noopener noreferrer">'+esc(c.title)+' ↗</a>').join('　')+'</div>')
  if(d.recordAnswer){
   const ref=document.createElement('div')
   ref.className='recordRefs'
