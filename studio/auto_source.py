@@ -24,6 +24,10 @@ def enrich(request,item,history):
     try:
         log=trace(query)
         log['automatic']=True
+        if log['rows'] and not any(r.get('quote') for r in log['rows']):
+            log['note']+=' 未取得可核对的正文引文，已隐藏未验证的搜索结果。'
+            log['rows']=[]
+
         log['plan']=prepare(item,log)
         item['lookups']=[log]
     except Exception:

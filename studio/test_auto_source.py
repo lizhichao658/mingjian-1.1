@@ -31,7 +31,10 @@ class Automatic(TestCase):
                 enrich(self.request,item,[])
                 web.assert_called_once_with(self.query)
                 judge.assert_called_once()
-                self.assertEqual(item['lookups'][0]['rows'][0]['state'],state)
+                if state=='线索':
+                    self.assertFalse(item['lookups'][0]['rows'])
+                else:
+                    self.assertEqual(item['lookups'][0]['rows'][0]['state'],state)
                 self.assertTrue(item['lookups'][0]['automatic'])
 
     def test_failure(self):
@@ -41,3 +44,14 @@ class Automatic(TestCase):
             self.assertEqual(item['answer'],'原始意见')
             self.assertIn('未完成',item['sourceHint'])
             search.assert_called_once()
+
+    def test_event_conflicts(self):
+        from provenance import limit_claim
+        for text,want in [
+            ('这条通道将于2024年6月30日正式通车试运营','不足'),
+            ('这条通道正式通车试运营','不足'),
+            ('这条通道于6月30日正式通车试运营','不足'),
+            ('这条通道于2024年6月30日正式通车试运营','冲突')]:
+            row=dict(quote=text,state='冲突',date='2024-06-30')
+            limit_claim('这条通道于2023年6月30日通车试运营',row)
+            self.assertEqual(row['state'],want)
