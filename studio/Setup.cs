@@ -44,9 +44,55 @@ class Setup : Form {
         link.IconLocation=link.TargetPath+",0";
         link.Save();
     }
-    static void CopyFiles(string destination,Action<int> update){
+#if SINGLE
+    static string[] Extract(string destination,Action<int> update){
+        using(var stream=File.OpenRead(Application.ExecutablePath)){
+            stream.Position=Package.Offset;
+            using(var sha=System.Security.Cryptography.SHA256.Create()){
+                string hash=BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","");
+                if(hash!=Package.Digest)throw new InvalidDataException("安装文件校验失败，请重新复制完整文件。");
+            }
+            stream.Position=0;
+            using(var zip=new System.IO.Compression.ZipArchive(stream,System.IO.Compression.ZipArchiveMode.Read)){
+                long size=zip.Entries.Sum(f=>f.Length);
+                if(new DriveInfo(Path.GetPathRoot(destination)).AvailableFreeSpace<size+256L*1024*1024)
+                    throw new IOException("磁盘空间不足，建议预留 4.5 GB。");
+                string stage=destination+".partial-"+Guid.NewGuid().ToString("N").Substring(0,8);
+                var paths=new List<string>();
+                long done=0;
+                int last=-1;
+                byte[] buffer=new byte[1024*1024];
+                foreach(var entry in zip.Entries){
+                    string dst=Path.GetFullPath(Path.Combine(stage,entry.FullName));
+                    if(!dst.StartsWith(stage+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase) ||
+                       entry.FullName.Contains(":") || entry.FullName.StartsWith("studio/runtime/",StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("安装包包含无效路径。");
+                    Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                    using(var input=entry.Open())
+                    using(var output=new FileStream(dst,FileMode.CreateNew,FileAccess.Write)){
+                        int count;
+                        while((count=input.Read(buffer,0,buffer.Length))>0){
+                            output.Write(buffer,0,count);
+                            done+=count;
+                            int percent=(int)(100*done/size);
+                            if(percent!=last){last=percent;update(percent);}
+                        }
+                        if(output.Length!=entry.Length)throw new InvalidDataException("文件长度异常。");
+                    }
+                    paths.Add(entry.FullName);
+                }
+                Directory.Move(stage,destination);
+                return paths.ToArray();
+            }
+        }
+    }
+#endif
+    static string[] CopyFiles(string destination,Action<int> update){
         if(Directory.Exists(destination)||File.Exists(destination))
             throw new IOException("安装位置已存在。为保留已有程序和会话，请先检查该目录。");
+#if SINGLE
+        return Extract(destination,update);
+#else
         if(destination.StartsWith(root,StringComparison.OrdinalIgnoreCase))throw new IOException("不能安装到源文件夹内。");
         var files=Files(root).ToArray();
         foreach(string f in new[]{exe,@"studio\server.py",@"python\python.exe",@"models\qwen.gguf","node.exe","WebView2Loader.dll","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll"})
@@ -65,6 +111,8 @@ class Setup : Form {
             if(percent!=last){last=percent;update(percent);}
         }
         Directory.Move(stage,destination);
+        return files;
+#endif
     }
     Setup(){
         Text="明鉴 AI  ·  安装向导";
@@ -133,9 +181,10 @@ class Setup : Form {
         if(args.Length==1 && args[0]=="--self-test"){
             try{
                 using(var form=new Setup()){
-                    if(!Files(root).Contains(exe)||Files(root).Any(f=>f.StartsWith(@"studio\runtime\")))return 2;
+
                     string copy=Path.Combine(Path.GetTempPath(),"mj-install-"+Guid.NewGuid().ToString("N").Substring(0,8));
-                    CopyFiles(copy,delegate(int value){});
+                    var copied=CopyFiles(copy,delegate(int value){});
+                    if(!copied.Contains(exe))return 2;
                     string link=Path.Combine(copy,"check.lnk");
                     Shortcut(link,copy);
                     File.Delete(link);
@@ -143,7 +192,7 @@ class Setup : Form {
                         child.WaitForExit();
                         if(child.ExitCode!=0)return 3;
                     }
-                    foreach(string f in Files(root)){
+                    foreach(string f in copied){
                         string dest=Path.Combine(copy,f);
                         if(File.Exists(dest))File.Delete(dest);
                     }
@@ -153,7 +202,7 @@ class Setup : Form {
                     if(Directory.GetFileSystemEntries(copy).Length==0)Directory.Delete(copy);
                 }
                 return 0;
-            }catch{return 1;}
+            }catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
         }
         Application.Run(new Setup());
         return 0;
