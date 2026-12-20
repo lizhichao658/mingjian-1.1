@@ -5,6 +5,7 @@ import json
 import os
 import re
 import urllib.request as http
+from urllib.error import HTTPError, URLError
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -43,6 +44,41 @@ def credential(name):
     finally:
         c.windll.kernel32.LocalFree(c.c_void_p(dest.ptr))
 
+class ResponseProblem(ValueError):
+    """Only fixed diagnostics, never provider content."""
+
+def failure_reason(exc):
+    if isinstance(exc,ResponseProblem):return str(exc)
+    if isinstance(exc,HTTPError):return 'HTTP '+str(exc.code)
+    if isinstance(exc,TimeoutError):return '连接超时'
+    if isinstance(exc,FileNotFoundError):return '本机未配置凭据'
+    if isinstance(exc,URLError):return '连接异常'
+    if isinstance(exc,json.JSONDecodeError):return '响应不是有效 JSON'
+    return '未通过校验或服务不可用'
+
+def decode_response(envelope,batch):
+    try:
+        choice=envelope['choices'][0]
+        if choice.get('finish_reason')=='length':raise ResponseProblem('输出被截断')
+        content=choice['message']['content']
+    except (KeyError,IndexError,TypeError,AttributeError):
+        raise ResponseProblem('响应缺少消息') from None
+    if not isinstance(content,str) or not content.strip():raise ResponseProblem('返回内容为空')
+    content=content.strip()
+    if batch:
+        fenced=re.fullmatch(r'```(?:json)?\s*(.*?)\s*```',content,re.S|re.I)
+        if fenced:content=fenced[1]
+    value=json.loads(content)
+    if batch:
+        # Normalize wrappers only. parse_rows still checks IDs, quotes and decisions.
+        if isinstance(value,list):value={'reviews':value}
+        if isinstance(value,dict) and 'reviews' not in value and 'id' in value and 'quote' in value:
+            value={'reviews':[value]}
+        if not isinstance(value,dict) or not isinstance(value.get('reviews'),list):
+            raise ResponseProblem('缺少 reviews 数组')
+        return {'reviews':value['reviews']}
+    return value
+
 def call(role,instruction,materials,images=()):
     name,model,url=ROUTES[role]
     text=instruction+'\n待分析数据如下\n'+json.dumps(materials,ensure_ascii=False)
@@ -61,7 +97,7 @@ def call(role,instruction,materials,images=()):
         body['thinking']={'type':'disabled'}
     req=http.Request(url,json.dumps(body).encode(),{'Authorization':'Bearer '+credential(name),'Content-Type':'application/json'})
     with http.build_opener(NoRedirect()).open(req,timeout=24) as res:
-        value=json.loads(json.load(res)['choices'][0]['message']['content'])
+        value=decode_response(json.load(res),role in ('复核','质疑') and '片段列表' in materials)
     if not isinstance(value,dict):
         raise ValueError()
     if role=='快核':
@@ -132,8 +168,8 @@ def analyze(item,claim,proof,timed,history):
     def request(role,prompt,data,images=()):
         try:
             return timed(ROUTES[role][1]+' · '+role,call,role,prompt,data,images)
-        except Exception:
-            item['notes'].append(role+'服务不可用或输出未通过校验，保留本地结果。')
+        except Exception as exc:
+            item['notes'].append(role+'未完成（'+failure_reason(exc)+'），保留已有结果。')
             return None
 
     materials={'原文':claim[:4000],'补证':proof[-4000:]}
@@ -326,14 +362,14 @@ def smart_analysis(item,claim,timed):
         or (not item.get('fact') and (item.get('flags') or item.get('rules') or
             len(item.get('investigation',{}).get('claims',[]))>1))):
         return analyze(item,claim,'',timed,[])
-    prompt='检查否定、范围、定义和条件。直接解答问句。输出 status（语义矛盾、可能有误、缺少条件、符合常识、待核实）和 reason（简述理由与修正，限120字）。没有足够依据时选待核实。'
+    prompt='检查否定、范围、定义和条件。仅同一条件下原文自相矛盾才选语义矛盾；与外部常识冲突选可能有误。修正时保留原句主语。不要把必要条件说成完整定义。只说所给材料是否足够，不能声称已查过公开资料。直接解答问句。输出 status（语义矛盾、可能有误、缺少条件、符合常识、待核实）和 reason（简述理由与修正，限120字）。没有足够依据时选待核实。'
     materials={'原文':text,'公开资料':[c['body'][:220] for c in item['cards'][:3]]}
     try:
         result=timed(ROUTES['快核'][1]+' · 快核',call,'快核',prompt,materials)
         item['models']={'快核':result}
         item['answer']=((item['answer']+'\n') if item.get('fact') else '')+'DeepSeek 初判 · '+result['status']+'。'+result['reason']
-    except Exception:
-        item['notes'].append('云端快核未成功，保留本地核验结果。')
+    except Exception as exc:
+        item['notes'].append('云端快核未成功（'+failure_reason(exc)+'），保留本地核验结果。')
         if not item.get('fact'):
             import local
             try:

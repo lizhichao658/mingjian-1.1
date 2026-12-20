@@ -36,3 +36,29 @@ class SmartTests(TestCase):
             self.assertFalse(item.get('models'))
             local.assert_called_once()
             call.assert_called_once()
+
+class ReviewResponses(TestCase):
+    def test_wrappers_keep_strict_checks(self):
+        import json
+        from council import decode_response
+        from triage import parse_rows
+        def parse(content):
+            return decode_response(dict(choices=[dict(message=dict(content=content))]),True)
+        row=dict(id='Q1',quote='三个样本',decision='不确定',assessment='证据不足',question='样本如何选择？')
+        claims=[dict(id='Q1',quote='三个样本')]
+        for value in (row,[row],dict(reviews=[row])):
+            raw=json.dumps(value,ensure_ascii=False)
+            for content in (raw,chr(96)*3+'json\n'+raw+'\n'+chr(96)*3):
+                self.assertIn('Q1',parse_rows(parse(content),claims,'复核'))
+        for value in ([row,row],dict(row,quote='篡改'),dict(row,id='Q2'),dict(row,decision='随意')):
+            self.assertFalse(parse_rows(parse(json.dumps(value)),claims,'复核'))
+        for bad in ('{}','{"reviews":{}}','not-json'):
+            with self.assertRaises(ValueError):parse(bad)
+
+    def test_safe_diagnostics(self):
+        from council import failure_reason,decode_response,ResponseProblem
+        from urllib.error import HTTPError
+        self.assertEqual(failure_reason(HTTPError('secret',401,'secret',{},None)),'HTTP 401')
+        self.assertNotIn('secret',failure_reason(ValueError('secret')))
+        with self.assertRaisesRegex(ResponseProblem,'截断'):
+            decode_response(dict(choices=[dict(finish_reason='length')]),True)
