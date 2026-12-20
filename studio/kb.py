@@ -29,6 +29,8 @@ def search_many(queries,allrows=False,*,browse=False):
     hits=sum(w in query for w in tags.split())
     if status=='常识资料' and not browse:
         if not hits:continue
+        if i.startswith('常识·换算') and '换算' not in query:continue
+        if i.startswith('常识·鲸类') and '鲸' not in query:continue
         if '首都' in tags and '首都' in query and tags.split()[0] not in query and query!='首都':continue
     related=sum(word in title or word in tags.split() for word in words)
     score=float(similarity)+min(hits,3)*.08+min(related,3)*.09
