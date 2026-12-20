@@ -28,6 +28,6 @@ class Geography(TestCase):
             self.assertIsNone(check(q))
 
     def test_no_unrelated_results(self):
-        d=run(dict(kind='分析',text='北京是法国的首都',mode='综合研判'),[])
+        d=run(dict(kind='分析',text='北京是某虚构国的首都',mode='综合研判'),[])
         self.assertIn('尚未核实',d['answer'])
         self.assertFalse(d['cards'])

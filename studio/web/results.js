@@ -13,7 +13,7 @@ function arrangeResult(node,d,n){
  header.className='resultLead'
  const issue=conflict||mismatch||matrix||d.flags?.length||d.rules?.length
  header.dataset.tone=conflict||mismatch?'difference':issue?'check':'review'
- const status=d.fact?(d.fact.mismatch?'称谓有误':'有资料支持'):conflict?'来源有分歧':mismatch?'图文有差异':matrix?(d.coverage.every(r=>r.state==='待核实')?'口径待核实':'依据待补全'):issue?'需要核对':'核验摘要'
+ const status=d.fact?d.fact.status||(d.fact.mismatch?'称谓有误':'有资料支持'):conflict?'来源有分歧':mismatch?'图文有差异':matrix?(d.coverage.every(r=>r.state==='待核实')?'口径待核实':'依据待补全'):issue?'需要核对':'核验摘要'
  const meta=document.createElement('div')
  meta.className='resultMeta'
  meta.innerHTML='<span>'+status+'</span>第 '+(n+1)+' 轮　/　'+esc(d.kind)
