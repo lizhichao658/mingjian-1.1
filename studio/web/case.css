@@ -1,4 +1,5 @@
 #activity:not([hidden]){font-size:13px;color:#3850ab;padding:8px 12px;border-radius:10px;background:linear-gradient(105deg,#eef2ff 20%,#d8f2ff,#eef2ff 80%);background-size:200% 100%;animation:flow 2.2s linear infinite}
+#proofTarget[hidden]{display:none!important}
 @keyframes flow{to{background-position:200% 0}}
 .investLaunch{white-space:normal;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #d3def9;background:linear-gradient(115deg,#eef2ff,#f3fbff);padding:12px 15px;border-radius:14px;margin:8px 0 14px}
 .investLaunch small,.investLaunch strong{display:block}

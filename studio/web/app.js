@@ -79,7 +79,7 @@ function inspect(n,latest=n,focus='',manual=true){
  side.insertAdjacentHTML('beforeend','<h5>识别文本 · 点击定位并追问</h5>')
  d.boxes.forEach(([word],i)=>button(side,word,()=>{draw('框',i);ask('如何核实“'+word+'”？')}).classList.toggle('focusWord',i===hit))
  }
- side.insertAdjacentHTML('beforeend',(d.news?'<p>新闻模型风险分 '+(d.news.score*100).toFixed(2)+'%<br>热图显示分类模型关注区域，不代表篡改或真伪。</p>':'')+(d.rules||[]).map(r=>'<details><summary>规则 · '+esc(r.matchedText)+'</summary>'+esc(r.reason)+'<small>'+esc(r.lawRef)+'</small></details>').join('')+'<h5>相关资料 · 仅供查证</h5>'+cards(d.cards))
+ side.insertAdjacentHTML('beforeend',(d.news?'<p>新闻模型风险分 '+(d.news.score*100).toFixed(2)+'%<br>热图显示分类模型关注区域，不代表篡改或真伪。</p>':'')+(d.rules||[]).map(r=>'<details><summary>规则 · '+esc(r.matchedText)+'</summary>'+esc(r.reason)+'<small>'+esc(r.lawRef)+'</small></details>').join('')+(d.cards.length?'<h5>相关资料 · 仅供查证</h5>'+cards(d.cards):'<p>未找到足够相关的本地资料。</p>'))
  side.insertAdjacentHTML('beforeend',processLog(d))
  side.scrollTop=0
  if(!manual&&d.lookups?.length)sourceSide(d,n,d.lookups.at(-1))
@@ -137,7 +137,7 @@ async function send(cloud=false){
  if(busy||loadingFile||(!input.value.trim()&&!image))return
  busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
  const job=crypto.randomUUID(),stopActivity=activity(job)
- try{const response=await api('send',{job,cloud,revision,proofTarget:el('proofTarget').value,proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length});stopActivity();show(response);await refresh()}
+ try{const response=await api('send',{job,cloud,revision,proofTarget:kind.value==='补证'?el('proofTarget').value:'',proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length});stopActivity();show(response);await refresh()}
  catch(e){stopActivity();alert(e.message)}
  finally{el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 本地发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }

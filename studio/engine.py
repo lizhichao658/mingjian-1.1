@@ -4,7 +4,7 @@ from threading import Lock
 from functools import lru_cache
 from investigation import plan,build,recommendation,retrieve,ranking_claim
 from source_screen import detect,cross_review
-import record_answers
+import record_answers,geography
 import photo
 from provenance import references
 from council import analyze,compare
@@ -158,6 +158,8 @@ def run(data,history,progress=None):
     text=data['text'].strip()
     kind=data['kind']
     image=data.get('image','')
+    if kind=='补证' and not image and not data.get('proofTarget') and geography.is_question(text):
+        kind='追问'
     img=None
     boxes=[]
     notes=[]
@@ -203,6 +205,14 @@ def run(data,history,progress=None):
             raise ValueError('补证目标与当前分析不匹配')
         item['proofTarget']=target
         notes.append(f'本轮材料关联第{start+1}轮 {target}，按原句与类型比对整组材料的复核意见。')
+    fact=None
+    if not img and kind in ('分析','追问'):
+        fact=timed('地域称谓核对',geography.check,text) if '大地' in text else None
+        if fact:
+            item.update(fact=fact,cards=fact['cards'])
+            if kind=='追问' and not data.get('cloud'):
+                item.update(answer=fact['answer'],cloud=False,sourceContext='')
+                return item
     if kind=='追问' and not img and data.get('cloud') is not True:
         direct=timed('核对已保存记录',record_answers.answer,text,base,start,history,proof)
         if direct:
@@ -215,11 +225,12 @@ def run(data,history,progress=None):
         if peer_result:item['photo']['peer']=peer_result
         item['photoSummary']=photo.describe(item['photo'])
     try:
-        cards=timed('知识库检索',search,(claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])
+        cards=[] if fact else timed('知识库检索',search,(claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])
     except Exception:
         cards=[]
         notes.append('知识库暂不可用，未提供资料引用。本轮保留其他检查。')
-    item['cards']=[dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in cards]
+    if not fact:
+        item['cards']=[dict(id=i,status=s,title=t,body=b,url=u) for score,i,s,t,b,u,_ in cards if score>=.50]
     cloud=data.get('cloud') is True
     item['cloud']=cloud
     if kind=='追问':
@@ -269,9 +280,10 @@ def run(data,history,progress=None):
     if kind=='补证':
         item['carried']=record_answers.carried(base,start,proof)
         flags.extend('原图复核｜'+f['detail'] for f in item['carried'])
+    if fact and fact['mismatch']:flags.append('地域称谓｜'+fact['answer'])
     item['flags']=flags
-    if cloud and progress:progress('_preview',local_preview(item))
-    lines=[('已纳入补证，仍需核对以下内容。' if proof.strip() else '以下内容需要进一步核对。') if flags or rules else '现有检查未定位到明确的规则疑点，真实性仍需原始来源确认。']
+    if cloud and progress:progress('_preview',dict(lines=[fact['answer']],more=0,limited=False) if fact else local_preview(item))
+    lines=[('已纳入补证，仍需核对以下内容。' if proof.strip() else '以下内容需要进一步核对。') if flags or rules else '尚未核实这段说法。没有命中本地规则，不能据此确认事实。']
     lines.extend(flags)
     grouped={}
     for r in rules:
@@ -282,6 +294,8 @@ def run(data,history,progress=None):
     item['question']=('能提供注明地域、年度及商品类目的原始榜单吗？' if item['coverage'] else
                       '有完整的用券条款和结算截图吗？' if any('优惠条件' in x for x in flags) else
                       '能提供原始发布链接和拍摄时间记录吗？' if mode=='新闻核验' else '有能直接支持这段说法的原始材料吗？')
+    if fact:
+        item.update(answer=fact['answer'],question='')
     index=data.get('revision')
     if type(index) is int and 0<=index<len(history) and kind=='分析':
         old=history[index]
@@ -291,10 +305,16 @@ def run(data,history,progress=None):
             scope(item['diff'],old,item)
     item['investigation']=timed('拆解主张与关联证据',build,item,history)
     claims=item['investigation']['claims']
-    if cards and (rules or any(c['types'][0] not in ('陈述','图像') for c in claims)):
+    if fact and claims:
+        node=claims[0]
+        node['status']='有差异' if fact['mismatch'] else '有资料支持'
+        node['challenge']='这里讨论的是现代地域别称还是古代疆域？'
+        for card in fact['cards']:
+            node['links'].append(dict(label=card['title'],detail=card['body'],url=card['url'],state=node['status'],round=len(history),box=None))
+    if item['cards'] and not fact and (rules or any(c['types'][0] not in ('陈述','图像') for c in claims)):
         try:timed('按主题查找核验资料',retrieve,claims,search_many)
         except Exception:notes.append('部分主题资料未能检索。')
-    item['next']=recommendation(item)
+    item['next']=('查看出处','核对地域别称的现代用法') if fact else recommendation(item)
     if cloud: analyze(item,claim,proof,timed,history[start:])
     if target:
         update=item['proofUpdate']=record_answers.proof_update(base,item,history)
