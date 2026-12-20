@@ -142,17 +142,35 @@ function proofOptions(){
  picker.title='云端复核会按原句和类型对照，仍核验整组材料'
 }
 kind.onchange=()=>{proofOptions();resetRevision();mode.disabled=kind.value!=='分析';input.placeholder=kind.value==='分析'?'粘贴文案、描述问题，或拖入图片、PDF…':kind.value==='追问'?'围绕最近一次分析继续提问…':'上传证明，或描述新的证据…'}
-async function send(cloud=false){
+let smartEnabled=false
+function setSmart(enabled){
+ smartEnabled=enabled
+ el('smartToggle').textContent=enabled?'智能研判 · 点击关闭':'本地模式 ▾'
+ el('smartToggle').setAttribute('aria-pressed',String(enabled))
+ el('smartToggle').style.color=enabled?'#5476f7':''
+ el('status').textContent=enabled?'Enter 智能研判':'Enter 本地发送'
+ el('send').title=enabled?'智能研判 · 按量计费':'本地发送'
+ el('cloud').textContent=enabled?'仅本地发送':'云端研判'
+}
+el('smartToggle').onclick=()=>{if(!busy)smartEnabled?setSmart(false):el('smartConsent').showModal()}
+el('stayLocal').onclick=()=>el('smartConsent').close()
+el('enableSmart').onclick=()=>{el('smartConsent').close();setSmart(true)}
+function ordinarySend(){
+ if(!smartEnabled)return send()
+ if(image||reference||kind.value!=='分析'||revision!==null)return confirmCloud()
+ return send(true,true)
+}
+async function send(cloud=false,smart=false){
  if(busy||loadingFile||(!input.value.trim()&&!image))return
  busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
  const job=crypto.randomUUID(),stopActivity=activity(job)
- try{const response=await api('send',{job,cloud,revision,proofTarget:kind.value==='补证'?el('proofTarget').value:'',proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length});stopActivity();show(response);await refresh()}
+ try{const response=await api('send',{job,cloud,smart,revision,proofTarget:kind.value==='补证'?el('proofTarget').value:'',proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length});stopActivity();show(response);await refresh()}
  catch(e){stopActivity();alert(e.message)}
- finally{el('composer').inert=false;busy=false;input.disabled=false;el('status').textContent='Enter 本地发送';el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
+ finally{el('composer').inert=false;busy=false;input.disabled=false;setSmart(smartEnabled);el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }
-input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}}
-el('send').onclick=()=>send()
-el('cloud').onclick=confirmCloud
+input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ordinarySend()}}
+el('send').onclick=ordinarySend
+el('cloud').onclick=()=>smartEnabled?send():confirmCloud()
 el('cancelCloud').onclick=()=>el('consent').close()
 el('agreeCloud').onclick=()=>{el('consent').close();send(true)}
 el('revision').onclick=resetRevision

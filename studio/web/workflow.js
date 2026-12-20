@@ -10,7 +10,7 @@ function workflowOutput(d,task){
  if(name==='核对已保存记录'&&d.recordAnswer)return [d.answer]
  const model=d.models?.[role]
  if(model){
-  const labels={quote:'原文片段',gap:'证据缺口',objection:'独立质疑',request:'补证需求',observation:'可见内容',assessment:'复核意见',question:'下一步',rewrite:'建议改写',answer:'回答'}
+  const labels={status:'初判',reason:'理由',quote:'原文片段',gap:'证据缺口',objection:'独立质疑',request:'补证需求',observation:'可见内容',assessment:'复核意见',question:'下一步',rewrite:'建议改写',answer:'回答'}
   return Object.entries(model).filter(([,v])=>v).map(([k,v])=>(labels[k]||k)+'　'+v)
  }
  if(name==='图中文字识别')return (d.boxes||[]).map(([word])=>word)

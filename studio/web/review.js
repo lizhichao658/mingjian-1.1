@@ -11,8 +11,15 @@ function review(d,n){
   node.classList.add('review')
   let rows=d.coverage, issues=d.flags.slice(rows.length)
   let headline=rows.length?(d.kind==='补证'?'已更新证据范围，排名仍需核实':'排名主张缺少可核对的依据'):d.flags.length||d.rules.length?'发现需要核对的内容':d.semantic?'发现需要复查的语义线索':d.models?.复核?'材料核验结果':d.photo?.joint?'文字规则检查':'这段说法尚未核实'
+  const quick=d.models?.快核
+  if(quick)headline='模型初判 · '+quick.status
   node.innerHTML='<h3>'+esc(d.fact?.title||headline)+'</h3>'
   if(d.fact&&!d.fact.mismatch)node.insertAdjacentHTML('beforeend','<div>'+esc(d.fact.answer)+'</div>')
+  if(quick||d.offlineOpinion){
+   const note=document.createElement('div')
+   note.textContent=(quick?(d.fact?'模型初判 · '+quick.status+'。':'')+quick.reason:'本地千问参考意见 · '+d.offlineOpinion)+'（未经联网核实）'
+   node.append(note)
+  }
   if(rows.length){
    let matrix=document.createElement('div');matrix.className='matrix'
    matrix.innerHTML='<div><small>原文主张</small><small>材料提及</small><small>当前状态</small></div>'
@@ -23,7 +30,7 @@ function review(d,n){
    node.append(matrix)
    node.insertAdjacentHTML('beforeend','<div class="next">'+rows.map(r=>esc(r.tip)).join(' ')+'</div>')
   }
-  if(!d.fact&&!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend',d.photo?.joint?'<div>没有额外的文字规则提示。请结合图片与时间线索核对。</div>':'<div>没有命中本地规则，不能据此确认事实。可用联网溯源查找出处。</div>')
+  if(!quick&&!d.fact&&!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend',d.photo?.joint?'<div>没有额外的文字规则提示。请结合图片与时间线索核对。</div>':'<div>没有命中本地规则，不能据此确认事实。可用联网溯源查找出处。</div>')
   for(let line of issues){
    let [title,...detail]=line.split('｜')
    let div=document.createElement('div');div.className='point'

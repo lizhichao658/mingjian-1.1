@@ -7,7 +7,7 @@ from source_screen import detect,cross_review
 import record_answers,geography,facts
 import photo
 from provenance import references
-from council import analyze,compare
+from council import analyze,compare,smart_analysis
 import base64,io,json,os,re,subprocess,tempfile
 from pathlib import Path
 from PIL import Image, ImageOps
@@ -158,6 +158,9 @@ def run(data,history,progress=None):
     text=data['text'].strip()
     kind=data['kind']
     image=data.get('image','')
+    smart=data.get('smart') is True
+    if smart and (data.get('cloud') is not True or image or data.get('reference') or kind!='分析' or data.get('revision') is not None or data.get('proofTarget')):
+        raise ValueError('智能发送仅允许独立文字分析')
     if kind=='补证' and not image and not data.get('proofTarget') and (geography.is_question(text) or (facts.check(text) or {}).get('status')=='资料解答'):
         kind='追问'
     img=None
@@ -315,7 +318,8 @@ def run(data,history,progress=None):
         try:timed('按主题查找核验资料',retrieve,claims,search_many)
         except Exception:notes.append('部分主题资料未能检索。')
     item['next']=('查看出处',fact.get('challenge','核对地域别称的现代用法')) if fact else recommendation(item)
-    if cloud: analyze(item,claim,proof,timed,history[start:])
+    if smart: smart_analysis(item,claim,timed)
+    elif cloud: analyze(item,claim,proof,timed,history[start:])
     if target:
         update=item['proofUpdate']=record_answers.proof_update(base,item,history)
         item['answer']+='\n原疑点 '+target+' · '+update['previous']+' → '+update['state']+'。'+update['reason']

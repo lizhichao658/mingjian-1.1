@@ -37,7 +37,7 @@ function intelligence(node,d,n){
  if(d.cloud){
   let header=document.createElement('div')
   header.className='agents'
-  header.innerHTML=Object.keys(models).map(k=>'<span>'+({质疑:'Flash · 质疑',读图:'豆包 · 读图',拆解:'DeepSeek · 拆解',复核:'千问 · 复核',追问:'DeepSeek · 问答'})[k]+'</span>').join('')||'<span>已回退本地</span>'
+  header.innerHTML=Object.keys(models).map(k=>'<span>'+({快核:'DeepSeek Flash · 快核',质疑:'Flash · 质疑',读图:'豆包 · 读图',拆解:'DeepSeek · 拆解',复核:'千问 · 复核',追问:'DeepSeek · 问答'})[k]+'</span>').join('')||'<span>已回退本地</span>'
   node.prepend(header)
  }
  if(d.reviews?.length){
@@ -109,6 +109,7 @@ function confirmCloud(){
  el('disclosure').textContent=question?
  '本轮将把问题、图片识别文字、当前分析的原文与补证、最近两轮回答摘要、相关联网摘录、图片核对记录和知识库片段发给 DeepSeek。不会发送图片文件。':
  '本轮将把原文、图片识别文字、图文标注对照及相关补证发给 DeepSeek 和通义千问。'+(image?'本轮待核图的去元数据预览另发给豆包，参考图仅在本机比对。':'')+'发现新的语义线索、存在本地风险提示或补证且拆解成功时，会增加一次 DeepSeek Flash 质疑调用，按量计费。营销核查最多同时复核三条疑点，千问会收到模型意见、本地检查结果及匹配的公开法规和案例摘要。按实际用量计费。'
+ if(kind.value==='补证')el('disclosure').textContent+='若补证被识别为追问，DeepSeek 还会收到最近两轮回答摘要、相关联网摘录、图片核对记录和知识库片段。'
  el('consent').showModal()
 }
 
