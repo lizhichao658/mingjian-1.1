@@ -32,14 +32,14 @@ class Batch(TestCase):
             row=section.split(f'Q{i} · ')[1].split('</div>')[0]
             self.assertIn(quote,row)
             self.assertIn(f'需要进一步查验Q{i}',row)
-            self.assertIn(['ad-24','ad-17','没有引用同项资料'][i-1],row)
+            self.assertIn(['ad-24','food-73','没有引用同项资料'][i-1],row)
 
     def test_sources(self):
         item=self.analyze()
         rows=item['reviews']
         self.assertEqual(len(rows),3)
         self.assertIn('ad-24',[c['id'] for c in rows[0]['cards']])
-        self.assertIn('ad-17',[c['id'] for c in rows[1]['cards']])
+        self.assertIn('food-73',[c['id'] for c in rows[1]['cards']])
         self.assertFalse(rows[2]['cards'])
         for r in rows:
             self.assertIn(r['source']['id'],r['judge']['assessment'])
@@ -52,7 +52,7 @@ class Batch(TestCase):
         def broken(role,*args):
             r=simulate(role,*args)
             if role=='复核':
-                r['reviews'][2]['refs']=['ad-17']
+                r['reviews'][2]['refs']=['food-73']
                 r['reviews'][1]['quote']='并非原文'
             return r
         rows=self.analyze(broken)['reviews']

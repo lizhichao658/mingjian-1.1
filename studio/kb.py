@@ -11,6 +11,19 @@ def embed(texts):
  a={k:np.array([getattr(i,v) for i in items],dtype=np.int64) for k,v in [('input_ids','ids'),('attention_mask','attention_mask'),('token_type_ids','type_ids')]}
  x=s.run(None,{i.name:a[i.name] for i in s.get_inputs()})[0][:,0,:].copy()
  return x/np.linalg.norm(x,axis=1,keepdims=True)
+def article_key(text):
+ text=re.sub(r'[《》\s]','',text).removeprefix('中华人民共和国')
+ match=re.fullmatch(r'(.+?)第([0-9一二三四五六七八九十]{1,3})条',text)
+ if not match:return None
+ name,n=match.groups()
+ name={'消保法':'消费者权益保护法','电商法':'电子商务法','消法':'消费者权益保护法'}.get(name,name)
+ if n.isdigit():return name,int(n)
+ if not re.fullmatch('[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九]',n):return None
+ digits='零一二三四五六七八九'
+ if '十' not in n:return name,digits.index(n)
+ tens,ones=n.split('十')
+ return name,10*digits.index(tens or '一')+digits.index(ones or '零')
+
 def search_many(queries,allrows=False,*,browse=False):
  if not queries:return []
  from contextlib import closing
@@ -25,7 +38,11 @@ def search_many(queries,allrows=False,*,browse=False):
   vectors=embed(['为这个句子生成表示以用于检索相关文章：'+(' '.join(words)+' ' if words else '')+q for q,words in zip(batch,expanded)])
   for query,words,similarities in zip(batch,expanded,vectors@matrix.T):
    scores=[]
+   wanted=article_key(query) if browse else None
    for (i,status,title,body,tags,url,ver,_),similarity in zip(rows,similarities):
+    if wanted and (status!="已核对条文" or article_key(title)!=wanted):continue
+    if not browse and i in ('food-75','food-78','food-79') and not re.search('保健|蓝帽|代替药物|替代药物|适宜人群|功效成分',query):continue
+    if not browse and i=='food-80' and not re.search('特医|特殊医学',query):continue
     hits=sum(w in query for w in tags.split())
     if status=='常识资料' and not browse:
         if not hits:continue
