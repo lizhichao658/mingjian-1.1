@@ -21,14 +21,14 @@ function drawLookup(box,d,n,pos=d.lookups.length-1){
   if(log.plan){
    const line=document.createElement('div')
    line.className='webUpdate'
-   line.textContent='检索 '+(pos+1)+' · '+(log.opinion?'已联合复核':'本地比对')+'　'+log.plan.now
+   line.textContent='检索 '+(pos+1)+' · '+(log.opinion?'已联合复核':log.rows.some(r=>r.quote)?'正文比对':'检索线索')+'　'+log.plan.now
    lead.append(line)
   }
  }
  box.replaceChildren()
  const top=document.createElement('div')
  top.className='sourceTop'
- top.innerHTML='<strong>联网溯源</strong><span>'+esc(new Date(log.at).toLocaleString('zh-CN'))+'</span>'
+ top.innerHTML='<strong>'+(log.automatic?'自动联网溯源':'联网溯源')+'</strong><span>'+esc(new Date(log.at).toLocaleString('zh-CN'))+'</span>'
  box.append(top)
  if(d.lookups.length>1){
   const select=document.createElement('select')
@@ -46,7 +46,7 @@ function drawLookup(box,d,n,pos=d.lookups.length-1){
   det.dataset.ref=i+1
   det.open=i===0
   const tag=({支持:'support',冲突:'oppose'})[r.state]||'pending'
-  det.innerHTML='<summary><em class="'+tag+'">'+esc(r.state)+'</em> ['+(i+1)+'] '+esc(r.title)+'</summary><small>'+esc([r.counter?'澄清检索':'原句检索',r.tag,r.host,r.date].filter(Boolean).join(' · '))+'</small>'+
+  det.innerHTML='<summary><em class="'+tag+'">'+esc(r.state)+'</em> ['+(i+1)+'] '+esc(r.title)+'</summary><small>'+esc([r.counter?'澄清检索':'原句检索',r.tag,r.host,r.date?'网页标注日期 '+r.date:'网页日期未知'].filter(Boolean).join(' · '))+'</small>'+
    (r.quote?'<blockquote>'+esc(r.quote)+'</blockquote>':'<div>搜索摘要 · '+esc(r.snippet||'暂无摘要')+'</div>')+
    '<div>'+esc(r.reason)+'</div><a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">查看原网页 ↗</a>'
   box.append(det)
@@ -57,7 +57,19 @@ function drawLookup(box,d,n,pos=d.lookups.length-1){
  }
 }
 function addLookup(node,d,n){
- if(!d.lookups?.length)return
+ node.querySelector('.sourceAdvice')?.remove()
+ if(!d.lookups?.length){
+  const state=d.models?.快核?.status
+  if(d.kind==='分析'&&!d.fact&&!d.image&&(d.sourceHint||['待核实','可能有误','缺少条件'].includes(state)||(!d.cloud&&!d.flags?.length&&!d.rules?.length))){
+   const advice=document.createElement('div')
+   advice.className='sourceAdvice'
+   advice.style.cssText='margin:12px 0;line-height:1.65'
+   advice.textContent=d.sourceHint||'证据不足，可先核对原始发布机构和日期。'
+   button(advice,'编辑检索内容 ↗',()=>startLookup(n))
+   node.append(advice)
+  }
+  return
+ }
  const box=document.createElement('div')
  box.className='sourceBox'
  const lead=node.querySelector('.resultLead')

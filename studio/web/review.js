@@ -17,7 +17,7 @@ function review(d,n){
   if(d.fact&&!d.fact.mismatch)node.insertAdjacentHTML('beforeend','<div>'+esc(d.fact.answer)+'</div>')
   if(quick||d.offlineOpinion){
    const note=document.createElement('div')
-   note.textContent=(quick?(d.fact?'模型初判 · '+quick.status+'。':'')+quick.reason:'本地千问参考意见 · '+d.offlineOpinion)+'（未经联网核实）'
+   note.textContent=(quick?(d.fact?'模型初判 · '+quick.status+'。':'')+quick.reason:'本地千问参考意见 · '+d.offlineOpinion)+'（模型意见仅供参考）'
    node.append(note)
   }
   if(rows.length){

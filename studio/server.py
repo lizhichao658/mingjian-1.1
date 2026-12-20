@@ -3,6 +3,7 @@ from origins import verify_candidate,assessment,historical,reverse
 import json,os,sqlite3,threading,uuid,webbrowser,sys
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from provenance import trace
+from auto_source import enrich
 from engine import ROOT,run,search
 from pathlib import Path
 folder=Path(os.getenv('MJ_DATA',ROOT/'runtime'))
@@ -141,6 +142,7 @@ def api(p):
     if action=='send':
         if len(items)!=p['version'] or len(p['text'])>3000 or p['kind'] not in ('分析','追问','补证') or not (p['text'].strip() or p.get('image')):raise ValueError()
         item=track(p,items)
+        enrich(p,item,items)
         if item.get('photo'):item['photo']['joint']=assessment(item)
         with db: db.execute('insert into rounds(chat,payload) values (?,?)',(chat,json.dumps(item,ensure_ascii=False)))
         items.append(item)

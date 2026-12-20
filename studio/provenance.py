@@ -61,12 +61,11 @@ def limit_claim(query,r):
     if re.search(event,query) and re.search(future,r['quote']) and not re.search(future,query):
         r.update(state='不足',reason='原句为计划或预告，不能单独证明事件已发生。')
         return
-    date=re.search(r'(20\d\d)年(\d{1,2})月(\d{1,2})日',query)
-    if date and r['state']=='支持':
-        year,month,day=date.groups()
-        compact=re.sub(r'\s','',r['quote'])
-        if not re.search(year+'年0?'+str(int(month))+'月0?'+str(int(day))+'日',compact):
-            r.update(state='不足',reason='引文没有完整写明待核实的年月日，需结合原文上下文确认。')
+    def dates(text):
+        return {tuple(map(int,m)) for m in re.findall(r'(?<!\d)(20\d\d)[年./-](\d{1,2})[月./-](\d{1,2})(?!\d)',re.sub(r'\s','',text))}
+    required=dates(query)
+    if required and r['state']=='支持' and not required.issubset(dates(r['quote'])):
+        r.update(state='不足',reason='引文未覆盖所述日期，网页日期不能替代事件日期。')
 
 def dedupe(rows):
     kept=[]

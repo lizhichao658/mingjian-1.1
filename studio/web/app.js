@@ -145,7 +145,8 @@ kind.onchange=()=>{proofOptions();resetRevision();mode.disabled=kind.value!=='�
 let smartEnabled=false
 function setSmart(enabled){
  smartEnabled=enabled
- el('smartToggle').textContent=enabled?'智能研判 · 点击关闭':'本地模式 ▾'
+ if(!enabled)el('autoSource').checked=false
+ el('smartToggle').textContent=enabled?(el('autoSource').checked?'智能研判 + 自动溯源 · 关闭':'智能研判 · 点击关闭'):'本地模式 ▾'
  el('smartToggle').setAttribute('aria-pressed',String(enabled))
  el('smartToggle').style.color=enabled?'#5476f7':''
  el('status').textContent=enabled?'Enter 智能研判':'Enter 本地发送'
@@ -153,6 +154,7 @@ function setSmart(enabled){
  el('cloud').textContent=enabled?'仅本地发送':'云端研判'
 }
 el('smartToggle').onclick=()=>{if(!busy)smartEnabled?setSmart(false):el('smartConsent').showModal()}
+el('smartConsent').onclose=()=>{if(!smartEnabled)el('autoSource').checked=false}
 el('stayLocal').onclick=()=>el('smartConsent').close()
 el('enableSmart').onclick=()=>{el('smartConsent').close();setSmart(true)}
 function ordinarySend(){
@@ -164,7 +166,7 @@ async function send(cloud=false,smart=false){
  if(busy||loadingFile||(!input.value.trim()&&!image))return
  busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
  const job=crypto.randomUUID(),stopActivity=activity(job)
- try{const response=await api('send',{job,cloud,smart,revision,proofTarget:kind.value==='补证'?el('proofTarget').value:'',proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length});stopActivity();show(response);await refresh()}
+ try{const response=await api('send',{job,cloud,smart,autoSource:smart&&el("autoSource").checked,revision,proofTarget:kind.value==='补证'?el('proofTarget').value:'',proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length});stopActivity();show(response);await refresh()}
  catch(e){stopActivity();alert(e.message)}
  finally{el('composer').inert=false;busy=false;input.disabled=false;setSmart(smartEnabled);el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }
