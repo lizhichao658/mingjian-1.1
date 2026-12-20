@@ -29,3 +29,19 @@ class LocalFacts(TestCase):
     def test_question(self):
         for text in ['法国首都在哪里？','鲁迅是不是周树人','水的沸点是多少？','山东位于中国哪里？']:
             self.assertEqual(check(text)['status'],'资料解答')
+
+    def test_rain(self):
+        for s in ['雨天是不下雨的','雨天不会下雨','雨天没有降雨']:
+            self.assertEqual(check(s)['status'],'语义矛盾')
+        self.assertTrue(check('雨天一定会一直下雨')['mismatch'])
+        self.assertFalse(check('雨天会下雨')['mismatch'])
+        for s in ['雨天现在没下雨','雨天不一定一直下雨','明天会下雨','他认为雨天是不下雨的','1小时降雨量50毫米属于暴雨']:
+            self.assertIsNone(check(s))
+        for mm,level in [(9.9,'小雨'),(10,'中雨'),(25,'大雨'),(50,'暴雨'),(100,'大暴雨'),(250,'特大暴雨')]:
+            self.assertFalse(check(f'日降雨量{mm}毫米属于{level}')['mismatch'])
+        self.assertTrue(check('24小时降雨量50毫米是小雨')['mismatch'])
+
+    def test_searchable(self):
+        from kb import search
+        for topic,key in [('雨天','雨天'),('鲁迅','人物'),('燕赵大地','河北'),('日降雨量','雨量')]:
+            self.assertIn('常识·'+key,[r[1] for r in search(topic)])

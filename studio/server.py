@@ -39,7 +39,7 @@ def api(p):
         with db: db.execute('delete from rounds where chat=?',(chat,))
         return {}
     if action=='search':
-        return [dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in search(p['text'][:500])]
+        return [dict(id=i,status=s,title=t,body=b,url=u) for _,i,s,t,b,u,_ in search(p['text'][:500],browse=True)]
     items=[json.loads(r[0]) for r in db.execute('select payload from rounds where chat=? order by seq',(chat,))]
     if action=='repair':
         from repair import propose

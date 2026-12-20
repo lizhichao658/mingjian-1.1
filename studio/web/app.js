@@ -99,6 +99,15 @@ function show(v){
  let feed=el('feed');feed.replaceChildren()
  items.forEach((d,n)=>{
  feed.insertAdjacentHTML('beforeend','<div class="bubble">'+(d.proofTarget?'关联第 '+(d.origin+1)+' 轮 '+esc(d.proofTarget)+' · 待核验<br>':'')+(d.image?'<img src="'+d.image+'">':'')+esc(d.text)+'</div><b>明鉴 AI　·　'+esc(d.mode)+' / '+d.kind+'</b>')
+ if(d.trace?.length){
+  const roles=Object.keys(d.models||{}).filter(k=>d.models[k])
+  const localAnswer=d.trace.some(t=>t.name==='本地问答'&&t.ok)&&!d.notes?.some(x=>x.includes('本地问答暂不可用'))
+  const usage=roles.length?'云端已参与 · '+roles.join('、'):[d.cloud?'云端未返回有效结果':'',localAnswer?'本地千问已参与':'本地核验 · 未使用生成式回答'].filter(Boolean).join(' · ')
+  const label=document.createElement('small')
+  label.textContent=usage
+  label.style.cssText='font-size:12px;color:inherit;opacity:.8;margin-left:10px;font-weight:400'
+  feed.lastElementChild.append(label)
+ }
  if(d.trace?.length)button(feed.lastElementChild,'协作记录 ↗',()=>showWorkflow(n)).className='workflowOpen'
  const reply=review(d,n);photoCard(reply,d);mapLaunch(reply,d,n);arrangeResult(reply,d,n);addLookup(reply,d,n);feed.append(reply)
  let row=document.createElement('div');row.className='actions';feed.append(row)

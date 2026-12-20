@@ -21,7 +21,7 @@ def result(topic, source, title, challenge, wrong=False, missing=False):
 
 def check(text):
     fact = _lookup(text)
-    if fact and 'category' in fact and re.search(r'(?:[?？]$|吗[。！]?$|是不是|是否|哪里|哪儿|多少|哪个|哪座|什么|谁)', text.strip()):
+    if fact and 'category' in fact and re.search(r'(?:[?？]$|吗[。！]?$|是不是|是否|哪里|哪儿|多少|哪个|哪座|什么|谁|会不会)', text.strip()):
         fact.update(status='资料解答', mismatch=False, answer=fact['cards'][0]['body'])
     return fact
 
@@ -31,6 +31,8 @@ def _lookup(text):
     s = geography.clean(unicodedata.normalize('NFKC', text)).replace('°C','℃').replace('摄氏度','℃')
     s = re.sub('^请问,?', '', s)
     s = re.sub('(吗|,?对吗)$', '', s)
+    if '雨' in s:
+        return weather(s)
     verb = '(是不是|是否是|不是|是)'
     cities = '(北京|巴黎|上海|伦敦|东京|柏林|南京|广州|里昂)市?'
     for country, (capital, label, url) in CAPITALS.items():
@@ -67,4 +69,26 @@ def _lookup(text):
         title = '水的沸点随气压变化' if universal else '标准大气压下，纯水的沸点约为 100℃'
         fact = result('沸点与气压', BOILING, title, '测量时的气压是多少？', universal, missing)
         fact['cards'][0]['body'] = title+'。'+BOILING[1]
+        return fact
+RAIN = ('《重编国语辞典修订本》· 雨天', '“雨天”指当天有雨。即使中途停雨，这一天仍可以称为雨天。', 'https://dict.revised.moe.edu.tw/dictView.jsp?ID=163682')
+LEVELS = [(0.1,'小雨'),(10,'中雨'),(25,'大雨'),(50,'暴雨'),(100,'大暴雨'),(250,'特大暴雨')]
+DAILY = ('中国气象局 · QX/T 489—2019 表 1', '按单站 24 小时累计降雨量划分，各等级起点依次为'+ '、'.join(f'{name} {mm} 毫米' for mm,name in LEVELS)+'。', 'https://www.cma.gov.cn/zfxxgk/gknr/flfgbz/bz/202209/P020220921706540516277.pdf#page=9')
+
+def weather(s):
+    m = re.fullmatch(r'(?:下雨天|雨天)(?:就)?(?:是|指)?(并非|不是|并不|不|不会|没有|没|会|有|一定会|必然会|肯定会)?(?:下雨|降雨|下过雨|雨)(?:的日子|的天气|的)?',s)
+    continuous = re.fullmatch(r'(?:下雨天|雨天)(?:就)?(?:一定|必然|必须)?(?:要|会)?(?:一直下雨|整天都下雨|下整天雨|一整天都在下雨|全天都下雨)',s)
+    if m or continuous or s in ('什么是雨天','雨天是什么意思','雨天会不会下雨','雨天是指什么'):
+        if continuous:
+            return result('时间范围',RAIN,'雨天不要求整天都在下雨','区分当天有雨和连续降雨。',True)
+        wrong = bool(m and m[1] in ('并非','不是','并不','不','不会','没有','没'))
+        fact = result('词义核对',RAIN,'“雨天”和“当天完全无雨”相矛盾' if wrong else '雨天指下过雨的日子','这里指一整天，还是某个时刻？',wrong)
+        if wrong:
+            fact['status']='语义矛盾'
+        return fact
+    m = re.fullmatch(r'(?:单站)?(?:日|24小时(?:累计)?)降雨量(?:为|是|达)?(\d{1,4}(?:\.\d)?)(?:毫米|mm),?(?:是|属于|算|为)(小雨|中雨|大雨|暴雨|大暴雨|特大暴雨|什么等级)',s)
+    if m and float(m[1])>=0.1:
+        level = next(name for limit,name in reversed(LEVELS) if float(m[1])>=limit)
+        title = f'单站日降雨量 {m[1]} 毫米属于{level}'
+        fact = result('日降雨量',DAILY,title,'确认累计时长为 24 小时。',level!=m[2])
+        fact['cards'][0]['body']=title+'。'+DAILY[1]
         return fact
