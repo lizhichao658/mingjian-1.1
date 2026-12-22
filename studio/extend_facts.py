@@ -1,10 +1,11 @@
 """Rebuild searchable cards from the same sources used for offline checks."""
-import sqlite3,measurements
+import sqlite3,measurements,astronomy
 from facts import CAPITALS, RAIN, DAILY, AUTHOR, BOILING, REGION
 from geography import NAMES
 from kb import ROOT, embed
 
 def entries():
+    yield from astronomy.entries()
     yield from measurements.entries()
     for country,(city,label,url) in CAPITALS.items():
         yield country, country+' '+city+' 首都', (label,country+'的首都是'+city+'。',url)

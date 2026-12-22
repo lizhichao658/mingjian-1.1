@@ -47,6 +47,7 @@ def search_many(queries,allrows=False,*,browse=False):
     if not browse and i=='food-80' and not re.search('特医|特殊医学',query):continue
     if status=='常识资料' and not browse:
         if not hits:continue
+        if title.startswith('NASA · ') and not (tags.split()[0] in query or ('月球' in tags and '月亮' in query)):continue
         if i.startswith('常识·换算') and '换算' not in query:continue
         if i.startswith('常识·鲸类') and '鲸' not in query:continue
         if '首都' in tags and '首都' in query and tags.split()[0] not in query and query!='首都':continue

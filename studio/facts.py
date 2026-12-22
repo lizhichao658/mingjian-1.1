@@ -1,7 +1,7 @@
 """Offline, single-relation checks against curated source extracts."""
 import re
 import unicodedata
-import geography, measurements
+import geography, measurements, astronomy
 
 CAPITALS = {
     '法国': ('巴黎', '外交部 · 法国概况', 'https://www.mfa.gov.cn/gjhdq_676201/gj_676203/oz_678770/1206_679134/1206x0_679136/'),
@@ -21,7 +21,7 @@ def result(topic, source, title, challenge, wrong=False, missing=False):
 
 def check(text):
     fact = _lookup(text)
-    if fact and 'category' in fact and re.search(r'(?:[?？]$|吗[。！]?$|是不是|是否|哪里|哪儿|多少|哪个|哪座|什么|谁|会不会)', text.strip()):
+    if fact and 'category' in fact and re.search(r'(?:[?？]$|吗[。！]?$|是不是|是否|哪里|哪儿|多少|哪个|哪座|什么|谁|会不会|几颗|哪颗|哪一颗|哪一个)', text.strip()):
         fact.update(status='资料解答', mismatch=False, answer=fact['answer'].removeprefix('这个说法不准确。') if fact['category'].endswith('换算') else fact['cards'][0]['body'])
     return fact
 
@@ -31,6 +31,9 @@ def _lookup(text):
     s = geography.clean(unicodedata.normalize('NFKC', text)).replace('°C','℃').replace('摄氏度','℃')
     s = re.sub('^请问,?', '', s)
     s = re.sub('(吗|,?对吗)$', '', s)
+    if any(k in s for k in ('星','月球','月亮','太阳','地球')):
+        sky=astronomy.check(s,result)
+        if sky:return sky
     measured=measurements.check(s,result)
     if measured:return measured
     if '雨' in s:
