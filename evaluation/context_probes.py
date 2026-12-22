@@ -22,3 +22,4 @@ if __name__=='__main__':
             rules=run(dict(kind='分析',mode='营销自检',text=t),[])['rules']
             flags.append(any(r['entryId'].startswith(key+'-') for r in rules))
         print(key,*flags)
+        assert flags==[True,False],key

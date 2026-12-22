@@ -28,6 +28,9 @@ for(let offset=0;offset<text.length;offset+=2800){
  for(const v of a.violations){
   const pos=offset+v.start
   if(offset&&v.end<=200)continue
+  const context=text.slice(Math.max(0,pos-24),pos).split(/[，,。；;！!?？]/).pop()
+  if(v.entryId.startsWith('MJ-SHARE-')&&/(?:不|未|禁止|不得|避免|请勿)(?:再)?(?:以|通过|采用)$/.test(context))continue
+  if(v.entryId.startsWith('MJ-GAIN-')&&/(?:不能说|不能认为|不应宣称|不能保证|不可断言)[^。!?]{0,12}$/.test(context))continue
   if(disclaimed(text,pos)){excluded.push([at[pos],at[offset+v.end-1]+1]);continue}
   const key=v.entryId+'@'+v.matchedText
   if(seen.has(key))continue
