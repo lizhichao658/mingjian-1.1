@@ -15,7 +15,7 @@ function review(d,n){
   if(quick)headline='模型初判 · '+quick.status
   node.innerHTML='<h3>'+esc(d.fact?.title||headline)+'</h3>'
   if(d.fact&&!d.fact.mismatch)node.insertAdjacentHTML('beforeend','<div>'+esc(d.fact.answer)+'</div>')
-  if(quick||d.offlineOpinion){
+  if(quick&&d.fact||d.offlineOpinion){
    const note=document.createElement('div')
    note.textContent=(quick?(d.fact?'模型初判 · '+quick.status+'。':'')+quick.reason:'本地千问参考意见 · '+d.offlineOpinion)+'（模型意见仅供参考）'
    node.append(note)
@@ -30,7 +30,7 @@ function review(d,n){
    node.append(matrix)
    node.insertAdjacentHTML('beforeend','<div class="next">'+rows.map(r=>esc(r.tip)).join(' ')+'</div>')
   }
-  if(!quick&&!d.fact&&!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend',d.photo?.joint?'<div>没有额外的文字规则提示。请结合图片与时间线索核对。</div>':'<div>没有命中本地规则，不能据此确认事实。可用联网溯源查找出处。</div>')
+  if(!quick&&!d.fact&&!d.flags.length&&!d.rules.length)node.insertAdjacentHTML('beforeend',d.photo?.joint?'<div>没有额外的文字规则提示。请结合图片与时间线索核对。</div>':'<div class="localUnverified">没有命中本地规则，不能据此确认事实。可用联网溯源查找出处。</div>')
   for(let line of issues){
    let [title,...detail]=line.split('｜')
    let div=document.createElement('div');div.className='point'

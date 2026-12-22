@@ -15,16 +15,6 @@ function sourceText(d){
 }
 function drawLookup(box,d,n,pos=d.lookups.length-1){
  const log=d.lookups[pos]
- const lead=box.parentElement?.querySelector('.resultLead')
- if(lead){
-  lead.querySelector('.webUpdate')?.remove()
-  if(log.plan){
-   const line=document.createElement('div')
-   line.className='webUpdate'
-   line.textContent='检索 '+(pos+1)+' · '+(log.opinion?'已联合复核':log.rows.some(r=>r.quote)?'正文比对':'检索线索')+'　'+(log.plan.overview?.verdict||log.plan.now)
-   lead.append(line)
-  }
- }
  box.replaceChildren()
  const top=document.createElement('div')
  top.className='sourceTop'
@@ -37,7 +27,7 @@ function drawLookup(box,d,n,pos=d.lookups.length-1){
   select.onchange=()=>{drawLookup(box,d,n,+select.value);sourceSide(d,n,d.lookups[+select.value])}
   top.append(select)
  }
- box.insertAdjacentHTML('beforeend','<h3>'+esc(log.summary)+'</h3><div class="subject">'+esc(log.query)+'</div><small>'+
+ box.insertAdjacentHTML('beforeend','<h3>检索 '+(pos+1)+' · '+esc(log.summary)+'</h3><div class="subject">'+esc(log.query)+'</div><small>'+
  (log.official?'政府网站':'全网优先展示机构网站')+' · '+log.rows.filter(r=>r.quote).length+' 条正文引文 · 模型判断供复核</small>')
  if(log.note)box.insertAdjacentHTML('beforeend','<p>'+esc(log.note)+'</p>')
  assessmentPanel(box,d,n,pos)
@@ -76,6 +66,7 @@ function addLookup(node,d,n){
  if(lead)lead.after(box)
  else node.prepend(box)
  drawLookup(box,d,n)
+ updateConclusion(lead,d,n,box)
 }
 el('lookupCancel').onclick=()=>el('lookupDialog').close()
 el('lookupDialog').oncancel=e=>{if(busy)e.preventDefault()}
@@ -96,7 +87,7 @@ el('lookupForm').onsubmit=async e=>{
   replies.forEach((node,i)=>{node.querySelector('.sourceBox')?.remove();addLookup(node,items[i],i)})
   sourceSide(d,n,result.result)
   el('lookupDialog').close()
-  replies[n].querySelector('.sourceBox').scrollIntoView({block:'start'})
+  replies[n].querySelector('.resultLead,.sourceBox').scrollIntoView({block:'start'})
  }catch(err){el('lookupError').textContent=err.message}
  finally{busy=false;form.inert=false}
 }
