@@ -232,6 +232,8 @@ def describe(report):
         lines.append('文件自述 · '+'、'.join(info['declarations'])+'。标签可修改，未验证签名。')
     if (report.get('detector') or {}).get('crossReview'):
         lines.append('生成特征联合复查 · 请索取原文件并核对发布来源，暂不能判定真伪。')
+    if (report.get('detector') or {}).get('weakReview'):
+        lines.append('生成特征弱线索 · 建议查证发布记录，未达到联合提示标准。')
     if report.get('peer'):
         peer=report['peer']
         lines.append('PE Tiny 辅助筛查 · '+('双版本达到实验阈值' if peer['high'] else '未达到双版本阈值')+'，分数不是生成概率，不能确定真伪。')

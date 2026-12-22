@@ -27,6 +27,25 @@ def historical(db,item,until):
     found=sorted(matches,key=lambda r:(not r['exact'],r['distance'],r['time']))[:4]
     for match in found:
         match['image']=db.execute("select json_extract(payload,'$.image') from rounds where seq=?",(match['seq'],)).fetchone()[0]
+    if len(found)<4 and item.get('image'):
+        from photo import read as decode
+        from registration import match
+        # Bound CPU and memory. Old previews need no schema migration.
+        recent=db.execute('''select seq,created,json_extract(payload,'$.image')
+            from rounds where seq<? and json_extract(payload,'$.photo.info.sha') is not null
+            order by seq desc limit 8''',(until,))
+        target=None
+        for seq,at,src in recent:
+            if not src or any(m['seq']==seq for m in found):continue
+            try:
+                if target is None:target=decode(item['image'])[0]
+                fit=match(target,decode(src)[0])
+            except (OSError,ValueError,IndexError,cv2.error):
+                continue
+            if fit and fit[1]['spread']>=.10 and fit[1]['error']<=1.2:
+                found.append(dict(seq=seq,time=at+'Z',exact=False,distance=None,
+                                  geometry=fit[1],image=src))
+                if len(found)==4:break
     return found
 
 def read(req):
@@ -93,10 +112,22 @@ def reverse(item,provider):
         response=read(req)['responses'][0]
         if 'error' in response:raise ValueError()
         rows=[]
-        for r in response['webDetection'].get('pagesWithMatchingImages',[])[:10]:
+        web=response.get('webDetection') or {}
+        seen=set()
+        for r in web.get('pagesWithMatchingImages',[])[:10]:
+            if not isinstance(r,dict) or not isinstance(r.get('url'),str) or r['url'] in seen:continue
+            seen.add(r['url'])
             if not category(r.get('url','')):continue
             kind='整图匹配' if r.get('fullMatchingImages') else ('局部匹配' if r.get('partialMatchingImages') else '相关页面')
             rows.append(dict(title=(r.get('pageTitle') or urlsplit(r['url']).hostname)[:150],url=r['url'],kind=kind,at=''))
+        for field,kind in [('fullMatchingImages','整图候选文件'),('partialMatchingImages','局部候选文件'),('visuallySimilarImages','视觉相似候选')]:
+            for hit in web.get(field,[]) or []:
+                url=hit.get('url') if isinstance(hit,dict) else None
+                if not isinstance(url,str) or url in seen or not category(url):continue
+                seen.add(url)
+                rows.append(dict(title=urlsplit(url).hostname,url=url,kind=kind,at=''))
+                if len(rows)>=15:break
+            if len(rows)>=15:break
     else:raise ValueError()
     return dict(provider=provider,rows=rows,checked=datetime.now(timezone.utc).isoformat(timespec='seconds'))
 
@@ -140,7 +171,9 @@ def assessment(item):
     if p.get('detector'):facts.append(['模型',p['detector'].get('state','未判读')+'。不可单独认定真伪。'])
     main,peer=p.get('detector') or {},p.get('peer') or {}
     if main.get('model')=='RAIW v12' and main.get('level')!='unavailable' and peer:
-        if main.get('crossReview'):
+        if main.get('weakReview'):
+            summary='有弱线索，未达到联合提示标准。请比对原文件与更早的发布记录，不能据此判断真伪。'
+        elif main.get('crossReview'):
             summary='两模型组合触发补充复查，未达到各自独立提示条件，请核对原文件。'
         elif main.get('matched') and peer.get('high'):
             summary='两个模型均有线索，仍需检查生成声明和来源。'

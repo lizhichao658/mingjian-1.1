@@ -73,10 +73,15 @@ def cross_review(main,peer):
     # Keep the source classifier and standalone PE alerts unchanged.
     if not main or not peer or main.get('level')=='unavailable':return
     main['crossReview']=False
+    main['weakReview']=False
     if main['matched'] or peer['high'] or main.get('binaryPasses')!=[True,True]:return
     if all(.80<=v<=1 for v in (peer['raw'],peer['jpeg'])):
         main['crossReview']=True
         main['state']=main['state'].rstrip('。')+'。联合复查提示：分析副本与 JPEG 75 均出现合成特征，PE Tiny 两次分值均达到 0.80。请核对原文件和来源，不能据此断定为生成图。'
+
+    elif all(.50<=v<=1 for v in (peer['raw'],peer['jpeg'])):
+        main['weakReview']=True
+        main['state']+=' 两版合成通道均有响应，PE Tiny 两次分值均达到 0.50，至少一次低于 0.80。仅作弱线索，建议核对发布记录，不能据此认定为生成图。'
 
 def detect(img,boxes):
     if min(img.size)<256:
