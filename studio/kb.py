@@ -41,9 +41,10 @@ def search_many(queries,allrows=False,*,browse=False):
    wanted=article_key(query) if browse else None
    for (i,status,title,body,tags,url,ver,_),similarity in zip(rows,similarities):
     if wanted and (status!="已核对条文" or article_key(title)!=wanted):continue
+    hits=sum(w in query for w in tags.split())
+    if not browse and i.startswith('rum25-') and not hits:continue
     if not browse and i in ('food-75','food-78','food-79') and not re.search('保健|蓝帽|代替药物|替代药物|适宜人群|功效成分',query):continue
     if not browse and i=='food-80' and not re.search('特医|特殊医学',query):continue
-    hits=sum(w in query for w in tags.split())
     if status=='常识资料' and not browse:
         if not hits:continue
         if i.startswith('常识·换算') and '换算' not in query:continue
