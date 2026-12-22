@@ -61,6 +61,24 @@ def limit_claim(query,r):
     if re.search(event,query) and re.search(future,r['quote']) and not re.search(future,query):
         r.update(state='不足',reason='原句为计划或预告，不能单独证明事件已发生。')
         return
+    if r['state']=='支持':
+        quote=re.sub(r'\s+','',r['quote'])
+        # Only downrank. Matching these words can never establish support by itself.
+        required=[('全国',r'全国|全中国'),('全网',r'全网|所有网络平台'),('全球',r'全球|全世界')]
+        for label,pattern in required:
+            if label in query and not re.search(r'(?:不代表|不含|未覆盖|不包括|不涉及)'+label,query) and (
+                not re.search(pattern,quote) or re.search(r'(?:不代表|不含|未覆盖|不包括|不涉及)'+label,quote)):
+                r.update(state='不足',reason=f'引文没有明确覆盖“{label}”范围，请查原始统计口径。')
+                return
+        if re.search(r'连续[三3]年',query) and not re.search(r'连续[三3]年|连获[三3]年|连[三3]年',quote):
+            r.update(state='不足',reason='引文未明确连续三年均成立，需逐年查证。')
+            return
+        quantities=r'(?<![0-9.])[0-9]+(?:\.[0-9]+)?(?:%|％|万元|亿元|万人|人次|万件|件|人|元|吨|公里)'
+        values=lambda s:set(re.findall(quantities,re.sub(r'\s+','',s).replace('％','%')))
+        missing=values(query)-values(quote)
+        if missing:
+            r.update(state='不足',reason='未直接找到原文数值 '+ '、'.join(sorted(missing))+'，需核对单位和换算。')
+            return
     def dates(text):
         return {tuple(map(int,m)) for m in re.findall(r'(?<!\d)(20\d\d)[年./-](\d{1,2})[月./-](\d{1,2})(?!\d)',re.sub(r'\s','',text))}
     required=dates(query)

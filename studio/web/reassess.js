@@ -1,7 +1,10 @@
+function groupLabel(g){
+ return g.state+'　'+g.refs.map(([n,i])=>'检索 '+n+' ['+i+']').join('、')
+}
 function assessmentText(log){
  const p=log.plan,o=log.opinion
  if(!p)return ''
- return ['原状态 · '+p.before+' → '+p.now,p.step,...(o?['复核时间 '+o.at,...['critic','judge'].map((role,i)=>(i?'千问复判':'DeepSeek 质疑')+' · 引文 ['+o[role].ids.join(',')+'] '+o[role].text)]:[])].join('\n')
+ return ['原状态 · '+p.before+' → '+p.now,p.step,...(p.overview?[p.overview.verdict,p.overview.summary,...p.overview.groups.map(groupLabel),p.overview.caveat]:[]),...(o?['复核时间 '+o.at,...['critic','judge'].map((role,i)=>(i?'千问复判':'DeepSeek 质疑')+' · 引文 ['+o[role].ids.join(',')+'] '+o[role].text)]:[])].join('\n')
 }
 function assessmentPanel(box,d,n,pos){
  const log=d.lookups[pos],plan=log.plan,op=log.opinion
@@ -10,6 +13,28 @@ function assessmentPanel(box,d,n,pos){
  box.append(panel)
  if(plan){
   panel.innerHTML='<small>本次引文比对　/　原状态 · '+esc(plan.before)+'</small><strong>'+esc(plan.now)+'</strong><div>'+esc(plan.step)+'</div>'
+ }
+ if(plan?.overview&&(plan.overview.rounds>1||log.rows.length>1)){
+  const o=plan.overview
+  const block=document.createElement('details')
+  block.open=o.rounds>1||o.groups.some(g=>g.refs.length>1)
+  block.innerHTML='<summary>截至本次 · '+esc(o.verdict)+'</summary><p>'+esc(o.summary)+'</p>'
+  for(const group of o.groups){
+   const row=document.createElement('div')
+   row.textContent=group.state+'　'
+   for(const [round,id] of group.refs){
+    button(row,'检索 '+round+' ['+id+']',()=>{
+     if(!d.lookups[round-1]?.rows[id-1])return
+     drawLookup(box,d,n,round-1)
+     sourceSide(d,n,d.lookups[round-1])
+     const target=box.querySelector('[data-ref="'+id+'"]')
+     if(target){target.open=true;target.scrollIntoView({block:'nearest'});target.querySelector('summary').focus()}
+    })
+   }
+   block.append(row)
+  }
+  block.insertAdjacentHTML('beforeend','<small>'+esc(o.caveat)+'</small>')
+  panel.append(block)
  }
  if(op){
   for(const [key,name] of [['critic','DeepSeek · 独立质疑'],['judge','千问 · 综合复判']]){

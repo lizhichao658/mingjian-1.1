@@ -21,7 +21,7 @@ function drawLookup(box,d,n,pos=d.lookups.length-1){
   if(log.plan){
    const line=document.createElement('div')
    line.className='webUpdate'
-   line.textContent='检索 '+(pos+1)+' · '+(log.opinion?'已联合复核':log.rows.some(r=>r.quote)?'正文比对':'检索线索')+'　'+log.plan.now
+   line.textContent='检索 '+(pos+1)+' · '+(log.opinion?'已联合复核':log.rows.some(r=>r.quote)?'正文比对':'检索线索')+'　'+(log.plan.overview?.verdict||log.plan.now)
    lead.append(line)
   }
  }

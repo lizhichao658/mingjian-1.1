@@ -1,5 +1,6 @@
 """Revisit a single claim using stored, verbatim web excerpts only."""
 import hashlib,json
+from evidence_summary import overview
 from datetime import datetime,timezone
 from council import call
 
@@ -27,7 +28,7 @@ def prepare(item,log):
         step='补充原始材料或更明确的检索条件。'
     payload=dict(原始主张=claim,检索条件=log['query'],原状态=before,引文=refs)
     key=hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
-    return dict(before=before,now=now,step=step,payload=payload,key=key)
+    return dict(before=before,now=now,step=step,overview=overview(item,log),payload=payload,key=key)
 
 def deliberate(plan):
     data=plan['payload']

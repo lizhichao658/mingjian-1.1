@@ -136,6 +136,9 @@ def markup(items):
             content.append('<h3>'+('原句与澄清核查' if log.get('counter') else '联网核查')+' · '+e(log['query'])+'</h3><p>'+e(log['summary'])+'　'+e(log.get('note'))+'　'+e(log['at'])+'</p>')
             if plan:=log.get('plan'):
                 content.append('<aside>原状态 · '+e(plan['before'])+'　→　'+e(plan['now'])+'<p>'+e(plan['step'])+'</p></aside>')
+                if overview:=plan.get('overview'):
+                    from evidence_summary import describe
+                    content.append('<aside>同一查询累计 · '+e(overview['verdict'])+'<p>'+e(overview['summary'])+'</p><p>'+e('；'.join(map(describe,overview['groups'])))+'</p>'+e(overview['caveat'])+'</aside>')
             if op:=log.get('opinion'):
                 for role,label in [('critic','DeepSeek 质疑'),('judge','千问复判')]:
                     content.append('<p>'+label+' · 引文 '+e(str(op[role]['ids']))+'　'+e(op[role]['text'])+'</p>')
