@@ -210,9 +210,16 @@ def run(data,history,progress=None):
             raise ValueError('补证目标与当前分析不匹配')
         item['proofTarget']=target
         notes.append(f'本轮材料关联第{start+1}轮 {target}，按原句与类型比对整组材料的复核意见。')
+    daily_follow=data.get('daily') is True and kind=='追问' and not img and base.get('daily') and mode=='综合研判'
+    query=text
+    if daily_follow:
+        from daily import resolve
+        item['daily']=True
+        query=resolve(text,history)
+        if query!=text:item['resolvedText']=query
     fact=None
     if not img and kind in ('分析','追问'):
-        fact=calendar or timed('本地事实核对',facts.check,text)
+        fact=calendar or timed('本地事实核对',facts.check,query)
         if fact:
             item.update(fact=fact,cards=fact['cards'])
             if kind=='追问' and (calendar or not data.get('cloud')):
@@ -230,7 +237,7 @@ def run(data,history,progress=None):
         if peer_result:item['photo']['peer']=peer_result
         item['photoSummary']=photo.describe(item['photo'])
     try:
-        cards=[] if fact else timed('知识库检索',search,(claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])
+        cards=[] if fact else timed('知识库检索',search,query if daily_follow else (claim[:260]+' '+raw[:180]) if kind=='追问' else claim[:450])
     except Exception:
         cards=[]
         notes.append('知识库暂不可用，未提供资料引用。本轮保留其他检查。')
@@ -239,6 +246,12 @@ def run(data,history,progress=None):
     cloud=data.get('cloud') is True and not calendar
     if calendar:smart=False
     item['cloud']=cloud
+    if daily_follow:
+        from daily import respond
+        item['sourceContext']=''
+        if fact:item['answer']=fact['answer']
+        respond(item,timed,history[start:])
+        return item
     if kind=='追问':
         item['sourceContext']=references(history[start:])
         origin_summary=next((i['photo']['joint'] for i in reversed(history[start:]) if i.get('photo',{}).get('joint')),None)

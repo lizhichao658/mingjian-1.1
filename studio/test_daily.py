@@ -36,3 +36,29 @@ class DailyTests(TestCase):
         d=run(dict(text='彩虹是怎么形成的？',kind='分析',mode='综合研判'),[])
         self.assertNotIn('daily',d)
         general.assert_not_called()
+
+    def test_whale_follow(self):
+        a=ask('鲸鱼是鱼类吗？')
+        for text in ('那么鲸鱼能活多久？','那它能活多久？','它们的寿命一般有多长？'):
+            d=run(dict(kind='追问',mode='综合研判',text=text,daily=True),[a])
+            self.assertIn('80至90年',d['answer'])
+            self.assertIn('200年',d['answer'])
+            self.assertEqual(len(d['cards']),2)
+        self.assertNotIn('200年',ask('蓝鲸能活多少年？')['answer'])
+
+    @patch('daily.general',return_value='模型解释')
+    def test_partial_refs_do_not_block_answer(self,model):
+        a=ask('鲸鱼是鱼类吗？')
+        d=run(dict(kind='追问',mode='综合研判',text='鲸鱼怎么睡觉？',daily=True),[a])
+        self.assertEqual(d['answer'],'模型解释')
+        self.assertIn(a['text'],model.call_args.args[0])
+        self.assertIn('未联网',d['notes'][-1])
+
+    @patch('daily.council.call',return_value={'answer':'模拟追问'})
+    def test_bounded_history(self,cloud):
+        history=[ask('鲸鱼是鱼类吗？')]
+        for t in ['鲸鱼靠什么呼吸？','鲸鱼能活多久？']:
+            history.append(run(dict(kind='追问',mode='综合研判',text=t,daily=True),history))
+        run(dict(kind='追问',mode='综合研判',text='为什么？',daily=True,cloud=True),history)
+        self.assertEqual(len(cloud.call_args.args[2]['最近问答']),2)
+        self.assertNotIn(history[0]['text'],str(cloud.call_args.args[2]))

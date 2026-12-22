@@ -112,6 +112,8 @@ function confirmCloud(){
  if(kind.value==='补证')el('disclosure').textContent+='若补证被识别为追问，DeepSeek 还会收到最近两轮回答摘要、相关联网摘录、图片核对记录和知识库片段。'
  if(document.body.classList.contains('daily')&&!question)
   el('disclosure').textContent='仅将本次问题和匹配的公开常识资料发给 DeepSeek Flash，按量计费。不传历史会话，不自动搜索网页。日期换算在本机完成。'
+ if(document.body.classList.contains('daily')&&question&&items[items.findLastIndex(d=>d.kind==='分析')]?.daily)
+  el('disclosure').textContent='将本次追问、最近两轮问答摘要及相关资料片段发送给 DeepSeek Flash，按量计费。不自动联网搜索。'
  el('consent').showModal()
 }
 

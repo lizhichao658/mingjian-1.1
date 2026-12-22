@@ -11,7 +11,7 @@ function dailyPrompt(){
 function updateDaily(){
  if(!document.body.classList.contains('daily'))return
  savedView=null
- kind.value='分析';mode.value='综合研判';kind.onchange()
+ kind.value=items.at(-1)?.daily?'追问':'分析';mode.value='综合研判';kind.onchange()
  dailyPrompt()
  const log=el('dailyFeed')
  log.replaceChildren()
@@ -45,7 +45,7 @@ function updateDaily(){
   if(n===items.length-1)button(tools,'继续追问',()=>{kind.value='追问';kind.onchange();dailyPrompt();input.focus()})
   if(d.daily&&!d.models?.追问&&!d.fact?.calendar)button(tools,'云端再答',()=>{
    if(input.value.trim()&&input.value!==d.text){alert('输入框中还有草稿，请先发送或清空，再使用云端再答。');input.focus();return}
-   kind.value='分析';kind.onchange();dailyPrompt();input.value=d.text;confirmCloud()
+   kind.value=d.kind==='追问'&&n===items.length-1?'追问':'分析';kind.onchange();dailyPrompt();input.value=d.text;confirmCloud()
   })
   button(tools,'专业详情 ↗',()=>{switchView(false);inspectEvidence(n);document.querySelectorAll('#feed>.reply')[n]?.scrollIntoView({block:'start'})})
   entry.append(tools);log.append(entry)
