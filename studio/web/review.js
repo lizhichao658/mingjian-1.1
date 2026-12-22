@@ -68,6 +68,15 @@ function review(d,n){
   ref.textContent='依据本次会话的已保存记录'
   for(const a of d.anchors||[])button(ref,'定位'+a.name+' ↗',()=>openPhoto(items[a.round],'文字',a.index))
   if(Number.isInteger(d.scopeRound))button(ref,'查看第 '+(d.scopeRound+1)+' 轮证据 ↗',()=>openMap(d.scopeRound))
+  for(const [turn,pos,id] of d.sourceLinks||[])button(ref,'检索 '+(pos+1)+' 引文 '+id+' ↗',()=>{
+   const box=document.querySelectorAll('#feed>.reply')[turn]?.querySelector('.sourceBox')
+   if(!box||!items[turn]?.lookups?.[pos])return
+   drawLookup(box,items[turn],turn,pos)
+   sourceSide(items[turn],turn,items[turn].lookups[pos])
+   const target=box.querySelector('[data-ref="'+id+'"]')
+   if(target){target.open=true;target.scrollIntoView({block:'center'});target.querySelector('summary').focus()}
+  })
+  if(Number.isInteger(d.factRound))button(ref,'回看原回答 ↗',()=>document.querySelectorAll('#feed>.reply')[d.factRound]?.scrollIntoView({block:'start'}))
   node.append(ref)
  }
  if(d.carried?.length){

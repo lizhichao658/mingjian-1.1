@@ -68,6 +68,17 @@ with sync_playwright() as w:
   lead.locator('button[data-state="支持"]').click()
   assert p.locator('.sourceBox select').input_value()=='0'
   assert '来源有分歧' in lead.locator('h3').inner_text()
+  p.click('#smartToggle')
+  p.get_by_role('button',name='解释来源分歧').click()
+  assert p.input_value('#kind')=='追问'
+  before=list(calls)
+  p.click('#send')
+  p.wait_for_function("document.querySelectorAll('#feed>.reply').length===2")
+  follow=p.locator('#feed>.reply').last
+  assert '2026年5月1日' in follow.inner_text() and '2026年5月2日' in follow.inner_text()
+  follow.get_by_role('button',name='检索 2 引文 1 ↗').click()
+  assert p.locator('.sourceBox select').input_value()=='1'
+  assert calls==before
   p.click('#theme')
   p.set_viewport_size(dict(width=390,height=840))
   assert lead.evaluate('e=>e.scrollWidth<=e.clientWidth+1')

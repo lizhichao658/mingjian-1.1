@@ -188,6 +188,7 @@ function updateConclusion(lead,d,n,box){
   verdictLine(prior,'模型初判',d.models.快核.status+'。'+d.models.快核.reason)
   panel.append(prior)
  }
+ if(dispute&&n===items.length-1)button(panel,'解释来源分歧',()=>ask('刚才两条来源哪里矛盾？')).className='planOpen'
  const map=lead.querySelector('.investLaunch')
  if(map)map.before(panel)
  else lead.append(panel)

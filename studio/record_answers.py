@@ -1,5 +1,6 @@
 """Answer narrow record lookups from saved evidence, preserving sources and turn boundaries."""
 import re
+import follow_context
 from scene import LABELS,extract
 
 def differences(photo):
@@ -103,6 +104,8 @@ def answer(question,base,start,history,proof):
             return dict(answer='\n'.join(lines),anchors=[])
         if target:return dict(answer='本次分析没有该编号的待核验疑点。',anchors=[])
 
+    contextual=follow_context.respond(question,base,start,history)
+    if contextual:return contextual
     direct=photo_answer(question,base,start)
     if direct:return direct
     last=next((d for d in reversed(history[start:]) if d['kind']!='追问'),None)

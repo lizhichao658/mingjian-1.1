@@ -4,7 +4,7 @@ from threading import Lock
 from functools import lru_cache
 from investigation import plan,build,recommendation,retrieve,ranking_claim
 from source_screen import detect,cross_review
-import record_answers,geography,facts,calendar_check
+import record_answers,geography,facts,calendar_check,follow_context
 import photo
 from provenance import references
 from council import analyze,compare,smart_analysis
@@ -162,7 +162,7 @@ def run(data,history,progress=None):
     if smart and (data.get('cloud') is not True or image or data.get('reference') or kind!='分析' or data.get('revision') is not None or data.get('proofTarget')):
         raise ValueError('智能发送仅允许独立文字分析')
     calendar=timed('本机日历核对',calendar_check.check,text) if not image and not data.get('proofTarget') and text.startswith(tuple(calendar_check.OFFSETS)+('请问',)) else None
-    if calendar and kind=='补证':kind='追问'
+    if kind=='补证' and not image and not data.get('proofTarget') and (calendar or follow_context.intent(text)):kind='追问'
     if kind=='补证' and not image and not data.get('proofTarget') and (geography.is_question(text) or (facts.check(text) or {}).get('status')=='资料解答'):
         kind='追问'
     img=None
