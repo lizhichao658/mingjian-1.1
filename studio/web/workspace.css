@@ -83,3 +83,22 @@ body.chat .hint{padding:7px 0}
 .chat #side{padding:16px}
 .chat #side>details>summary{padding-block:11px}
 .chat #side>details{margin-block:7px}
+
+/* Native-size text and vector icons, with contrast for secondary labels. */
+body{font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+body :is(button,textarea,select,input){font-family:inherit}
+body :is(aside,main>header,#composer) svg:not([viewBox]){flex:none}
+body :is(aside,main>header,#composer) i svg{width:20px;height:20px}
+body :is(#views button,#smartToggle,#recent button:first-child,#side>details>summary){font-size:14px}
+body :is(#status,.hint,aside h5,#samples h5,.dailyName small,.dailyTurn>small,.resultMeta){font-size:13px}
+body :is(#status,aside h5,#recent:empty:after,.dailyName small,.dailyTurn>small){color:var(--ws-dim)}
+body #composer textarea::placeholder,body #filter::placeholder{opacity:1}
+body .dailyName img{width:26px;height:26px}
+body .dailyTurn>details,body .dailyTools button{font-size:14px}
+body .dailyTurn .bubble{font-size:15px}
+.chat #feed>b small{opacity:1!important;color:var(--ws-dim)!important}
+.chat #side>details>summary{font-weight:600}
+@media(max-width:720px){
+ body :is(#views button,#smartToggle){font-size:12px}
+ body .hint{font-size:12px}
+}

@@ -31,7 +31,7 @@ def build(out):
             Image.open(io.BytesIO(page.screenshot(omit_background=True))).save(icon,format='ICO',sizes=[(n,n) for n in (16,24,32,48,64,128,256)])
             browser.close()
         subprocess.run([str(compiler),'/nologo','/target:winexe','/optimize+','/win32icon:'+str(icon),
-            '/platform:x64',*refs,'/out:'+str(out/'明鉴AI.exe'),'/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll',str(root/'DesktopWindow.cs'),str(root/'launcher.cs')],check=True)
+            '/win32manifest:'+str(root/'desktop.manifest'),'/platform:x64',*refs,'/out:'+str(out/'明鉴AI.exe'),'/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll',str(root/'DesktopWindow.cs'),str(root/'launcher.cs')],check=True)
         subprocess.run([str(compiler),'/nologo','/target:winexe','/optimize+','/win32icon:'+str(icon),
             '/platform:x64','/out:'+str(out/'安装明鉴AI.exe'),'/reference:System.Windows.Forms.dll',
             '/reference:System.Drawing.dll','/reference:Microsoft.CSharp.dll',str(root/'Setup.cs')],check=True)
