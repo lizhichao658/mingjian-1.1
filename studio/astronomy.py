@@ -9,6 +9,7 @@ def entries():
     yield '冥王星','冥王星 矮行星',('NASA · 冥王星','按现行分类，冥王星属于矮行星，不计入太阳系八大行星。',URL)
     yield '太阳','太阳 恒星',('NASA · 太阳','太阳是一颗恒星。','https://science.nasa.gov/sun/facts/')
     yield '月球','月球 月亮 天然卫星',('NASA · 月球','月球是地球的天然卫星，绕地球公转。','https://science.nasa.gov/moon/facts/')
+    yield '行星公转','太阳 地球 围绕 公转 太阳系',('NASA · 行星轨道','在太阳系通常的公转描述中，八大行星都绕太阳运行。',URL)
     yield '行星数量','太阳系 八大行星 大行星',('NASA · 太阳系行星','太阳系有八颗行星。由近及远依次是'+'、'.join(PLANETS)+'。',URL)
 
 SOURCES={k:v for k,_,v in entries()}
@@ -18,6 +19,14 @@ def check(s,result):
     s=s.replace('月亮','月球')
     def answer(subject,title,wrong=False):
         return result('天文常识',SOURCES[subject],title,'核对天体类别与比较范围。',wrong)
+    body='('+'|'.join(PLANETS)+')'
+    move='(?:是)?(不?)(?:绕着?|围绕着?|围着)'
+    tail='(?:公转|旋转|转动|运行|转)(?:的)?'
+    forward=re.fullmatch(body+move+'太阳'+tail,s)
+    reverse=re.fullmatch('太阳'+move+body+tail,s)
+    if forward or reverse:
+        name=forward[1] if forward else reverse[2]
+        return answer('行星公转',name+'绕太阳公转',bool(forward[2]) if forward else not reverse[1])
     orbit=re.fullmatch('月球(是|不是|是不是|是否是)地球的?(?:天然)?卫星',s)
     if orbit:
         return answer('月球','月球是地球的天然卫星',orbit[1]=='不是')

@@ -4,6 +4,8 @@ import unicodedata
 import geography, measurements, astronomy
 
 CAPITALS = {
+    '澳大利亚': ('堪培拉', '外交部 · 澳大利亚概况', 'https://www.mfa.gov.cn/gjhdq_676201/gj_676203/dyz_681240/1206_681242/1206x0_681244/'),
+    '加拿大': ('渥太华', '外交部 · 加拿大概况', 'https://www.mfa.gov.cn/gjhdq_676201/gj_676203/bmz_679954/1206_680426/1206x0_680428/'),
     '法国': ('巴黎', '外交部 · 法国概况', 'https://www.mfa.gov.cn/gjhdq_676201/gj_676203/oz_678770/1206_679134/1206x0_679136/'),
     '中国': ('北京', '香港中联办转载中国政府网 · 中华人民共和国首都', 'https://www.locpg.gov.cn/2022-06/07/c_1211652672.htm'),
 }
@@ -29,7 +31,9 @@ def _lookup(text):
     if '大地' in text:
         return geography.check(text)
     s = geography.clean(unicodedata.normalize('NFKC', text)).replace('°C','℃').replace('摄氏度','℃')
-    s = re.sub('^请问,?', '', s)
+    s = re.sub('^(?:请问|其实|实际上|事实上),?', '', s)
+    s = re.sub('(?:其实|实际上|事实上)(?=不是|是|属于|不属于)', '', s)
+    s = s.replace('澳洲的首都','澳大利亚的首都') if s.startswith('澳洲的首都') else s
     s = re.sub('(吗|,?对吗)$', '', s)
     if any(k in s for k in ('星','月球','月亮','太阳','地球')):
         sky=astronomy.check(s,result)
@@ -39,7 +43,7 @@ def _lookup(text):
     if '雨' in s:
         return weather(s)
     verb = '(是不是|是否是|不是|是)'
-    cities = '(北京|巴黎|上海|伦敦|东京|柏林|南京|广州|里昂)市?'
+    cities = '(北京|巴黎|上海|伦敦|东京|柏林|南京|广州|里昂|堪培拉|悉尼|墨尔本|渥太华|多伦多|温哥华|蒙特利尔)市?'
     for country, (capital, label, url) in CAPITALS.items():
         subject = country+'的?首都'
         left = re.fullmatch(cities+verb+subject, s)

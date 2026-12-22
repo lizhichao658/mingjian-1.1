@@ -10,23 +10,27 @@ BREATH=('NOAA Fisheries · 鲸类呼吸','鲸用肺呼吸空气，需要到水�
 # Each value is a multiple of the first unit of its group.
 GROUPS={
     '长度':{'毫米':1,'厘米':10,'分米':100,'米':1000,'千米':1000000},
-    '质量':{'微克':1,'毫克':1000,'克':1000000,'千克':1000000000,'吨':1000000000000},
+    '质量':{'微克':1,'毫克':1000,'克':1000000,'市斤':500000000,'千克':1000000000,'吨':1000000000000},
     '容量':{'毫升':1,'升':1000,'立方米':1000000},
     '面积':{'平方厘米':1,'平方米':10000,'公顷':100000000,'平方千米':10000000000},
     '时间':{'秒':1,'分钟':60,'小时':3600,'天':86400},
 }
-ALIASES={'公斤':'千克','公里':'千米','公升':'升','kg':'千克','g':'克','mg':'毫克',
+ALIASES={'斤':'市斤','公斤':'千克','公里':'千米','公升':'升','kg':'千克','g':'克','mg':'毫克',
          'ml':'毫升','mL':'毫升','L':'升','km':'千米','m':'米','cm':'厘米','mm':'毫米',
          'm2':'平方米','m3':'立方米','cm2':'平方厘米','km2':'平方千米'}
 KINDS={u:k for k,g in GROUPS.items() for u in g}
 def source(unit,base,factor):
+    if '市斤' in (unit,base):
+        return ('福建省统计局 · 市斤换算','按中国大陆通用市制，1市斤等于500克，1千克等于2市斤。','https://tjj.fujian.gov.cn/xxgk/zdff/202410/P020241024592998124217.pdf#page=93')
     url=UNITS if unit in ('吨','公顷','立方米','分钟','小时','天') or base=='公顷' else PREFIX
     return ('NIST · '+unit+'与'+base,f'1{unit}等于{factor}{base}。',url)
 
 def entries():
+    yield '换算市斤','市斤 斤 公斤 克 换算',source('市斤','克',500)
     yield '鲸类','鲸鱼 鲸类 蓝鲸 座头鲸 哺乳动物',WHALE
     yield '鲸类呼吸','鲸鱼 鲸类 蓝鲸 座头鲸 鳃呼吸 肺呼吸',BREATH
     for kind,group in GROUPS.items():
+        if kind=='质量':group={k:v for k,v in group.items() if k!='市斤'}
         for (small,x),(large,y) in zip(group.items(),list(group.items())[1:]):
             yield '换算'+large,kind+'换算 '+large+' '+small,source(large,small,y//x)
 
@@ -37,6 +41,11 @@ def number(n):
     return Fraction({'一':'1','两':'2','半':'1/2'}.get(n,n))
 
 def check(s,result):
+    equal=re.fullmatch(f'({NUM})(公斤|千克|克|斤)(铁|棉花|水|石头|羽毛)(比|和)({NUM})(公斤|千克|克|斤)(铁|棉花|水|石头|羽毛)(更重|更轻|重|轻|一样重)',s)
+    if equal and number(equal[1])==number(equal[5]) and equal[2]==equal[6]:
+        if (equal[4]=='和')!=(equal[8]=='一样重'):return
+        return result('质量比较',('国际单位制 · 质量','给定相同的质量数值和单位，两者质量相等。材料不同会影响体积。','https://www.nist.gov/pml/owm/si-units-mass'),'两者质量相等','比较质量时应统一单位。',equal[4]=='比')
+    s=re.sub(r'^(鲸鱼|鲸|鲸类|蓝鲸|座头鲸)(?:生活在|住在)(?:水里|海里|水中|海中),?(?:所以|因此)',r'\1',s)
     whale=re.fullmatch(r'(鲸鱼|鲸|鲸类|蓝鲸|座头鲸)(是|不是|属于|不属于)(鱼|鱼类|哺乳动物|海洋哺乳动物)',s)
     if whale:
         wrong=(whale[3] in ('鱼','鱼类'))!=whale[2].startswith('不')
@@ -69,7 +78,7 @@ def check(s,result):
     fact=result(kind+'换算',src,title,'检查单位和数值是否匹配。',wrong)
     fact['answer']=('这个说法不准确。' if wrong else '')+title+'。'
     if u!=v:
-        seq=list(group)
+        seq=[k for k in group if k!='市斤' or '市斤' in (u,v)]
         cards=[source(seq[i],seq[i-1],group[seq[i]]//group[seq[i-1]]) for i in range(seq.index(small)+1,seq.index(big)+1)]
         fact['cards']=[dict(id='换算·'+label,status='计量资料',title=label,body=body,url=url) for label,body,url in cards]
     return fact

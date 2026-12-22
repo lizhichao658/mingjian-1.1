@@ -23,7 +23,7 @@ def install():
     with sqlite3.connect(ROOT/'resources'/'knowledge.db') as db:
         for (key,tags,(title,body,url)),v in zip(rows,vectors,strict=True):
             db.execute('insert or replace into cards(id,status,title,body,tags,url,version,vector) values(?,?,?,?,?,?,?,?)',
-                       ('常识·'+key,'常识资料',title,body,tags,url,'2026-12-20',v.tobytes()))
+                       ('常识·'+key,'常识资料',title,body,tags,url,'2026-12-22' if key in ('澳大利亚','加拿大','换算市斤','行星公转') else '2026-12-20',v.tobytes()))
         print(db.execute("select count(*) from cards where status!='待复核'").fetchone(),db.execute('pragma integrity_check').fetchone())
 if __name__=='__main__':
     install()

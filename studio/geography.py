@@ -20,7 +20,7 @@ def is_question(text):
 
 def check(text):
     s=re.sub('^请问[，,]?','',clean(text))
-    m=re.fullmatch(f'({PLACE})(?:是|是不是|被称为|又称|俗称|就是|叫)({ALIAS})(?:吗|对吗)?',s)
+    m=re.fullmatch(f'({PLACE})(?:是|是不是|被称为|又称|又叫|也叫|俗称|就是|叫)({ALIAS})(?:吗|对吗)?',s)
     reverse=re.fullmatch(f'({ALIAS})(?:是|指|指的是|说的是|是不是)({PLACE})(?:吗|对吗)?',s)
     where=re.fullmatch(f'({ALIAS})(?:(?:是|指|指的是|说的是|在|位于)?(?:哪里|哪儿|哪个省份?|哪一省|什么地方|哪|哪个地方))?',s)
     what=re.fullmatch(f'({PLACE})(?:被称为|叫|又称|是|俗称)(?:什么|哪个)大地',s)
