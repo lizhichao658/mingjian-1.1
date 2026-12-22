@@ -23,7 +23,7 @@ def result(topic, source, title, challenge, wrong=False, missing=False):
 
 def check(text):
     fact = _lookup(text)
-    if fact and 'category' in fact and re.search(r'(?:[?？]$|吗[。！]?$|是不是|是否|哪里|哪儿|多少|哪个|哪座|什么|谁|会不会|几颗|哪颗|哪一颗|哪一个)', text.strip()):
+    if fact and fact.get('status')!='资料解答' and 'category' in fact and re.search(r'(?:[?？]$|吗[。！]?$|是不是|是否|哪里|哪儿|多少|哪个|哪座|什么|谁|会不会|几颗|哪颗|哪一颗|哪一个)', text.strip()):
         fact.update(status='资料解答', mismatch=False, answer=fact['answer'].removeprefix('这个说法不准确。') if fact['category'].endswith('换算') else fact['cards'][0]['body'])
     return fact
 

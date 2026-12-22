@@ -5,6 +5,10 @@ from decimal import Decimal,localcontext
 
 PREFIX='https://www.nist.gov/pml/owm/metric-si-prefixes'
 UNITS='https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-5-units-outside-si'
+LIFESPAN={
+    '蓝鲸':('NOAA Fisheries · 蓝鲸寿命','蓝鲸的平均寿命估计约为80至90年。','https://www.fisheries.noaa.gov/species/blue-whale'),
+    '弓头鲸':('NOAA Fisheries · 弓头鲸寿命','研究提示弓头鲸可能活过200年，确切寿命仍不清楚。','https://www.fisheries.noaa.gov/species/bowhead-whale'),
+}
 WHALE=('NOAA Fisheries · 鲸类','鲸属于海洋哺乳动物。','https://www.fisheries.noaa.gov/whales')
 BREATH=('NOAA Fisheries · 鲸类呼吸','鲸用肺呼吸空气，需要到水面换气。','https://www.fisheries.noaa.gov/feature-story/11-cool-facts-about-whales-dolphins-and-porpoises')
 # Each value is a multiple of the first unit of its group.
@@ -26,6 +30,8 @@ def source(unit,base,factor):
     return ('NIST · '+unit+'与'+base,f'1{unit}等于{factor}{base}。',url)
 
 def entries():
+    for name,src in LIFESPAN.items():
+        yield name+'寿命',name+' 鲸鱼 鲸类 寿命 活多久 活多少年',src
     yield '换算市斤','市斤 斤 公斤 克 换算',source('市斤','克',500)
     yield '鲸类','鲸鱼 鲸类 蓝鲸 座头鲸 哺乳动物',WHALE
     yield '鲸类呼吸','鲸鱼 鲸类 蓝鲸 座头鲸 鳃呼吸 肺呼吸',BREATH
@@ -41,6 +47,16 @@ def number(n):
     return Fraction({'一':'1','两':'2','半':'1/2'}.get(n,n))
 
 def check(s,result):
+    age=re.fullmatch(r'(?:那么|那|所以|请问)?[,]?(鲸鱼|鲸类|鲸|蓝鲸|弓头鲸)(?:的)?(?:一般|通常|平均|大概|最多)?(?:能|可以|会)?(?:活(?:多久|多长时间|多少年|多少岁|几年)|寿命(?:一般|大概|通常|有|是|为)*(?:多久|多长|多少年|多少岁|多少)?)(?:呢|啊)?',s)
+    if age:
+        name=age[1]
+        names=[name] if name in LIFESPAN else list(LIFESPAN)
+        answer=('不同种类的鲸寿命差异很大。' if len(names)>1 else '')+''.join(LIFESPAN[n][1] for n in names)
+        out=result('鲸类寿命',LIFESPAN[names[0]],answer,'区分平均寿命和个体寿命。')
+        out.update(answer=answer,status='资料解答')
+        for n in names[1:]:
+            out['cards'].extend(result('鲸类寿命',LIFESPAN[n],answer,'')['cards'])
+        return out
     equal=re.fullmatch(f'({NUM})(公斤|千克|克|斤)(铁|棉花|水|石头|羽毛)(比|和)({NUM})(公斤|千克|克|斤)(铁|棉花|水|石头|羽毛)(更重|更轻|重|轻|一样重)',s)
     if equal and number(equal[1])==number(equal[5]) and equal[2]==equal[6]:
         if (equal[4]=='和')!=(equal[8]=='一样重'):return
