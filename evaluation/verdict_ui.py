@@ -84,4 +84,3 @@ with sync_playwright() as w:
   b.close()
   http.shutdown()
   s.db.close()
-
