@@ -32,3 +32,29 @@ class Calendar(TestCase):
             smart.assert_not_called()
             analyze.assert_not_called()
             search.assert_not_called()
+
+    def test_relative_followups(self):
+        for stamp,query,title in [
+            ('2026-12-22','那么后天呢？','后天是2026年12月24日（星期四）'),
+            ('2026-12-22','那，大后天呢','大后天是2026年12月25日（星期五）'),
+            ('2026-12-30','后天？','后天是2027年1月1日（星期五）'),
+            ('2024-02-27','那么后天呢？','后天是2024年2月29日（星期四）'),
+            ('2025-02-27','后天呢','后天是2025年3月1日（星期六）')]:
+            now=datetime.fromisoformat(stamp+'T20:49:07+08:00')
+            self.assertEqual(calendar_check.check(query,now,follow=True)['title'],title)
+        for text in ['那么后天呢？','那明天呢？']:
+            self.assertIsNone(calendar_check.check(text))
+        for text in ['那么后天的天气呢？','后天开业吗','那后天的价格呢？']:
+            self.assertIsNone(calendar_check.check(text,follow=True))
+
+    def test_daily_calendar_route(self):
+        with patch('calendar_check.datetime') as clock,patch('daily.general') as model,patch('daily.council.call') as cloud:
+            clock.now.return_value.astimezone.return_value=datetime.fromisoformat('2026-12-22T20:49:07+08:00')
+            a=engine.run(dict(text='明天是几号？',kind='分析',mode='综合研判',daily=True),[])
+            for kind in ('追问','分析'):
+                b=engine.run(dict(text='那么后天呢？',kind=kind,mode='综合研判',daily=True,cloud=True),[a])
+                self.assertIn('2026年12月24日（星期四）',b['answer'])
+                self.assertFalse(b['cloud'])
+                self.assertTrue(b['fact']['calendar'])
+            model.assert_not_called()
+            cloud.assert_not_called()

@@ -161,7 +161,10 @@ def run(data,history,progress=None):
     smart=data.get('smart') is True
     if smart and (data.get('cloud') is not True or image or data.get('reference') or kind!='分析' or data.get('revision') is not None or data.get('proofTarget')):
         raise ValueError('智能发送仅允许独立文字分析')
-    calendar=timed('本机日历核对',calendar_check.check,text) if not image and not data.get('proofTarget') and text.startswith(tuple(calendar_check.OFFSETS)+('请问',)) else None
+    calendar=None
+    if not image and not data.get('proofTarget') and any(word in text for word in calendar_check.OFFSETS):
+        follow=bool(history and (history[-1].get('fact') or {}).get('calendar'))
+        calendar=timed('本机日历核对',calendar_check.check,text,None,follow)
     if kind=='补证' and not image and not data.get('proofTarget') and (calendar or follow_context.intent(text)):kind='追问'
     if kind=='补证' and not image and not data.get('proofTarget') and (geography.is_question(text) or (facts.check(text) or {}).get('status')=='资料解答'):
         kind='追问'
