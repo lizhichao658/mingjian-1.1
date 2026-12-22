@@ -1,7 +1,8 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>明鉴 AI · MingJian Studio</title><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="tree.css"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="edition.css"><link rel="stylesheet" href="results.css?v=20261222a"><link rel="stylesheet" href="workflow.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="daily.css"><body><aside><h2><img src="mark.svg" alt="" width="36" height="36">明鉴 <small>AI</small></h2>
+<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="tree.css"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="edition.css"><link rel="stylesheet" href="results.css?v=20261222a"><link rel="stylesheet" href="workflow.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="daily.css"><link rel="stylesheet" href="manual.css"><body><aside><h2><img src="mark.svg" alt="" width="36" height="36">明鉴 <small>AI</small></h2>
 <button id="fresh" class="blue"><i i="plus"></i>新建研判</button>
 <button id="library"><i i="book"></i>知识库</button><button id="health"><i i="shield"></i>环境自检</button>
+<button id="manualOpen"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.2 2.25Q12 12 12 14M12 17h.01"/></svg>使用说明</button>
 <label><i i="search"></i><input id="filter" placeholder="搜索会话"></label>
 <h5>最近研判</h5><div id="recent"></div>
 <footer><i i="shield"></i><div>本地工作区<small>记录保存在本机</small></div></footer></aside>
@@ -48,4 +49,14 @@
 <nav><strong id="wfTitle">协作记录</strong><span></span><button id="wfClose">关闭</button></nav>
 <div id="wfStats"></div>
 <div class="wfGrid"><div id="wfList"></div><div id="wfDetail" aria-live="polite"></div></div>
-</dialog><script src="workflow.js?v=20261220e"></script><script src="daily.js"></script></body></html>
+</dialog><script src="workflow.js?v=20261220e"></script><script src="daily.js"></script><dialog id="manual" aria-labelledby="manualTitle">
+<div class="manualBar"><strong id="manualTitle">使用说明</strong><select id="manualTopics" aria-label="按场景选择章节"></select><a href="manual/guide.pdf" download="明鉴AI-场景图解使用手册.pdf">下载 PDF</a><button id="manualClose" aria-label="关闭使用说明">关闭</button></div>
+<div id="manualBody"><div id="manualNav" aria-label="使用场景"></div>
+<div id="manualPage" tabindex="0">
+<h3 id="manualHeading"></h3><p id="manualIntro"></p>
+<button id="manualShot" title="放大查看标注" aria-label="放大查看标注"><img id="manualImage" alt=""><img id="manualLabels" alt=""></button>
+<ol id="manualSteps"></ol><p id="manualHint"></p></div></div>
+<div class="manualBar manualFoot"><button id="manualBack">上一页</button><span id="manualCount" aria-live="polite"></span><button id="manualNext" class="blue">下一页</button></div>
+</dialog>
+<dialog id="manualZoom" aria-label="查看大图"><button id="manualShrink">关闭大图</button><div id="manualLarge"></div></dialog>
+<script src="manual.js"></script></body></html>
