@@ -15,6 +15,11 @@ function review(d,n){
   if(quick)headline='模型初判 · '+quick.status
   node.innerHTML='<h3>'+esc(d.fact?.title||headline)+'</h3>'
   if(d.fact&&!d.fact.mismatch)node.insertAdjacentHTML('beforeend','<div>'+esc(d.fact.answer)+'</div>')
+  if(d.daily&&d.answer!==d.fact?.answer&&(d.models?.追问||d.trace?.some(t=>t.name==='本地问答'&&t.ok))){
+   const opinion=document.createElement('div')
+   opinion.textContent='日常问答 · 模型参考回答（未联网核实）　'+d.answer
+   node.append(opinion)
+  }
   if(quick&&d.fact||d.offlineOpinion){
    const note=document.createElement('div')
    note.textContent=(quick?(d.fact?'模型初判 · '+quick.status+'。':'')+quick.reason:'本地千问参考意见 · '+d.offlineOpinion)+'（模型意见仅供参考）'

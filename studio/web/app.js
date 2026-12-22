@@ -13,7 +13,7 @@ async function api(action,obj={}){
  let r=await fetch('/api',{method:'POST',headers:{'X-MJ':'1'},body:JSON.stringify({chat,action,...obj})})
  let v=await r.json();if(!r.ok)throw Error(v.error);return v
 }
-function attach(src='',copy=false){resetRef();previewOnly=copy;image=src;el('attach').hidden=!src;el('thumb').src=src}
+function attach(src='',copy=false){if(src&&document.body.classList.contains('daily'))switchView(false);resetRef();previewOnly=copy;image=src;el('attach').hidden=!src;el('thumb').src=src}
 const demo=async name=>load(await (await fetch(name)).blob())
 examples.forEach(([m,t,f,color,path],i)=>{
  let b=button(el('grid'),'',()=>{mode.value=m;mode.onchange();input.value=t;demo(f)})
@@ -126,6 +126,7 @@ function show(v){
  })
  if(items.length){inspectEvidence(items.length-1,false);feed.scrollTop=Math.max(0,feed.scrollTop+feed.lastElementChild.previousElementSibling.previousElementSibling.getBoundingClientRect().top-feed.getBoundingClientRect().top-12);if(innerWidth<=720)$('section').scrollTop=0}
  historyView()
+ window.updateDaily?.()
 }
 function proofOptions(){
  const picker=el('proofTarget')
@@ -152,7 +153,7 @@ function setSmart(enabled){
  el('smartToggle').style.color=enabled?'#5476f7':''
  el('status').textContent=enabled?'Enter 智能研判':'Enter 本地发送'
  el('send').title=enabled?'智能研判 · 按量计费':'本地发送'
- el('cloud').textContent=enabled?'仅本地发送':'云端研判'
+ el('cloud').textContent=enabled?'仅本地发送':document.body.classList.contains('daily')?'云端回答':'云端研判'
 }
 el('smartToggle').onclick=()=>{if(!busy)smartEnabled?setSmart(false):el('smartConsent').showModal()}
 el('smartConsent').onclose=()=>{if(!smartEnabled)el('autoSource').checked=false}
@@ -167,7 +168,7 @@ async function send(cloud=false,smart=false){
  if(busy||loadingFile||(!input.value.trim()&&!image))return
  busy=true;input.disabled=true;el('status').textContent=cloud?'云端处理中…':'本地处理中…';el('send').textContent='···';el('composer').inert=true
  const job=crypto.randomUUID(),stopActivity=activity(job)
- try{const response=await api('send',{job,cloud,smart,autoSource:smart&&el("autoSource").checked,revision,proofTarget:kind.value==='补证'?el('proofTarget').value:'',proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length});stopActivity();show(response);await refresh()}
+ try{const response=await api('send',{job,daily:document.body.classList.contains('daily'),cloud,smart,autoSource:smart&&el("autoSource").checked,revision,proofTarget:kind.value==='补证'?el('proofTarget').value:'',proofOrigin:Number(el('proofTarget').dataset.origin),text:input.value,kind:kind.value,mode:mode.value,image,reference,previewOnly,version:items.length});stopActivity();show(response);await refresh()}
  catch(e){stopActivity();alert(e.message)}
  finally{el('composer').inert=false;busy=false;input.disabled=false;setSmart(smartEnabled);el('send').innerHTML='<svg width="19" height="19"><path d="M9 17V2M2 9L9 2L16 9" stroke="white" stroke-width="2" fill="none"/></svg>'}
 }

@@ -1,18 +1,18 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>明鉴 AI · MingJian Studio</title><link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="tree.css"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="edition.css"><link rel="stylesheet" href="results.css?v=20261222a"><link rel="stylesheet" href="workflow.css"><link rel="stylesheet" href="workspace.css"><body><aside><h2><img src="mark.svg" alt="" width="36" height="36">明鉴 <small>AI</small></h2>
+<link rel="stylesheet" href="review.css"><link rel="stylesheet" href="intelligence.css"><link rel="stylesheet" href="provenance.css"><link rel="stylesheet" href="photo.css"><link rel="stylesheet" href="origins.css"><link href="case.css" rel="stylesheet"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="tree.css"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="edition.css"><link rel="stylesheet" href="results.css?v=20261222a"><link rel="stylesheet" href="workflow.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="daily.css"><body><aside><h2><img src="mark.svg" alt="" width="36" height="36">明鉴 <small>AI</small></h2>
 <button id="fresh" class="blue"><i i="plus"></i>新建研判</button>
 <button id="library"><i i="book"></i>知识库</button><button id="health"><i i="shield"></i>环境自检</button>
 <label><i i="search"></i><input id="filter" placeholder="搜索会话"></label>
 <h5>最近研判</h5><div id="recent"></div>
 <footer><i i="shield"></i><div>本地工作区<small>记录保存在本机</small></div></footer></aside>
-<main><header><button id="fold" title="切换侧栏"><i i="fold"></i></button>研判工作台<span></span><button id="report">导出报告</button><button id="theme" aria-label="切换深浅色"></button><button id="smartToggle" aria-pressed="false">本地模式 ▾</button></header>
-<section><article><div id="feed"></div><div id="home"><canvas id="art"></canvas><h1>今天，想核验什么？</h1><p>输入文字或上传图片，逐项核对说法与依据</p></div>
+<main><header><button id="fold" title="切换侧栏"><i i="fold"></i></button><div id="views" role="group" aria-label="工作台视图"><button id="dailyView" aria-pressed="false">日常问答</button><button id="proView" aria-pressed="true">专业研判</button></div><span></span><button id="report">导出报告</button><button id="theme" aria-label="切换深浅色"></button><button id="smartToggle" aria-pressed="false">本地模式 ▾</button></header>
+<section><article><div id="dailyFeed" role="log" aria-label="问答记录"></div><div id="feed"></div><div id="home"><canvas id="art"></canvas><h1>今天，想核验什么？</h1><p>输入文字或上传图片，逐项核对说法与依据</p></div>
 <div id="composer"><select hidden id="proofTarget" aria-label="补证关联疑点" style="max-width:100%;width:100%"></select><div role="status" hidden id="activity"></div><button id="revision" hidden></button><div id="attach" hidden><img id="thumb"><img id="refThumb" hidden><input id="refFile" type="file" accept="image/*" hidden><button id="refAdd">＋ 添加参考图</button><button id="remove">移除图片</button></div>
 <button id="maskText" hidden>隐藏输入中的联系方式和证件号</button><textarea id="input" maxlength="3000" placeholder="粘贴文案、描述问题，或拖入图片、PDF…"></textarea>
 <nav><button id="upload" title="添加图片或 PDF"><i i="plus"></i></button><input type="file" accept="image/*,application/pdf" hidden id="file">
 <select id="mode"><option>综合研判</option><option>营销自检</option><option>新闻核验</option></select>
 <select id="kind"><option>分析</option><option>追问</option><option>补证</option></select><span></span><small id="status">Enter 本地发送</small><button id="cloud">云端研判</button><button class="blue" id="send" title="本地发送"><i i="arrow"></i></button></nav></div>
-<div id="samples"><h5>试试这些示例</h5><div id="grid"></div></div><p class="hint">AI 结果仅供参考，重要判断请核对原始来源</p></article>
+<div id="ideas"><button>鲸鱼是鱼类吗？</button><button>澳大利亚的首都是哪里？</button><button>明天是几号？</button></div><div id="samples"><h5>试试这些示例</h5><div id="grid"></div></div><p class="hint">AI 结果仅供参考，重要判断请核对原始来源</p></article>
 <div id="side"></div></section></main>
 <dialog><nav>知识库检索<span></span><button id="closeKB">关闭</button></nav><form><input required placeholder="关键词或条号，如 电商法第十七条"><button class="blue">检索</button></form><div id="hits"></div></dialog>
 <dialog id="smartConsent"><h2>开启智能研判</h2><p>此窗口内所有会话的独立文字分析，按 Enter 或发送箭头将自动上传本轮文字及匹配的公开资料、检查结果，按 API 用量计费。请先移除敏感信息。</p><p>普通短句调用一次 DeepSeek Flash。较复杂的材料可调用 DeepSeek Pro、Flash 和通义千问，最多三次。图片、补证、追问和修改复检另行确认。</p><label style="display:block;margin:12px 0"><input type="checkbox" id="autoSource" style="width:auto"> 快核存疑时自动联网溯源（可选）</label><p>勾选后，本窗口中待核实、可能有误或缺少条件的独立短句可能整句发送给 DeepSeek 搜索。每轮额外最多一次付费搜索和一次 Flash 网页正文比对。请仅输入可公开内容，隐私筛查可能漏检。</p><small>点击顶部「智能研判」可随时关闭。刷新或重启后恢复本地模式。</small><nav><button id="stayLocal">保持本地</button><button id="enableSmart" class="blue">同意计费并开启</button></nav></dialog><dialog id="consent"><h2>本轮使用云端模型</h2><p id="disclosure"></p><small>将按你的 API 账户计费。请先移除敏感信息。服务异常时保留本地结果，本次确认仅限本轮。</small><nav><button id="cancelCloud">取消</button><button id="agreeCloud" class="blue">确认并发送</button></nav></dialog>
@@ -48,4 +48,4 @@
 <nav><strong id="wfTitle">协作记录</strong><span></span><button id="wfClose">关闭</button></nav>
 <div id="wfStats"></div>
 <div class="wfGrid"><div id="wfList"></div><div id="wfDetail" aria-live="polite"></div></div>
-</dialog><script src="workflow.js?v=20261220e"></script></body></html>
+</dialog><script src="workflow.js?v=20261220e"></script><script src="daily.js"></script></body></html>
