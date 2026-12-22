@@ -1,24 +1,24 @@
 #views{display:flex;padding:3px;gap:2px;border-radius:12px;background:var(--ws-rail);border:1px solid var(--ws-line)}
-#views button{font-size:13px;padding:6px 14px;color:var(--ws-dim);white-space:nowrap;border-radius:9px}
+#views button{font-size:13px;padding:5px 12px;color:var(--ws-dim);white-space:nowrap;border-radius:9px}
 #views button[aria-pressed=true]{background:var(--ws-paper);box-shadow:0 1px 5px #14336419;color:var(--ws-blue);font-weight:600}
 #dailyFeed,#ideas,body:not(.daily) #topicSwitch,.daily :is(#mode,#kind,#upload,#report,#side,#feed,#samples,#smartToggle,#proofTarget),.daily.chat #ideas{display:none!important}
-.daily:not(.chat) #ideas{display:flex!important;flex-wrap:wrap;justify-content:center;margin:22px auto auto;gap:10px}
+.daily:not(.chat) #ideas{display:flex!important;flex-wrap:wrap;justify-content:center;margin:16px auto auto;gap:10px}
 #ideas button,#topicSwitch{font-size:13px;color:var(--ws-dim);border:1px solid var(--ws-line);background:var(--ws-paper);border-radius:24px;padding:7px 14px}
 #ideas button:hover,#topicSwitch:hover{color:var(--ws-blue);background:var(--ws-tint)}
 .daily article>*{width:min(100%,760px)}
 .daily #home h1{font-size:clamp(25px,3vw,34px)}
 .daily #art{height:clamp(88px,13vh,128px)}
-.daily:not(.chat) textarea{height:78px}
-.daily.chat #dailyFeed{display:block!important;position:relative;flex:1;overflow:auto;padding:24px 10px 0;overflow-wrap:anywhere}
-.dailyTurn{padding:0 0 26px;scroll-margin-top:12px}
+.daily:not(.chat) textarea{height:65px}
+.daily.chat #dailyFeed{display:block!important;position:relative;flex:1;overflow:auto;padding:16px 10px 0;overflow-wrap:anywhere}
+.dailyTurn{padding:0 0 14px;scroll-margin-top:12px}
 .dailyName,.dailyTools{display:flex;align-items:center;gap:10px}
 .dailyName{font-weight:600;font-size:15px}
-.dailyName img{width:28px}
+.dailyName img{width:25px}
 .dailyName small,.dailyTurn>small{font-size:12px;font-weight:400;color:var(--ws-dim)}
-.plainAnswer{font-size:16px;line-height:1.95;white-space:pre-wrap;margin:10px 0}
+.plainAnswer{font-size:16px;line-height:1.75;white-space:pre-wrap;margin:6px 0}
 .dailyTurn>details{background:none;border:none;padding:0;font-size:13px}
 .dailyTurn>details>summary{color:var(--ws-dim);font-weight:400}
-.dailyTools button{padding:6px 0;color:var(--ws-blue);font-size:13px;margin-right:10px}
+.dailyTools button{padding:5px 0;color:var(--ws-blue);font-size:13px;margin-right:5px}
 .dailyTools button:hover{background:none;text-decoration:underline}
 .daily #topicSwitch[hidden]{display:none}
 @media(max-width:720px){
@@ -28,4 +28,14 @@
  #ideas button{padding:6px 10px}
  #topicSwitch{padding:5px 7px;font-size:12px}
  .daily.chat article{height:calc(100dvh - 55px)}
+}
+
+.dailyTurn .bubble{margin:4px 0 12px auto;padding:8px 15px}
+.dailyTurn>small{display:block;margin:3px 0}
+.dailyTurn>details{margin:0}
+.dailyTurn>details>summary{padding:5px 0;width:fit-content}
+.dailyTools{flex-wrap:wrap;row-gap:0}
+@media(min-width:721px){
+ .dailyTurn>details:not([open]){float:left;margin-right:18px}
+ .dailyTurn{display:flow-root}
 }

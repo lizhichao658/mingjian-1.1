@@ -57,3 +57,29 @@ body #grid button:after{border-radius:50%;background:var(--ws-paper);width:25px;
  body #home p{letter-spacing:0}
 }
 @media(prefers-reduced-motion:reduce){body button{transition:none}body #grid button:hover{transform:none}}
+
+/* Keep body type and hit targets legible while fitting more of each turn. */
+@media(min-width:721px){
+ main>header{height:56px;gap:6px}
+ body aside{padding-top:17px;gap:4px}
+ aside h2{margin-bottom:14px}
+ body #fresh{margin-bottom:8px}
+ aside>button:not(.blue){padding-block:8px}
+ body:not(.chat) #composer{padding:14px 16px 13px;border-radius:19px}
+ body:not(.chat) #home p{margin-bottom:19px}
+ body:not(.chat) #grid button{padding-block:13px}
+ body:not(.chat) #samples{padding-top:5px}
+}
+body.chat #composer{padding:9px 12px;border-radius:16px}
+body.chat #composer textarea{height:43px;display:block}
+body.chat .hint{padding:7px 0}
+.chat #feed{padding-top:10px}
+.chat #feed .bubble{margin:5px 0 12px auto;padding:8px 15px}
+.chat #feed .resultLead{padding:14px 17px 10px}
+.chat #feed .resultLead h3{margin:8px 0 5px}
+.chat #feed .resultLead .investLaunch{margin-top:10px;padding-top:8px}
+.chat #feed>.reply{margin:9px 0 12px}
+.chat #feed .actions{margin:10px 0 15px;padding-bottom:11px}
+.chat #side{padding:16px}
+.chat #side>details>summary{padding-block:11px}
+.chat #side>details{margin-block:7px}
