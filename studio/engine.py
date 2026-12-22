@@ -321,7 +321,10 @@ def run(data,history,progress=None):
         try:timed('按主题查找核验资料',retrieve,claims,search_many)
         except Exception:notes.append('部分主题资料未能检索。')
     item['next']=('查看出处',fact.get('challenge','核对地域别称的现代用法')) if fact else recommendation(item)
-    if smart: smart_analysis(item,claim,timed)
+    if data.get('daily') is True and kind=='分析' and not img and not smart and mode=='综合研判' and data.get('revision') is None:
+        from daily import respond
+        respond(item,timed)
+    elif smart: smart_analysis(item,claim,timed)
     elif cloud: analyze(item,claim,proof,timed,history[start:])
     if target:
         update=item['proofUpdate']=record_answers.proof_update(base,item,history)
