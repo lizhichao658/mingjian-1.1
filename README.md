@@ -14,6 +14,44 @@
 
 完整便携目录另含 Python 3.12、Node、llama.cpp、local.py、OCR 与对话、检索、图片筛查权重。依赖快照是已运行环境的清单。仅克隆 Git 仓库还缺少外部运行时与部分权重。上面是本机验收路径，尚未在全新电脑上计时验证。联网核查、云端研判和搜图均需单独确认并可能计费。
 
+## 国赛 V1.1 ｜ 在干净目录复现
+
+Windows 10/11 x64，Edge，建议使用可写短路径、预留 10 GB。准备 Git for Windows 用于恢复历史。完整运行需要另附的离线复现环境，解压后应看到 MingJian-Portable/python/python.exe。浏览器模式无需桌面启动器。仅用虚构示例，保持云端与联网功能关闭。
+
+**十分钟目标**从运行包已解压开始计。第 0–2 分钟运行环境自检，第 2–4 分钟启动并打开首页，第 4–8 分钟走完上方营销补证，第 8–10 分钟在日常问答连续输入“明天是几号？”和“那么后天呢？”，预期均显示本机日历，分别比发送当天晚一天和两天。下载、解压时间另计。
+
+### 从 Git 历史复跑
+
+在提交包解压目录打开 PowerShell，将离线环境解压到同一目录。已有仓库可直接从进入仓库步骤开始。
+
+~~~powershell
+git clone -b finals ./MingJian.bundle review
+Set-Location review
+$env:MJ_HOME=(Resolve-Path ../MingJian-Portable).Path
+$env:MJ_NEWS_PYTHON="$env:MJ_HOME/python/python.exe"
+$env:MJ_DATA="$PWD/studio/runtime"
+$env:MJ_PORT="18766"
+$env:PATH="$env:MJ_HOME;$env:PATH"
+$env:PYTHONUTF8="1"
+& $env:MJ_NEWS_PYTHON -X utf8 -c "import sys,runpy;sys.path[:0]=['studio','src','scripts'];runpy.run_path('studio/health.py',run_name='__main__')"
+& $env:MJ_NEWS_PYTHON -X utf8 -c "import sys,runpy;sys.path[:0]=['studio','src','scripts'];sys.argv=['studio/server.py','--open'];runpy.run_path('studio/server.py',run_name='__main__')"
+~~~
+
+若未自动打开，访问 http://127.0.0.1:18766/ 。端口占用时修改 MJ_PORT 后重启。Ctrl+C 停服。工作台历史保存在 MJ_DATA，复测请换空目录。缺少推理组件时核对下列文件，避免单独复制启动脚本。
+
+- 运行基线为 Python 3.12、Node.js 24、CPU 版 llama.cpp。Python 包版本见 studio/portable-packages.txt。MJ_HOME 下保留 node.exe、local.py、cpu/llama-completion.exe、models 下的 qwen.gguf、bge.onnx、tokenizer.json、pe_tiny.onnx 和 multi-provider-source-v12.npz。
+- 仓库 studio/resources 提供 knowledge.db、model.pt 和 tokenizer.json。环境模板 .env.example 不自动加载。按需设置进程变量 DEEPSEEK_API_KEY、ARK_API_KEY、DASHSCOPE_API_KEY、GOOGLE_CLOUD_VISION_API_KEY，对应文本、视觉、复核和图片检索服务。外部服务需自行授权，可能计费。模型输出、网页内容和响应时间可变。
+
+### 无权重时验证日期核心
+
+在仓库根目录使用普通 Python 3.12，无需第三方库。预期 2026 年 12 月 24 日星期四。此项仅验证日历逻辑。
+
+~~~powershell
+python -X utf8 -c "from studio.calendar_check import check;from datetime import datetime;print(check('那么后天呢？',datetime.fromisoformat('2026-12-22T20:49:07+08:00'),follow=True)['answer'])"
+~~~
+
+下方分隔线之后保留早期工程说明。国赛工作台以本节、studio/README.md 和演进记录为准。
+
 ---
 
 ## 早期版本及省赛实验记录
